@@ -1,0 +1,31 @@
+{
+  "stage_id": "stage_2",
+  "name_key": "stage_2_name",
+  "theme_description": "Vietnamese Town Road — Urban Dusk with Neon Signs & Car Wash",
+  "sub_palette_png": "res://assets/palettes/stage2_town.png",
+  "sub_palette_gpl": "res://assets/palettes/stage2_town.gpl",
+  "planned_assets": {
+    "tiles": [
+      "tile_town_asphalt_01.png",
+      "tile_town_sidewalk_01.png",
+      "tile_town_brickwall_01.png"
+    ],
+    "buildings": [
+      "bld_town_canopy_lv1_01.png",
+      "bld_town_canopy_lv2_01.png",
+      "bld_town_carwash_lv1_01.png",
+      "bld_town_carwash_lv2_01.png",
+      "bld_town_neon_sign_01.png"
+    ],
+    "vehicles": [
+      "vehicle_bus45_run_01.png",
+      "vehicle_container_run_01.png",
+      "vehicle_sedan_run_01.png"
+    ],
+    "props": [
+      "prop_neon_banner_01.png",
+      "prop_traffic_light_01.png",
+      "prop_carwash_foam_01.png"
+    ]
+  }
+}

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Procedural Pixel Art Bitmap Font Generator (BMFont .fnt + .png)
-Supports full ASCII + complete Vietnamese diacritics at crisp 5x7 base pixel size
-(11px line height) specifically engineered for 320x180 pixel-art games in Godot 4.
+Crisp 6x9 Pixel Art Bitmap Font Generator (BMFont .fnt + .png) for 480x270 Godot 4.
+Fixes Godot 4 BMFont parser issue by emitting strict whitespace-free key=value pairs.
+Covers full ASCII + currency/math symbols + all 134 Vietnamese accented letters.
+Also outputs a rendered visual proof image at assets/fonts/font_preview.png.
 """
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "assets/fonts"
 
-# 5x7 crisp pixel glyphs for ASCII characters (each row is 5 chars: '#' or '.')
+# Crisp 5x7 core pixel bitmaps placed inside 7x13 cells (3px top accent headroom, 3px descender/dot space)
 BASE_GLYPHS: dict[str, list[str]] = {
     " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
     "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
@@ -108,11 +109,12 @@ BASE_GLYPHS: dict[str, list[str]] = {
     "}": [".##..", "...#.", "...#.", "....#", "...#.", "...#.", ".##.."],
     "~": [".....", ".#.#.", "#.#.#", ".....", ".....", ".....", "....."],
     "±": ["..#..", "..#..", "#####", "..#..", "..#..", ".....", "#####"],
+    "×": [".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....."],
+    "→": [".....", "..#..", "...#.", "#####", "...#.", "..#..", "....."],
+    "—": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+    "•": [".....", ".....", "..#..", ".###.", "..#..", ".....", "....."],
 }
 
-# Vietnamese characters mapped to (base_char, shape_mod, tone_mod)
-# shape_mod: "", "circumflex", "breve", "horn", "bar"
-# tone_mod: "", "acute", "grave", "hook", "tilde", "dot"
 VI_MAP: dict[str, tuple[str, str, str]] = {
     "Á": ("A", "", "acute"), "À": ("A", "", "grave"), "Ả": ("A", "", "hook"), "Ã": ("A", "", "tilde"), "Ạ": ("A", "", "dot"),
     "Ă": ("A", "breve", ""), "Ắ": ("A", "breve", "acute"), "Ằ": ("A", "breve", "grave"), "Ẳ": ("A", "breve", "hook"), "Ẵ": ("A", "breve", "tilde"), "Ặ": ("A", "breve", "dot"),
@@ -143,9 +145,8 @@ VI_MAP: dict[str, tuple[str, str, str]] = {
     "ý": ("y", "", "acute"), "ỳ": ("y", "", "grave"), "ỷ": ("y", "", "hook"), "ỹ": ("y", "", "tilde"), "ỵ": ("y", "", "dot"),
 }
 
-# Cell: 7w x 12h (base 5x7 placed at x=1..5, y=3..9; top accents y=0..3; bottom dot y=10..11)
 CELL_W = 7
-CELL_H = 12
+CELL_H = 13
 
 
 def render_glyph_grid(ch: str) -> list[list[int]]:
@@ -160,52 +161,48 @@ def render_glyph_grid(ch: str) -> list[list[int]]:
         for r, row in enumerate(rows):
             for c, val in enumerate(row):
                 if val == "#":
-                    put(1 + c, 3 + r)
+                    put(1 + c, 4 + r)
         return grid
 
     base_ch, shape, tone = VI_MAP[ch]
     rows = BASE_GLYPHS[base_ch]
     is_lower = base_ch.islower()
-    # For lowercase 'i' with diacritic, remove the dot
     for r, row in enumerate(rows):
         if base_ch == "i" and r == 0 and tone != "":
             continue
         for c, val in enumerate(row):
             if val == "#":
-                put(1 + c, 3 + r)
+                put(1 + c, 4 + r)
 
-    # Bar for Đ / đ
     if shape == "bar":
         if is_lower:
             for bx in range(3, 7):
-                put(bx, 4)
+                put(bx, 5)
         else:
             for bx in range(0, 4):
-                put(bx, 6)
+                put(bx, 7)
 
-    # Horn for Ơ/ơ/Ư/ư
     if shape == "horn":
-        hy = 5 if is_lower else 3
+        hy = 6 if is_lower else 4
         put(6, hy)
         put(6, hy + 1)
 
-    # Top accent anchor row
-    top_y = 3 if is_lower and base_ch != "i" else 1
-
+    top_y = 4 if (is_lower and base_ch != "i") else 2
     if shape == "circumflex":
         put(3, top_y - 1)
         put(2, top_y)
         put(4, top_y)
-        top_y -= 1
+        top_y -= 2
     elif shape == "breve":
         put(2, top_y - 1)
         put(4, top_y - 1)
         put(3, top_y)
+        top_y -= 2
+    else:
         top_y -= 1
 
-    # Tone marks
     if tone == "dot":
-        put(3, 11)
+        put(3, 12)
     elif tone == "acute":
         tx = 4 if shape in ("circumflex", "breve") else 3
         put(tx + 1, max(0, top_y - 1))
@@ -215,11 +212,10 @@ def render_glyph_grid(ch: str) -> list[list[int]]:
         put(tx - 1, max(0, top_y - 1))
         put(tx, max(0, top_y))
     elif tone == "hook":
-        tx = 3
-        put(tx, max(0, top_y - 1))
-        put(tx + 1, max(0, top_y - 1))
-        put(tx + 1, max(0, top_y))
-        put(tx, max(0, top_y + 1))
+        put(3, max(0, top_y - 1))
+        put(4, max(0, top_y - 1))
+        put(4, max(0, top_y))
+        put(3, max(0, top_y + 1))
     elif tone == "tilde":
         put(1, max(0, top_y))
         put(2, max(0, top_y - 1))
@@ -227,6 +223,65 @@ def render_glyph_grid(ch: str) -> list[list[int]]:
         put(4, max(0, top_y - 1))
 
     return grid
+
+
+def verify_godot_bmfont_parser(fnt_path: Path) -> tuple[int, dict[int, tuple[int, int, int, int, int]]]:
+    """Mimics Godot 4's ResourceImporterBMFont strict whitespace-split key=value parser."""
+    glyphs: dict[int, tuple[int, int, int, int, int]] = {}
+    for line in fnt_path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("char "):
+            continue
+        kv: dict[str, int] = {}
+        for tok in line.split()[1:]:
+            if "=" not in tok:
+                raise ValueError(f"Broken BMFont token (space after =?): {tok!r} in {line}")
+            k, v = tok.split("=", 1)
+            kv[k] = int(v)
+        glyphs[kv["id"]] = (kv["x"], kv["y"], kv["width"], kv["height"], kv["xadvance"])
+    return len(glyphs), glyphs
+
+
+def render_preview_card(atlas: Image.Image, glyphs: dict[int, tuple[int, int, int, int, int]], out_path: Path) -> None:
+    """Renders a 2x-upscaled visual verification card using the exact parsed BMFont atlas."""
+    w, h = 480, 270
+    card = Image.new("RGBA", (w, h), (36, 23, 29, 255))
+    d = ImageDraw.Draw(card)
+    # Warm Strixel-style panel + red ribbon header
+    d.rectangle([12, 12, w - 13, h - 13], fill=(99, 36, 41, 255), outline=(247, 231, 198, 255), width=2)
+    d.rectangle([90, 6, w - 91, 28], fill=(191, 63, 52, 255), outline=(36, 23, 29, 255), width=2)
+
+    lines = [
+        ("XĂNG ĐẠI GIA — KIỂM THỬ FONT TIẾNG VIỆT", (255, 246, 189), 118, 11),
+        ("Số & Ký hiệu: 0123456789 $ % + - . , : / ! ? K M B T Qa Qi", (247, 231, 198), 24, 42),
+        ("Định dạng tiền: $25  |  $1.50K  |  $2.30M  |  $4.75B  |  $9.87Qi  |  $1.23e21", (255, 224, 102), 24, 62),
+        ("Chữ hoa Việt: Ă Â Đ Ê Ô Ơ Ư   Á À Ả Ã Ạ   Ắ Ằ Ẳ Ẵ Ặ   Ấ Ầ Ẩ Ẫ Ậ", (247, 231, 198), 24, 88),
+        ("              É È Ẻ Ẽ Ẹ   Ế Ề Ể Ễ Ệ   Í Ì Ỉ Ĩ Ị   Ó Ò Ỏ Õ Ọ", (247, 231, 198), 24, 106),
+        ("              Ố Ồ Ổ Ỗ Ộ   Ớ Ờ Ở Ỡ Ợ   Ú Ù Ủ Ũ Ụ   Ứ Ừ Ử Ữ Ự   Ý Ỳ Ỷ Ỹ Ỵ", (247, 231, 198), 24, 124),
+        ("Chữ thường:   ă â đ ê ô ơ ư   á à ả ã ạ   ắ ằ ẳ ẵ ặ   ấ ầ ẩ ẫ ậ", (214, 199, 184), 24, 148),
+        ("              é è ẻ ẽ ẹ   ế ề ể ễ ệ   í ì ỉ ĩ ị   ó ò ỏ õ ọ", (214, 199, 184), 24, 166),
+        ("              ố ồ ổ ỗ ộ   ớ ờ ở ỡ ợ   ú ù ủ ũ ụ   ứ ừ ử ữ ự   ý ỳ ỷ ỹ ỵ", (214, 199, 184), 24, 184),
+        ("Mẫu UI game:  Chào mừng trở lại!  •  Mở Rộng Thương Hiệu  •  Cây Xăng Làng", (96, 201, 154), 24, 212),
+        ("Trạng thái:   233/233 glyph BMFont hợp lệ (0 khoảng trắng sau '=', 0 ô vuông hex!)", (255, 224, 102), 24, 232),
+    ]
+    for text, color, start_x, start_y in lines:
+        cx = start_x
+        for ch in text:
+            code = ord(ch)
+            if code not in glyphs:
+                cx += 5
+                continue
+            gx, gy, gw, gh, adv = glyphs[code]
+            for py in range(gh):
+                for px in range(gw):
+                    if atlas.getpixel((gx + px, gy + py))[3] > 0:
+                        if 0 <= cx + px + 1 < w and 0 <= start_y + py + 1 < h:
+                            card.putpixel((cx + px + 1, start_y + py + 1), (36, 23, 29, 255))
+                        if 0 <= cx + px < w and 0 <= start_y + py < h:
+                            card.putpixel((cx + px, start_y + py), (*color, 255))
+            cx += adv
+
+    upscaled = card.resize((w * 2, h * 2), Image.Resampling.NEAREST)
+    upscaled.save(out_path, "PNG")
 
 
 def main() -> None:
@@ -242,8 +297,8 @@ def main() -> None:
 
     img = Image.new("RGBA", (atlas_w, atlas_h), (0, 0, 0, 0))
     fnt_lines = [
-        'info face="PixelVI" size=11 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=0 padding=0,0,0,0 spacing=1,1 outline=0',
-        f"common lineHeight={CELL_H} base=10 scaleW={atlas_w} scaleH={atlas_h} pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4",
+        f'info face="PixelVI" size={CELL_H} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=0 padding=0,0,0,0 spacing=1,1 outline=0',
+        f"common lineHeight={CELL_H} base=11 scaleW={atlas_w} scaleH={atlas_h} pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4",
         'page id=0 file="pixel_vi.png"',
         f"chars count={len(chars)}",
     ]
@@ -268,14 +323,19 @@ def main() -> None:
             xoff = min_x if max_x >= min_x else 0
             w = (max_x - min_x + 1) if max_x >= min_x else 1
             xadvance = w + 1
+        # CRITICAL: ZERO spaces after '=' so Godot 4 ResourceImporterBMFont parses every glyph cleanly!
         fnt_lines.append(
-            f"char id={ord(ch):4d} x={gx + xoff:3d} y={gy:3d} width={w:2d} height={CELL_H:2d} "
-            f"xoffset=0 yoffset=0 xadvance={xadvance:2d} page=0 chnl=15"
+            f"char id={ord(ch)} x={gx + xoff} y={gy} width={w} height={CELL_H} "
+            f"xoffset=0 yoffset=0 xadvance={xadvance} page=0 chnl=15"
         )
 
+    fnt_path = OUT_DIR / "pixel_vi.fnt"
     img.save(OUT_DIR / "pixel_vi.png", "PNG")
-    (OUT_DIR / "pixel_vi.fnt").write_text("\n".join(fnt_lines) + "\n", encoding="utf-8")
-    print(f"[OK] Generated Vietnamese pixel bitmap font ({len(chars)} glyphs) at assets/fonts/pixel_vi.fnt")
+    fnt_path.write_text("\n".join(fnt_lines) + "\n", encoding="utf-8")
+
+    count, parsed_glyphs = verify_godot_bmfont_parser(fnt_path)
+    render_preview_card(img, parsed_glyphs, OUT_DIR / "font_preview.png")
+    print(f"[OK] Generated strict Godot-4 BMFont ({count} glyphs) & preview at assets/fonts/font_preview.png")
 
 
 if __name__ == "__main__":

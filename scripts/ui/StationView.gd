@@ -1,10 +1,9 @@
 class_name StationView
 extends Node2D
-## 320x180 side-view cutaway diorama of the gas station.
-## Handles 3-layer parallax scenery, visual upgrade hooks, day/night lighting,
-## screen shake, weather VFX, and pooled coin/text juice.
+## 480x270 3/4 Top-Down Cutaway Diorama ("XĂNG ĐẠI GIA") with Y-Sort depth ordering,
+## modular tiled forecourt & road, 4-stage day/dusk/night lighting, and pooled FX.
 
-const HUD_MONEY_TARGET: Vector2 = Vector2(40.0, 10.0)
+const HUD_MONEY_TARGET: Vector2 = Vector2(56.0, 12.0)
 
 var _shake_intensity: float = 0.0
 var _shake_remaining: float = 0.0
@@ -15,19 +14,28 @@ var _coin_pool: Array[CoinFX] = []
 var _text_pool: Array[FloatingText] = []
 var _active_coins: Array[CoinFX] = []
 var _active_texts: Array[FloatingText] = []
+var _twinkle_stars: Array[ColorRect] = []
 
-@onready var sky_rect: ColorRect = $FarLayer/SkyRect
-@onready var sun_moon: ColorRect = $FarLayer/SunMoon
-@onready var mountains: Node2D = $FarLayer/Mountains
-@onready var paddies: Node2D = $FarLayer/Paddies
-@onready var canopy_sprite: Sprite2D = $MidLayer/CanopySprite
-@onready var sign_sprite: Sprite2D = $MidLayer/SignSprite
-@onready var store_sprite: Sprite2D = $MidLayer/StoreSprite
-@onready var tank_node: Tank = $MidLayer/Tank
-@onready var pumps_container: Node2D = $MidLayer/Pumps
-@onready var staff_container: Node2D = $MidLayer/Staff
-@onready var vehicles_container: Node2D = $FrontLayer/Vehicles
-@onready var tanker_node: TankerTruck = $FrontLayer/TankerTruck
+@onready var sky_day: Sprite2D = $SkyLayer/SkyDay
+@onready var sky_dusk: Sprite2D = $SkyLayer/SkyDusk
+@onready var stars_container: Node2D = $SkyLayer/Stars
+@onready var hills_sprite: Sprite2D = $BackgroundLayer/HillsSprite
+@onready var village_sprite: Sprite2D = $BackgroundLayer/VillageSprite
+@onready var pole_sprite: Sprite2D = $BackgroundLayer/PoleSprite
+@onready var ground_tiles: Node2D = $GroundLayer/GroundTiles
+
+@onready var ysort_world: Node2D = $YSortWorld
+@onready var kiosk_sprite: Sprite2D = $YSortWorld/KioskLeft
+@onready var shop_sprite: Sprite2D = $YSortWorld/ShopRight
+@onready var office_sprite: Sprite2D = $YSortWorld/OfficeBack
+@onready var tank_node: Tank = $YSortWorld/Tank
+@onready var pumps_container: Node2D = $YSortWorld/Pumps
+@onready var staff_container: Node2D = $YSortWorld/Staff
+@onready var vehicles_container: Node2D = $YSortWorld/Vehicles
+@onready var tanker_node: TankerTruck = $YSortWorld/TankerTruck
+
+@onready var canopy_sprite: Sprite2D = $CanopyOverlay/CanopySprite
+@onready var lighting_overlay: Node2D = $LightingOverlay
 @onready var fx_container: Node2D = $FxLayer
 @onready var rain_particles: CPUParticles2D = $FxLayer/RainParticles
 @onready var day_night_modulate: CanvasModulate = $DayNightModulate
@@ -35,7 +43,8 @@ var _active_texts: Array[FloatingText] = []
 
 func _ready() -> void:
 	_base_pos = position
-	_setup_scenery_textures()
+	_build_tiled_ground_and_scenery()
+	_build_stars_and_lights()
 	_setup_fx_pools()
 
 	EventBus.visual_upgrade_changed.connect(_on_visual_upgrade_changed)
@@ -58,50 +67,78 @@ func get_pump_nodes() -> Array[Pump]:
 	return out
 
 
-func _setup_scenery_textures() -> void:
-	var mtn_tex: Texture2D = load("res://assets/sprites/buildings/bld_mountain_0.png") as Texture2D
-	for i: int in range(3):
-		var sp: Sprite2D = Sprite2D.new()
-		sp.texture = mtn_tex
-		sp.centered = false
-		sp.position = Vector2(float(i * 160), 38.0)
-		mountains.add_child(sp)
+func _build_tiled_ground_and_scenery() -> void:
+	var conc_tiles: Array[Texture2D] = []
+	for i: int in range(1, 5):
+		conc_tiles.append(load("res://assets/sprites/tiles/tile_concrete_clean_0%d.png" % i) as Texture2D)
+	var road_plain: Texture2D = load("res://assets/sprites/tiles/tile_asphalt_road_01.png") as Texture2D
+	var road_dash: Texture2D = load("res://assets/sprites/tiles/tile_asphalt_road_02.png") as Texture2D
+	var stone_1: Texture2D = load("res://assets/sprites/tiles/tile_stone_wall_01.png") as Texture2D
+	var stone_2: Texture2D = load("res://assets/sprites/tiles/tile_stone_wall_02.png") as Texture2D
 
-	var paddy_tex: Texture2D = load("res://assets/sprites/buildings/bld_paddy_strip_0.png") as Texture2D
-	for i: int in range(3):
-		var sp: Sprite2D = Sprite2D.new()
-		sp.texture = paddy_tex
-		sp.centered = false
-		sp.position = Vector2(float(i * 160), 76.0)
-		paddies.add_child(sp)
+	# Clean concrete forecourt (y = 134..216)
+	for gy: int in range(134, 218, 16):
+		for gx: int in range(0, 480, 16):
+			var idx: int = 1 if (gy == 182 or gy == 198) else ((gx / 16 + gy / 16 * 5) % 4)
+			var sp: Sprite2D = Sprite2D.new()
+			sp.texture = conc_tiles[idx]
+			sp.centered = false
+			sp.position = Vector2(float(gx), float(gy))
+			ground_tiles.add_child(sp)
 
-	var palm_tex: Texture2D = load("res://assets/sprites/buildings/bld_tree_coconut_0.png") as Texture2D
-	for px: float in [14.0, 90.0, 250.0, 304.0]:
-		var tree: Sprite2D = Sprite2D.new()
-		tree.texture = palm_tex
-		tree.position = Vector2(px, 76.0)
-		paddies.add_child(tree)
+	# Full-bleed asphalt road (y = 216..272) + mossy stone retaining wall segments
+	for gx: int in range(0, 480, 16):
+		for row_idx: int in range(4):
+			var r_sp: Sprite2D = Sprite2D.new()
+			r_sp.texture = road_dash if (row_idx == 1 and (gx / 16) % 2 == 0) else road_plain
+			r_sp.centered = false
+			r_sp.position = Vector2(float(gx), float(216 + row_idx * 16))
+			ground_tiles.add_child(r_sp)
 
-	var road_tex: Texture2D = load("res://assets/sprites/buildings/bld_tile_road_0.png") as Texture2D
-	var road_holder: Node2D = $FrontLayer/RoadTiles
-	for rx: int in range(0, 336, 16):
-		var r1: Sprite2D = Sprite2D.new()
-		r1.texture = road_tex
-		r1.centered = false
-		r1.position = Vector2(float(rx), 122.0)
-		road_holder.add_child(r1)
-		var r2: Sprite2D = Sprite2D.new()
-		r2.texture = road_tex
-		r2.centered = false
-		r2.position = Vector2(float(rx), 138.0)
-		road_holder.add_child(r2)
+		if gx < 170 or gx > 320:
+			var w_sp: Sprite2D = Sprite2D.new()
+			w_sp.texture = stone_1 if (gx / 16) % 2 == 0 else stone_2
+			w_sp.centered = false
+			w_sp.position = Vector2(float(gx), 122.0)
+			ground_tiles.add_child(w_sp)
 
 	rain_particles.texture = load("res://assets/sprites/fx/fx_rain_0.png") as Texture2D
 	rain_particles.emitting = false
 
 
+func _build_stars_and_lights() -> void:
+	# Twinkling 3px pixel cross stars in upper sky (visible at dusk & night)
+	var star_positions: Array[Vector2] = [
+		Vector2(28, 10), Vector2(74, 18), Vector2(146, 8), Vector2(212, 16),
+		Vector2(284, 10), Vector2(342, 18), Vector2(416, 12), Vector2(458, 22)
+	]
+	for pos: Vector2 in star_positions:
+		var st: ColorRect = ColorRect.new()
+		st.size = Vector2(2.0, 2.0)
+		st.position = pos
+		st.color = Color("#fff6bd")
+		stars_container.add_child(st)
+		_twinkle_stars.append(st)
+
+	# Additive warm amber glows around canopy lights & street lamps
+	var glow_tex: Texture2D = load("res://assets/sprites/fx/fx_glow_warm_01.png") as Texture2D
+	var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var light_pts: Array[Vector2] = [
+		Vector2(178, 104), Vector2(228, 104), Vector2(278, 104),
+		Vector2(304, 104), Vector2(240, 68), Vector2(390, 126)
+	]
+	for lp: Vector2 in light_pts:
+		var gl: Sprite2D = Sprite2D.new()
+		gl.texture = glow_tex
+		gl.material = add_mat
+		gl.position = lp
+		gl.scale = Vector2(1.4, 1.4)
+		lighting_overlay.add_child(gl)
+
+
 func _setup_fx_pools() -> void:
-	for i: int in range(20):
+	for i: int in range(24):
 		var c: CoinFX = CoinFX.new()
 		c.visible = false
 		c.set_process(false)
@@ -109,7 +146,7 @@ func _setup_fx_pools() -> void:
 		fx_container.add_child(c)
 		_coin_pool.append(c)
 
-	for i: int in range(16):
+	for i: int in range(18):
 		var ft: FloatingText = FloatingText.new()
 		ft.visible = false
 		ft.set_process(false)
@@ -120,74 +157,58 @@ func _setup_fx_pools() -> void:
 
 func refresh_all_visual_upgrades() -> void:
 	_update_canopy_visual(GameState.get_upgrade_level("canopy"))
-	_update_sign_visual(GameState.get_upgrade_level("signage_lights"))
 	_update_store_visual(GameState.get_upgrade_level("convenience_store"))
 
 
 func _update_canopy_visual(lvl: int) -> void:
+	var tier: int = 2
 	if lvl <= 0:
-		canopy_sprite.visible = false
-		return
+		tier = 2 # Show signature "XĂNG ĐẠI GIA" canopy right away, upgrades to LED tier 3!
+	elif lvl >= 6:
+		tier = 3
 	canopy_sprite.visible = true
-	var tier: int = 0
-	if lvl >= 10:
-		tier = 2
-	elif lvl >= 4:
-		tier = 1
-	canopy_sprite.texture = load("res://assets/sprites/buildings/bld_canopy_%d.png" % tier) as Texture2D
-
-
-func _update_sign_visual(lvl: int) -> void:
-	var tier: int = 0
-	if lvl >= 10:
-		tier = 2
-	elif lvl >= 3:
-		tier = 1
-	sign_sprite.texture = load("res://assets/sprites/buildings/bld_sign_%d.png" % tier) as Texture2D
+	canopy_sprite.texture = load("res://assets/sprites/buildings/bld_canopy_lv%d_01.png" % tier) as Texture2D
 
 
 func _update_store_visual(lvl: int) -> void:
-	if lvl <= 0:
-		store_sprite.visible = false
-		return
-	store_sprite.visible = true
-	var tier: int = 1 if lvl >= 10 else 0
-	store_sprite.texture = load("res://assets/sprites/buildings/bld_store_%d.png" % tier) as Texture2D
+	var tier: int = 2 if lvl >= 6 else 1
+	shop_sprite.visible = true
+	shop_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if lvl >= 1 else Color(0.88, 0.90, 0.94, 0.92)
+	shop_sprite.texture = load("res://assets/sprites/buildings/bld_shop_right_lv%d_01.png" % tier) as Texture2D
 
 
 func _process(delta: float) -> void:
-	# Subtle gentle breeze/parallax drift on far mountains & clouds
 	_parallax_time += delta
-	mountains.position.x = roundf(sin(_parallax_time * 0.15) * 4.0) - 8.0
-	paddies.position.x = roundf(sin(_parallax_time * 0.25) * 1.5) - 4.0
+	hills_sprite.position.x = roundf(sin(_parallax_time * 0.12) * 3.0)
 
-	# Day / Night cycle update
+	# 4-stage Day / Noon / Dusk / Night cycle
 	GameState.time_manager.advance_cycle(delta)
 	var tod: float = GameState.time_manager.time_of_day
 	var nf: float = GameState.time_manager.get_night_factor()
 	EventBus.day_night_updated.emit(tod, GameState.time_manager.is_night())
 
-	var day_sky: Color = Color("#5b9bd5")
-	var dusk_sky: Color = Color("#d98b54")
-	var night_sky: Color = Color("#161d33")
-	if nf < 0.5:
-		sky_rect.color = day_sky.lerp(dusk_sky, nf * 2.0)
-	else:
-		sky_rect.color = dusk_sky.lerp(night_sky, (nf - 0.5) * 2.0)
+	# Crossfade bright overcast daytime sky -> Bayer-dithered twilight/night sky
+	sky_dusk.modulate.a = clampf(nf * 1.15, 0.0, 1.0)
+	stars_container.visible = nf > 0.25
+	if stars_container.visible:
+		for idx: int in range(_twinkle_stars.size()):
+			var s: ColorRect = _twinkle_stars[idx]
+			s.modulate.a = nf * (0.45 + 0.55 * absf(sin(_parallax_time * 2.2 + float(idx) * 1.3)))
 
-	# Sun/moon arc across sky
-	var angle: float = tod * TAU
-	sun_moon.position = Vector2(160.0 + cos(angle) * 120.0, 56.0 - sin(angle) * 32.0)
-	sun_moon.color = Color("#f5f0dc") if nf > 0.5 else Color("#ffeb85")
+	# Warm lighting overlay ramps smoothly into dusk/night
+	lighting_overlay.visible = nf > 0.12
+	lighting_overlay.modulate.a = clampf(nf * 0.85, 0.0, 0.85)
 
-	# Smooth ambient tint
+	# Ambient CanvasModulate tint
 	var ambient_day: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var ambient_night: Color = Color(0.58, 0.65, 0.85, 1.0)
-	if GameState.active_event_id == "oil_crisis":
-		ambient_day = Color(1.05, 0.92, 0.84, 1.0)
-	elif GameState.active_event_id == "rainstorm":
-		ambient_day = Color(0.76, 0.82, 0.90, 1.0)
-	day_night_modulate.color = ambient_day.lerp(ambient_night, nf)
+	var ambient_dusk: Color = Color(0.95, 0.82, 0.74, 1.0)
+	var ambient_night: Color = Color(0.62, 0.66, 0.86, 1.0)
+	var target_mod: Color = ambient_day.lerp(ambient_dusk, clampf(nf * 2.0, 0.0, 1.0)) if nf < 0.5 else ambient_dusk.lerp(ambient_night, (nf - 0.5) * 2.0)
+	if GameState.active_event_id == "rainstorm":
+		target_mod = target_mod.lerp(Color(0.72, 0.80, 0.90, 1.0), 0.45)
+	elif GameState.active_event_id == "oil_crisis":
+		target_mod = target_mod.lerp(Color(1.05, 0.90, 0.80, 1.0), 0.35)
+	day_night_modulate.color = target_mod
 
 	# Screen shake
 	if _shake_remaining > 0.0:
@@ -202,10 +223,8 @@ func _process(delta: float) -> void:
 
 func _on_visual_upgrade_changed(hook: String, new_level: int) -> void:
 	match hook:
-		"canopy":
-			_update_canopy_visual(new_level)
-		"signage":
-			_update_sign_visual(new_level)
+		"canopy", "signage":
+			_update_canopy_visual(maxi(GameState.get_upgrade_level("canopy"), GameState.get_upgrade_level("signage_lights")))
 		"store":
 			_update_store_visual(new_level)
 

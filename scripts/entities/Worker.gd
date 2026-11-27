@@ -120,7 +120,7 @@ func _update_manager(delta: float) -> void:
 		_patrol_timer -= delta
 		if _patrol_timer <= 0.0:
 			_patrol_timer = randf_range(2.2, 4.5)
-			target_pos = Vector2(randf_range(92.0, 240.0), home_pos.y)
+			target_pos = Vector2(randf_range(160.0, 320.0), home_pos.y)
 
 
 func _step_animation(delta: float, interval: float) -> void:

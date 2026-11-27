@@ -19,8 +19,8 @@ enum State {
 var vehicle_id: String = "motorbike"
 var vehicle_def: Dictionary = {}
 var state: State = State.INACTIVE
-var target_x: float = 0.0
-var speed_px: float = 50.0
+var target_pos: Vector2 = Vector2.ZERO
+var speed_px: float = 64.0
 var liters_needed: float = 2.0
 var is_vip: bool = false
 var vip_tapped_already: bool = false
@@ -34,7 +34,8 @@ var _anim_timer: float = 0.0
 var _frame_idx: int = 0
 var _shader_mat: ShaderMaterial = null
 
-const EXIT_X: float = 356.0
+const EXIT_X: float = 532.0
+const EXIT_LANE_Y: float = 244.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var patience_bg: ColorRect = $PatienceBg
@@ -100,7 +101,7 @@ func setup(v_id: String, v_def: Dictionary, spawn_pos: Vector2) -> void:
 
 
 func set_queue_target(qx: float) -> void:
-	target_x = qx
+	target_pos = Vector2(qx, 212.0)
 	if state == State.APPROACHING or state == State.QUEUING:
 		state = State.APPROACHING
 
@@ -108,7 +109,8 @@ func set_queue_target(qx: float) -> void:
 func assign_pump(pump: Pump) -> void:
 	assigned_pump = pump
 	pump.reserve_for_vehicle(self)
-	target_x = pump.global_position.x
+	# Stop cleanly in the 3/4 bay directly in front of the hazard-striped pump island
+	target_pos = Vector2(pump.global_position.x, pump.global_position.y + 18.0)
 	state = State.MOVING_TO_PUMP
 	patience_bg.visible = false
 
@@ -135,9 +137,8 @@ func _process(delta: float) -> void:
 	match state:
 		State.APPROACHING:
 			_animate_wheels(delta)
-			if global_position.x < target_x:
-				global_position.x = minf(target_x, global_position.x + speed_px * delta)
-			if absf(global_position.x - target_x) <= 0.5:
+			global_position = global_position.move_toward(target_pos, speed_px * delta)
+			if global_position.distance_to(target_pos) <= 1.0:
 				state = State.QUEUING
 				patience_bg.visible = true
 
@@ -146,11 +147,8 @@ func _process(delta: float) -> void:
 
 		State.MOVING_TO_PUMP:
 			_animate_wheels(delta)
-			if global_position.x < target_x:
-				global_position.x = minf(target_x, global_position.x + speed_px * delta)
-			else:
-				global_position.x = maxf(target_x, global_position.x - speed_px * delta)
-			if absf(global_position.x - target_x) <= 0.5 and assigned_pump != null:
+			global_position = global_position.move_toward(target_pos, speed_px * delta)
+			if global_position.distance_to(target_pos) <= 1.0 and assigned_pump != null:
 				state = State.PUMPING
 				var dur: float = EconomyManager.get_vehicle_pump_duration(vehicle_id, assigned_pump.has_attendant)
 				assigned_pump.start_pumping(self, liters_needed, dur)
@@ -165,8 +163,14 @@ func _process(delta: float) -> void:
 
 		State.LEAVING, State.ANGRY_LEAVING:
 			_animate_wheels(delta)
-			global_position.x += speed_px * 1.25 * delta
-			if global_position.x >= EXIT_X:
+			var exit_target: Vector2 = Vector2(EXIT_X, EXIT_LANE_Y)
+			if global_position.y < EXIT_LANE_Y - 2.0:
+				# Pull smoothly diagonally down from pump bay back onto foreground road
+				var merge_pt: Vector2 = Vector2(global_position.x + 36.0, EXIT_LANE_Y)
+				global_position = global_position.move_toward(merge_pt, speed_px * 1.15 * delta)
+			else:
+				global_position = global_position.move_toward(exit_target, speed_px * 1.3 * delta)
+			if global_position.x >= EXIT_X - 2.0:
 				state = State.INACTIVE
 				vip_button.visible = false
 				finished_and_exited.emit(self)

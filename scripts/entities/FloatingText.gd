@@ -18,7 +18,7 @@ func _ready() -> void:
 	var font: FontFile = load("res://assets/fonts/pixel_vi.fnt") as FontFile
 	if font != null:
 		_label.add_theme_font_override("font", font)
-		_label.add_theme_font_size_override("font_size", 11)
+		_label.add_theme_font_size_override("font_size", 13)
 	_label.add_theme_color_override("font_shadow_color", Color(0.08, 0.06, 0.08, 1.0))
 	_label.add_theme_constant_override("shadow_offset_x", 1)
 	_label.add_theme_constant_override("shadow_offset_y", 1)

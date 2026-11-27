@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpriteVisualData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/utils/SpriteVisualData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+asset_id = "default"
+sprite_scale = Vector2(1, 1)
+sprite_offset = Vector2(0, -14)
+pivot_y_offset = 0.0
+shadow_radius = Vector2(12, 4)
+shadow_offset = Vector2(2, 1)
+shadow_alpha = 0.36
+anim_fps = 6.0
+spritesheet_json_path = ""

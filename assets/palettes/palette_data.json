@@ -1,0 +1,66 @@
+{
+  "01_Earth_Ground": {
+	"Outline Espresso": "#24171d",
+	"Deep Soil": "#422a24",
+	"Warm Dirt Dark": "#664432",
+	"Warm Dirt Mid": "#875e42",
+	"Warm Dirt Light": "#ad7f58",
+	"Sandy Highlight": "#d4ab7d"
+  },
+  "02_Wall_Concrete": {
+	"Asphalt Shadow": "#2c252b",
+	"Asphalt Mid": "#463f47",
+	"Concrete Dark": "#665d63",
+	"Wall Plaster Mid": "#8a7e7d",
+	"Wall Plaster Light": "#b0a198",
+	"Chalk / Road Line": "#d6c7b8"
+  },
+  "03_Dusk_Sky": {
+	"Deep Night Sky": "#1d1630",
+	"Twilight Violet": "#33234a",
+	"Dusk Purple": "#523663",
+	"Dusk Mauve": "#784c75",
+	"Horizon Rose": "#ab6a7c",
+	"Sunset Peach": "#de9478"
+  },
+  "04_Lamp_Gold": {
+	"Burnt Amber": "#75391c",
+	"Warm Copper": "#ad5c21",
+	"Amber Fuel": "#db8a27",
+	"Lamp Gold": "#f2ba3d",
+	"Bright Yellow": "#ffe066",
+	"Star / Glow Core": "#fff6bd"
+  },
+  "05_Lantern_Red_UI": {
+	"Ribbon Shadow": "#3b171e",
+	"Panel Brown-Red": "#632429",
+	"Terracotta Panel": "#8f322f",
+	"Lantern Red": "#bf3f34",
+	"Warm Coral": "#e3644b",
+	"UI Cream Trim": "#f7e7c6"
+  },
+  "06_Foliage_Paddy": {
+	"Deep Canopy Green": "#1c3329",
+	"Palm Dark": "#2e5436",
+	"Leaf Mid": "#49783e",
+	"Paddy Green": "#6da147",
+	"Sunlit Grass": "#9ac456",
+	"Eco Mint / LED": "#60c99a"
+  },
+  "07_Skin_Hair": {
+	"Hair Dark Brown": "#362026",
+	"Hair Chestnut": "#613c32",
+	"Skin Tan": "#996548",
+	"Skin Warm": "#c98b65",
+	"Skin Medium": "#e6ae85",
+	"Skin Fair": "#fad0ad"
+  },
+  "08_Vehicle_Clothes": {
+	"Deep Cobalt": "#213459",
+	"Vehicle Blue": "#365f96",
+	"Sky / Glass Blue": "#5c97cc",
+	"Glass Highlight": "#a6dbe6",
+	"Key Paint Primary": "#c74242",
+	"Key Paint Shade": "#85262c"
+  }
+}

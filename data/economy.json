@@ -35,8 +35,8 @@
     "min_bonus_cash": 15.0
   },
   "day_night": {
-    "cycle_duration_sec": 180.0,
-    "night_start": 0.72,
-    "night_end": 0.22
+    "cycle_duration_sec": 240.0,
+    "night_start": 0.78,
+    "night_end": 0.12
   }
 }

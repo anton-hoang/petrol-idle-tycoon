@@ -10,10 +10,10 @@ enum State {
 }
 
 var state: State = State.IDLE
-var park_x: float = 58.0
-var spawn_x: float = -48.0
-var exit_x: float = 368.0
-var speed_px: float = 58.0
+var park_x: float = 42.0
+var spawn_x: float = -64.0
+var exit_x: float = 548.0
+var speed_px: float = 72.0
 
 var _liters_to_deliver: float = 0.0
 var _delivery_duration: float = 4.0

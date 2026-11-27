@@ -1,0 +1,20 @@
+GIMP Palette
+Name: Gas Empire Stage 2 Town Sub-Palette
+Columns: 4
+#
+ 24  22  41	Town Night Outline (#181629)
+ 42  41  66	Town Asphalt Dark (#2a2942)
+ 67  69  99	Town Asphalt Mid (#434563)
+109 113 143	Town Concrete (#6d718f)
+159 165 191	Town Curb (#9fa5bf)
+ 38  28  66	Town Sky Top (#261c42)
+ 69  43 105	Town Sky Mid (#452b69)
+125  64 125	Town Sky Dusk (#7d407d)
+204  90 130	Town Neon Pink (#cc5a82)
+255 143 184	Town Neon Pink Glow (#ff8fb8)
+ 33 150 166	Town Neon Cyan (#2196a6)
+115 240 235	Town Neon Cyan Glow (#73f0eb)
+242 182  61	Town Street Gold (#f2b63d)
+255 240 158	Town Highlight (#fff09e)
+ 60 110  71	Town Park Tree (#3c6e47)
+102 166  88	Town Bush Light (#66a658)

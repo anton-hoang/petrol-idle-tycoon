@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Gas Empire: Idle Tycoon"
-config/description="Xăng Đại Gia - 2D Pixel Art Idle Tycoon"
+config/description="Xăng Đại Gia - 2D 3/4 Pixel Art Idle Tycoon"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -27,14 +27,19 @@ AudioManager="*res://scripts/core/AudioManager.gd"
 
 [display]
 
-window/size/viewport_width=320
-window/size/viewport_height=180
+window/size/viewport_width=480
+window/size/viewport_height=270
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
-window/stretch/scale_mode="integer"
+window/stretch/scale_mode="fractional"
 window/handheld/orientation=6
+
+[gui]
+
+theme/custom="res://assets/ui/default_pixel_theme.tres"
+theme/custom_font="res://assets/fonts/pixel_vi.fnt"
 
 [input_devices]
 
@@ -48,4 +53,4 @@ textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_vertices_to_pixel=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.11, 0.14, 0.19, 1)
+environment/defaults/default_clear_color=Color(0.113725, 0.0862745, 0.188235, 1)

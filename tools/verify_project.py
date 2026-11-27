@@ -76,11 +76,13 @@ def check_json_files() -> list[str]:
             if item["name_key"] not in vi_keys:
                 errors.append(f"Mission/Ach {item['id']} missing loc key: {item['name_key']}")
 
-    # Check font glyph coverage for all localization text
+    # Check font glyph coverage and strict BMFont syntax (no spaces after '=')
     fnt_path = ROOT / "assets/fonts/pixel_vi.fnt"
     if fnt_path.exists():
         fnt_text = fnt_path.read_text(encoding="utf-8")
-        fnt_ids = {int(m.group(1)) for m in re.finditer(r"char id=\s*(\d+)", fnt_text)}
+        if re.search(r"char\s+.*=\s+", fnt_text):
+            errors.append("pixel_vi.fnt contains whitespace after '=' which breaks Godot 4 BMFont parser!")
+        fnt_ids = {int(m.group(1)) for m in re.finditer(r"char id=(\d+)", fnt_text)}
         missing_chars: set[str] = set()
         for loc_dict in (vi, en):
             for text in loc_dict.values():

@@ -1,9 +1,26 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/StationView.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Pump.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/entities/TankerTruck.tscn" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_sky_dither_day_01.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_sky_dither_dusk_01.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_hills_01.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_village_back_01.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_utility_pole_01.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_kiosk_left_01.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_shop_right_lv1_01.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_office_back_01.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_island_curb_01.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_column_01.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_column_back_01.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_canopy_lv2_01.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_parasol_01.png" id="17"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_bollards_01.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_bins_01.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_plant_pot_01.png" id="20"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_tire_planter_01.png" id="21"]
 
 [node name="StationView" type="Node2D"]
 script = ExtResource("1")
@@ -11,100 +28,178 @@ script = ExtResource("1")
 [node name="DayNightModulate" type="CanvasModulate" parent="."]
 color = Color(1, 1, 1, 1)
 
-[node name="FarLayer" type="Node2D" parent="."]
+[node name="SkyLayer" type="Node2D" parent="."]
 
-[node name="SkyRect" type="ColorRect" parent="FarLayer"]
-offset_right = 320.0
-offset_bottom = 96.0
-color = Color(0.36, 0.61, 0.84, 1)
+[node name="SkyDay" type="Sprite2D" parent="SkyLayer"]
+texture = ExtResource("5")
+centered = false
 
-[node name="SunMoon" type="ColorRect" parent="FarLayer"]
-offset_left = 240.0
-offset_top = 28.0
-offset_right = 250.0
-offset_bottom = 38.0
-color = Color(1, 0.92, 0.52, 1)
+[node name="SkyDusk" type="Sprite2D" parent="SkyLayer"]
+modulate = Color(1, 1, 1, 0)
+texture = ExtResource("6")
+centered = false
 
-[node name="Mountains" type="Node2D" parent="FarLayer"]
-
-[node name="Paddies" type="Node2D" parent="FarLayer"]
-
-[node name="MidLayer" type="Node2D" parent="."]
-
-[node name="ForecourtGround" type="ColorRect" parent="MidLayer"]
-offset_top = 96.0
-offset_right = 320.0
-offset_bottom = 124.0
-color = Color(0.66, 0.55, 0.36, 1)
-
-[node name="ConcretePad" type="ColorRect" parent="MidLayer"]
-offset_left = 86.0
-offset_top = 104.0
-offset_right = 250.0
-offset_bottom = 122.0
-color = Color(0.53, 0.55, 0.6, 1)
-
-[node name="SignSprite" type="Sprite2D" parent="MidLayer"]
-position = Vector2(22, 86)
-
-[node name="StoreSprite" type="Sprite2D" parent="MidLayer"]
+[node name="Stars" type="Node2D" parent="SkyLayer"]
 visible = false
-position = Vector2(286, 94)
 
-[node name="Tank" parent="MidLayer" instance=ExtResource("3")]
-position = Vector2(58, 108)
+[node name="BackgroundLayer" type="Node2D" parent="."]
 
-[node name="Pumps" type="Node2D" parent="MidLayer"]
+[node name="HillsSprite" type="Sprite2D" parent="BackgroundLayer"]
+position = Vector2(0, 24)
+texture = ExtResource("7")
+centered = false
 
-[node name="Pump0" parent="MidLayer/Pumps" instance=ExtResource("2")]
-position = Vector2(106, 114)
+[node name="VillageSprite" type="Sprite2D" parent="BackgroundLayer"]
+position = Vector2(0, 26)
+texture = ExtResource("8")
+centered = false
+
+[node name="PoleSprite" type="Sprite2D" parent="BackgroundLayer"]
+position = Vector2(0, 10)
+texture = ExtResource("9")
+centered = false
+
+[node name="GroundLayer" type="Node2D" parent="."]
+
+[node name="GroundTiles" type="Node2D" parent="GroundLayer"]
+
+[node name="CanopyShadow" type="Polygon2D" parent="GroundLayer"]
+color = Color(0.11, 0.14, 0.22, 0.34)
+polygon = PackedVector2Array(108, 198, 144, 174, 374, 174, 344, 198)
+
+[node name="IslandCurb" type="Sprite2D" parent="GroundLayer"]
+position = Vector2(136, 174)
+texture = ExtResource("13")
+centered = false
+
+[node name="YSortWorld" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="KioskLeft" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(62, 186)
+texture = ExtResource("10")
+offset = Vector2(0, -42)
+
+[node name="ShopRight" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(410, 188)
+texture = ExtResource("11")
+offset = Vector2(0, -48)
+
+[node name="OfficeBack" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(240, 176)
+texture = ExtResource("12")
+offset = Vector2(0, -24)
+
+[node name="ColumnBackLeft" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(175, 175)
+texture = ExtResource("15")
+offset = Vector2(0, -44)
+
+[node name="ColumnBackRight" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(305, 175)
+texture = ExtResource("15")
+offset = Vector2(0, -44)
+
+[node name="ColumnFrontLeft" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(163, 187)
+texture = ExtResource("14")
+offset = Vector2(0, -50)
+
+[node name="ColumnFrontRight" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(317, 187)
+texture = ExtResource("14")
+offset = Vector2(0, -50)
+
+[node name="Parasol" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(128, 184)
+texture = ExtResource("17")
+offset = Vector2(0, -24)
+
+[node name="BollardLeft" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(147, 192)
+texture = ExtResource("18")
+offset = Vector2(0, -12)
+
+[node name="BollardRight" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(333, 192)
+texture = ExtResource("18")
+offset = Vector2(0, -12)
+
+[node name="Bins" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(58, 189)
+texture = ExtResource("19")
+offset = Vector2(0, -10)
+
+[node name="Plant1" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(374, 192)
+texture = ExtResource("20")
+offset = Vector2(0, -12)
+
+[node name="Plant2" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(414, 194)
+texture = ExtResource("20")
+offset = Vector2(0, -12)
+
+[node name="TirePlanter" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(461, 189)
+texture = ExtResource("21")
+offset = Vector2(0, -10)
+
+[node name="Tank" parent="YSortWorld" instance=ExtResource("3")]
+position = Vector2(36, 200)
+
+[node name="Pumps" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="Pump0" parent="YSortWorld/Pumps" instance=ExtResource("2")]
+position = Vector2(194, 184)
 pump_index = 0
 
-[node name="Pump1" parent="MidLayer/Pumps" instance=ExtResource("2")]
-position = Vector2(146, 114)
+[node name="Pump1" parent="YSortWorld/Pumps" instance=ExtResource("2")]
+position = Vector2(228, 184)
 pump_index = 1
 
-[node name="Pump2" parent="MidLayer/Pumps" instance=ExtResource("2")]
-position = Vector2(186, 114)
+[node name="Pump2" parent="YSortWorld/Pumps" instance=ExtResource("2")]
+position = Vector2(262, 184)
 pump_index = 2
 
-[node name="Pump3" parent="MidLayer/Pumps" instance=ExtResource("2")]
-position = Vector2(226, 114)
+[node name="Pump3" parent="YSortWorld/Pumps" instance=ExtResource("2")]
+position = Vector2(296, 184)
 pump_index = 3
 
-[node name="CanopySprite" type="Sprite2D" parent="MidLayer"]
+[node name="Staff" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="Vehicles" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="TankerTruck" parent="YSortWorld" instance=ExtResource("4")]
+position = Vector2(-56, 218)
+
+[node name="CanopyOverlay" type="Node2D" parent="."]
+z_index = 5
+
+[node name="CanopySprite" type="Sprite2D" parent="CanopyOverlay"]
+position = Vector2(98, 26)
+texture = ExtResource("16")
+centered = false
+
+[node name="LightingOverlay" type="Node2D" parent="."]
 visible = false
-position = Vector2(166, 78)
-
-[node name="Staff" type="Node2D" parent="MidLayer"]
-
-[node name="FrontLayer" type="Node2D" parent="."]
-
-[node name="RoadTiles" type="Node2D" parent="FrontLayer"]
-
-[node name="Vehicles" type="Node2D" parent="FrontLayer"]
-
-[node name="TankerTruck" parent="FrontLayer" instance=ExtResource("4")]
-position = Vector2(-48, 146)
-
-[node name="BottomApron" type="ColorRect" parent="FrontLayer"]
-offset_top = 154.0
-offset_right = 320.0
-offset_bottom = 180.0
-color = Color(0.22, 0.16, 0.12, 1)
+z_index = 8
 
 [node name="FxLayer" type="Node2D" parent="."]
-z_index = 10
+z_index = 12
 
 [node name="RainParticles" type="CPUParticles2D" parent="FxLayer"]
-position = Vector2(160, 0)
+position = Vector2(240, 0)
 emitting = false
-amount = 36
+amount = 48
 lifetime = 0.85
 emission_shape = 3
-emission_rect_extents = Vector2(170, 2)
+emission_rect_extents = Vector2(250, 2)
 direction = Vector2(-0.25, 1)
 spread = 5.0
-gravity = Vector2(0, 120)
-initial_velocity_min = 130.0
-initial_velocity_max = 170.0
+gravity = Vector2(0, 140)
+initial_velocity_min = 140.0
+initial_velocity_max = 185.0

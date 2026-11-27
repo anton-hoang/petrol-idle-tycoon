@@ -3,7 +3,7 @@
   "index": 1,
   "name_key": "stage_1_name",
   "description_key": "stage_1_desc",
-  "palette_path": "res://assets/palettes/stage1.png",
+  "palette_path": "res://assets/palettes/master.png",
   "max_pumps": 4,
   "base_queue_slots": 4,
   "base_spawn_interval_sec": 3.4,

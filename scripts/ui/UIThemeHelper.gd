@@ -13,7 +13,7 @@ static func get_pixel_theme() -> Theme:
 	var font: FontFile = load("res://assets/fonts/pixel_vi.fnt") as FontFile
 	if font != null:
 		theme.default_font = font
-		theme.default_font_size = 11
+		theme.default_font_size = 13
 
 	var panel_sb: StyleBoxTexture = make_9slice("res://assets/sprites/ui/ui_panel_9slice_0.png", 5, 5, 6, 6)
 	theme.set_stylebox("panel", "PanelContainer", panel_sb)

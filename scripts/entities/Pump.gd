@@ -35,9 +35,8 @@ var _tex_drop: Texture2D = null
 
 
 func _ready() -> void:
-	_tex_idle = load("res://assets/sprites/buildings/bld_pump_0.png") as Texture2D
-	_tex_active = load("res://assets/sprites/buildings/bld_pump_1.png") as Texture2D
-	_tex_lamp = load("res://assets/sprites/buildings/bld_pump_lamp_0.png") as Texture2D
+	_load_tier_textures()
+	_tex_lamp = load("res://assets/sprites/fx/fx_glow_warm_01.png") as Texture2D
 	_tex_cash_bag = load("res://assets/sprites/fx/fx_cash_bag_0.png") as Texture2D
 	_tex_drop = load("res://assets/sprites/fx/fx_drop_0.png") as Texture2D
 
@@ -55,6 +54,21 @@ func _ready() -> void:
 	meter_label.text = ""
 
 	EventBus.day_night_updated.connect(_on_day_night_updated)
+	EventBus.upgrade_purchased.connect(_on_upgrade_changed)
+
+
+func _load_tier_textures() -> void:
+	var spd_lvl: int = GameState.get_upgrade_level("pump_speed") if GameState != null else 0
+	var tier: int = 3 if spd_lvl >= 12 else (2 if spd_lvl >= 3 else 1)
+	_tex_idle = load("res://assets/sprites/buildings/bld_pump_lv%d_idle_01.png" % tier) as Texture2D
+	_tex_active = load("res://assets/sprites/buildings/bld_pump_lv%d_active_01.png" % tier) as Texture2D
+	if sprite != null:
+		sprite.texture = _tex_active if is_pumping else _tex_idle
+
+
+func _on_upgrade_changed(uid: String, _lvl: int, _added: int, _cost: float) -> void:
+	if uid == "pump_speed":
+		_load_tier_textures()
 
 
 func set_unlocked(unlocked: bool) -> void:

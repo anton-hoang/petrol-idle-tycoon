@@ -4,10 +4,11 @@ extends Node
 ## and routes waiting cars to free pumps.
 
 const VEHICLE_SCENE_PATH: String = "res://scenes/entities/Vehicle.tscn"
-const SPAWN_X: float = -36.0
-const ROAD_Y: float = 134.0
-const QUEUE_FRONT_X: float = 78.0
-const QUEUE_SPACING_PX: float = 24.0
+const SPAWN_X: float = -48.0
+const ROAD_Y: float = 226.0
+const QUEUE_FRONT_X: float = 122.0
+const QUEUE_Y: float = 212.0
+const QUEUE_SPACING_PX: float = 34.0
 
 var pool: ObjectPool = null
 var pump_system: PumpSystem = null

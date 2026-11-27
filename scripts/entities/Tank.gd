@@ -2,7 +2,7 @@ class_name Tank
 extends Node2D
 ## Cutaway fuel storage tank showing real-time fuel level and low/empty warnings.
 
-const MAX_LIQUID_HEIGHT: float = 13.0
+const MAX_LIQUID_HEIGHT: float = 14.0
 
 var _is_low: bool = false
 var _is_empty: bool = false
@@ -15,7 +15,7 @@ var _blink_time: float = 0.0
 
 
 func _ready() -> void:
-	frame_sprite.texture = load("res://assets/sprites/buildings/bld_tank_frame_0.png") as Texture2D
+	frame_sprite.texture = load("res://assets/sprites/buildings/bld_tank_cutaway_01.png") as Texture2D
 	warning_icon.texture = load("res://assets/sprites/ui/ui_icon_event_empty_0.png") as Texture2D
 	warning_icon.visible = false
 	EventBus.fuel_changed.connect(_on_fuel_changed)

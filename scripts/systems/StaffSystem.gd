@@ -49,18 +49,18 @@ func rebuild_staff() -> void:
 			var p: Pump = _pumps[i]
 			var w: Worker = _worker_scene.instantiate() as Worker
 			_staff_container.add_child(w)
-			w.setup("attendant", Vector2(p.position.x - 12.0, p.position.y - 2.0), p)
+			w.setup("attendant", Vector2(p.position.x - 14.0, p.position.y + 4.0), p)
 			_attendants.append(w)
 
 	if GameState.has_cashier():
 		_cashier = _worker_scene.instantiate() as Worker
 		_staff_container.add_child(_cashier)
-		_cashier.setup("cashier", Vector2(256.0, 114.0), null)
+		_cashier.setup("cashier", Vector2(360.0, 192.0), null)
 
 	if GameState.has_manager():
 		_manager = _worker_scene.instantiate() as Worker
 		_staff_container.add_child(_manager)
-		_manager.setup("manager", Vector2(166.0, 108.0), null)
+		_manager.setup("manager", Vector2(240.0, 198.0), null)
 
 
 func celebrate_all() -> void:
