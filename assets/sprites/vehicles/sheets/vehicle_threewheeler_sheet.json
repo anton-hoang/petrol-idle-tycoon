@@ -1,0 +1,53 @@
+{
+  "image": "vehicle_threewheeler_sheet.png",
+  "frame_width": 44,
+  "frame_height": 26,
+  "frames": [
+    {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 44,
+      "h": 26
+    },
+    {
+      "index": 1,
+      "x": 44,
+      "y": 0,
+      "w": 44,
+      "h": 26
+    },
+    {
+      "index": 2,
+      "x": 88,
+      "y": 0,
+      "w": 44,
+      "h": 26
+    },
+    {
+      "index": 3,
+      "x": 132,
+      "y": 0,
+      "w": 44,
+      "h": 26
+    },
+    {
+      "index": 4,
+      "x": 176,
+      "y": 0,
+      "w": 44,
+      "h": 26
+    }
+  ],
+  "states": {
+    "idle": [
+      0
+    ],
+    "run": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+}

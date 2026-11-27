@@ -9,17 +9,21 @@
       "tip_bonus": 0.0,
       "spawn_weight": 50.0,
       "patience_sec": 18.0,
-      "speed_px": 56.0,
+      "speed_px": 74.0,
       "sprite_prefix": "vehicle_motorbike",
-      "frames": 2,
-      "width_px": 24,
-      "height_px": 18,
+      "alt_sprite_prefix": "vehicle_motorbike_cargo",
+      "alt_chance": 0.35,
+      "frames": 4,
+      "width_px": 32,
+      "height_px": 22,
       "is_vip": false,
       "color_variants": [
-        ["#c93a3a", "#8a2222"],
-        ["#3b78b8", "#224a78"],
-        ["#4b9950", "#2d6634"],
-        ["#d9a538", "#966d1d"]
+        ["#c74242", "#85262c"],
+        ["#1c52ba", "#133682"],
+        ["#429442", "#246230"],
+        ["#ed721c", "#c24e12"],
+        ["#f5cc30", "#c69216"],
+        ["#e8eef5", "#b2becf"]
       ]
     },
     {
@@ -31,16 +35,20 @@
       "tip_bonus": 0.0,
       "spawn_weight": 25.0,
       "patience_sec": 22.0,
-      "speed_px": 44.0,
+      "speed_px": 58.0,
       "sprite_prefix": "vehicle_threewheeler",
-      "frames": 2,
-      "width_px": 32,
-      "height_px": 22,
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 44,
+      "height_px": 26,
       "is_vip": false,
       "color_variants": [
-        ["#3b78b8", "#224a78"],
-        ["#5f7a44", "#3c5228"],
-        ["#a35d3b", "#6e3b22"]
+        ["#1c52ba", "#133682"],
+        ["#429442", "#246230"],
+        ["#c74242", "#85262c"],
+        ["#2a9494", "#1b6464"],
+        ["#ed721c", "#c24e12"]
       ]
     },
     {
@@ -52,16 +60,20 @@
       "tip_bonus": 0.0,
       "spawn_weight": 12.0,
       "patience_sec": 20.0,
-      "speed_px": 52.0,
+      "speed_px": 70.0,
       "sprite_prefix": "vehicle_taxi",
-      "frames": 2,
-      "width_px": 38,
-      "height_px": 20,
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 54,
+      "height_px": 28,
       "is_vip": false,
       "color_variants": [
-        ["#e5c145", "#b08a1e"],
-        ["#4b9950", "#2d6634"],
-        ["#e8e4d8", "#b3aea0"]
+        ["#f5cc30", "#c69216"],
+        ["#f5cc30", "#c69216"],
+        ["#429442", "#246230"],
+        ["#f4f7fa", "#bcc5d1"],
+        ["#58cc9a", "#2e966c"]
       ]
     },
     {
@@ -73,16 +85,20 @@
       "tip_bonus": 0.0,
       "spawn_weight": 10.0,
       "patience_sec": 28.0,
-      "speed_px": 36.0,
+      "speed_px": 52.0,
       "sprite_prefix": "vehicle_truck",
-      "frames": 2,
-      "width_px": 48,
-      "height_px": 26,
+      "alt_sprite_prefix": "vehicle_truck_tet",
+      "alt_chance": 0.30,
+      "frames": 4,
+      "width_px": 80,
+      "height_px": 36,
       "is_vip": false,
       "color_variants": [
-        ["#3b78b8", "#224a78"],
-        ["#e8e4d8", "#b3aea0"],
-        ["#7d634a", "#523f2e"]
+        ["#1c52ba", "#133682"],
+        ["#f4f7fa", "#b4c0cf"],
+        ["#429442", "#246230"],
+        ["#ed721c", "#c24e12"],
+        ["#c74242", "#85262c"]
       ]
     },
     {
@@ -94,16 +110,19 @@
       "tip_bonus": 0.5,
       "spawn_weight": 3.0,
       "patience_sec": 16.0,
-      "speed_px": 60.0,
+      "speed_px": 80.0,
       "sprite_prefix": "vehicle_vip",
-      "frames": 2,
-      "width_px": 44,
-      "height_px": 20,
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 60,
+      "height_px": 28,
       "is_vip": true,
       "color_variants": [
-        ["#f2d152", "#b88a1c"],
-        ["#b3364b", "#751b2b"],
-        ["#2e3440", "#181c24"]
+        ["#2e364c", "#1a2134"],
+        ["#3b2238", "#221224"],
+        ["#1d3a6e", "#112244"],
+        ["#8f2634", "#5c1420"]
       ]
     }
   ]

@@ -113,10 +113,14 @@ def check_json_files() -> list[str]:
         if not ip.exists():
             errors.append(f"Event {eid} missing icon sprite: {ip.relative_to(ROOT)}")
     for vid, v in vehs.items():
-        for f in range(int(v.get("frames", 2))):
-            vp = ROOT / f"assets/sprites/vehicles/{v['sprite_prefix']}_{f}.png"
-            if not vp.exists():
-                errors.append(f"Vehicle {vid} missing sprite frame: {vp.relative_to(ROOT)}")
+        prefixes = [v["sprite_prefix"]]
+        if v.get("alt_sprite_prefix"):
+            prefixes.append(v["alt_sprite_prefix"])
+        for pref in prefixes:
+            for f in range(1, int(v.get("frames", 4)) + 1):
+                vp = ROOT / f"assets/sprites/vehicles/{pref}_run_0{f}.png"
+                if not vp.exists():
+                    errors.append(f"Vehicle {vid} missing sprite frame: {vp.relative_to(ROOT)}")
 
     print(f"[OK] Checked {len(loaded)} JSON files, {len(vi_keys)} localization keys.")
     return errors

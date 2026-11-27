@@ -10,7 +10,7 @@ enum State {
 }
 
 var state: State = State.IDLE
-var park_x: float = 42.0
+var park_x: float = 166.0
 var spawn_x: float = -64.0
 var exit_x: float = 548.0
 var speed_px: float = 72.0
@@ -29,8 +29,8 @@ var _frame_idx: int = 0
 
 
 func _ready() -> void:
-	for i: int in range(2):
-		var t: Texture2D = load("res://assets/sprites/vehicles/vehicle_tanker_%d.png" % i) as Texture2D
+	for i: int in range(1, 5):
+		var t: Texture2D = load("res://assets/sprites/vehicles/vehicle_tanker_run_0%d.png" % i) as Texture2D
 		if t != null:
 			_frames.append(t)
 	if not _frames.is_empty():
