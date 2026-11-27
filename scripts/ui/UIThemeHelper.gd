@@ -3,45 +3,52 @@ extends RefCounted
 ## Builds warm pixel-art 9-slice StyleBoxes, red-ribbon headers, dark HUD pills,
 ## tactile 3D pressed buttons, and Vietnamese BMFont theme for mobile screens.
 
+const SHARED_THEME_PATH: String = "res://assets/ui/gas_empire_theme.tres"
+
 static var _cached_theme: Theme = null
 
 
 static func get_pixel_theme() -> Theme:
 	if _cached_theme != null:
 		return _cached_theme
+	if ResourceLoader.exists(SHARED_THEME_PATH):
+		var loaded: Theme = load(SHARED_THEME_PATH) as Theme
+		if loaded != null:
+			_cached_theme = loaded
+			return _cached_theme
+	_cached_theme = Theme.new()
+	return _cached_theme
 
-	var theme: Theme = Theme.new()
-	var font: FontFile = load("res://assets/fonts/pixel_vi.fnt") as FontFile
-	if font != null:
-		theme.default_font = font
-		theme.default_font_size = 13
 
-	var panel_sb: StyleBoxTexture = make_9slice("res://assets/sprites/ui/ui_panel_warm_01.png", 6, 6, 7, 7)
-	theme.set_stylebox("panel", "PanelContainer", panel_sb)
-	theme.set_stylebox("panel", "Panel", panel_sb)
-
-	var btn_normal: StyleBoxTexture = make_9slice("res://assets/sprites/ui/ui_btn_green_normal_01.png", 5, 5, 6, 7)
-	var btn_pressed: StyleBoxTexture = make_9slice("res://assets/sprites/ui/ui_btn_green_pressed_01.png", 5, 7, 6, 5)
-	var btn_disabled: StyleBoxTexture = make_9slice("res://assets/sprites/ui/ui_btn_gray_disabled_01.png", 5, 5, 6, 7)
-
-	theme.set_stylebox("normal", "Button", btn_normal)
-	theme.set_stylebox("hover", "Button", btn_normal)
-	theme.set_stylebox("pressed", "Button", btn_pressed)
-	theme.set_stylebox("disabled", "Button", btn_disabled)
-	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-
-	theme.set_color("font_color", "Label", Color("#f6e8ca"))
-	theme.set_color("font_shadow_color", "Label", Color("#20161c"))
-	theme.set_constant("shadow_offset_x", "Label", 1)
-	theme.set_constant("shadow_offset_y", "Label", 1)
-
-	theme.set_color("font_color", "Button", Color("#fff8e6"))
-	theme.set_color("font_hover_color", "Button", Color("#ffe068"))
-	theme.set_color("font_pressed_color", "Button", Color("#fff8e6"))
-	theme.set_color("font_disabled_color", "Button", Color("#bfc5d4"))
-
-	_cached_theme = theme
-	return theme
+static func get_safe_area_insets(vp: Viewport) -> Dictionary:
+	## Converts DisplayServer.get_display_safe_area() into logical viewport pixels
+	## for stretch/aspect="expand" across 9:16, 9:19.5, 9:20, and 3:4 tablets.
+	var insets: Dictionary = {"left": 0, "top": 4, "right": 0, "bottom": 0}
+	if vp == null:
+		return insets
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	var win_size: Vector2i = DisplayServer.window_get_size()
+	var safe_rect: Rect2i = DisplayServer.get_display_safe_area()
+	var screen_size: Vector2i = DisplayServer.screen_get_size()
+	# Only apply OS screen safe area insets when window fills the screen (mobile / fullscreen).
+	# On windowed desktop tests, DisplayServer.get_display_safe_area() returns taskbar margins of the monitor.
+	if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
+		if screen_size.x > 0 and screen_size.y > 0 and safe_rect.size.x > 0 and safe_rect.size.y > 0:
+			var sx: float = vp_size.x / float(screen_size.x)
+			var sy: float = vp_size.y / float(screen_size.y)
+			insets["left"] = maxi(0, int(roundf(float(safe_rect.position.x) * sx)))
+			insets["top"] = maxi(4, int(roundf(float(safe_rect.position.y) * sy)))
+			insets["right"] = maxi(0, int(roundf(float(screen_size.x - safe_rect.end.x) * sx)))
+			insets["bottom"] = maxi(0, int(roundf(float(screen_size.y - safe_rect.end.y) * sy)))
+	elif win_size.x > 0 and win_size.y > 0 and screen_size.x > 0 and screen_size.y > 0:
+		if win_size.x >= screen_size.x - 4 and win_size.y >= screen_size.y - 4 and safe_rect.size.x > 0:
+			var sx2: float = vp_size.x / float(screen_size.x)
+			var sy2: float = vp_size.y / float(screen_size.y)
+			insets["left"] = maxi(0, int(roundf(float(safe_rect.position.x) * sx2)))
+			insets["top"] = maxi(4, int(roundf(float(safe_rect.position.y) * sy2)))
+			insets["right"] = maxi(0, int(roundf(float(screen_size.x - safe_rect.end.x) * sx2)))
+			insets["bottom"] = maxi(0, int(roundf(float(screen_size.y - safe_rect.end.y) * sy2)))
+	return insets
 
 
 static func make_9slice(tex_path: String, left: int, top: int, right: int, bottom: int) -> StyleBoxTexture:

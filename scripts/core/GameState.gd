@@ -54,6 +54,7 @@ var music_volume: float = 0.65
 var sfx_muted: bool = false
 var music_muted: bool = false
 var language_override: String = "" # "" = auto OS
+var preferred_bulk_mode: int = 1 # 1, 10, 100, -1 (MAX)
 
 # Rolling recent income samples for HUD rate & offline backup
 var _income_window: Array[Dictionary] = []
@@ -397,7 +398,8 @@ func to_save_dict() -> Dictionary:
 			"music_volume": music_volume,
 			"sfx_muted": sfx_muted,
 			"music_muted": music_muted,
-			"language_override": language_override
+			"language_override": language_override,
+			"preferred_bulk_mode": preferred_bulk_mode
 		}
 	}
 
@@ -473,6 +475,8 @@ func from_save_dict(data: Dictionary) -> void:
 	sfx_muted = bool(settings.get("sfx_muted", false))
 	music_muted = bool(settings.get("music_muted", false))
 	language_override = str(settings.get("language_override", ""))
+	var saved_bulk: int = int(settings.get("preferred_bulk_mode", 1))
+	preferred_bulk_mode = saved_bulk if saved_bulk in [1, 10, 100, -1] else 1
 	if not language_override.is_empty() and Localization != null:
 		Localization.set_language(language_override)
 	if AudioManager != null:

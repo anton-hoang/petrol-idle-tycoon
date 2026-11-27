@@ -113,6 +113,9 @@ BASE_GLYPHS: dict[str, list[str]] = {
     "→": [".....", "..#..", "...#.", "#####", "...#.", "..#..", "....."],
     "—": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
     "•": [".....", ".....", "..#..", ".###.", "..#..", ".....", "....."],
+    "★": ["..#..", "..#..", "#####", ".###.", ".#.#.", "#...#", "....."],
+    "▲": [".....", "..#..", ".###.", "#####", ".....", ".....", "....."],
+    "▼": [".....", ".....", "#####", ".###.", "..#..", ".....", "....."],
 }
 
 VI_MAP: dict[str, tuple[str, str, str]] = {
@@ -284,22 +287,22 @@ def render_preview_card(atlas: Image.Image, glyphs: dict[int, tuple[int, int, in
     upscaled.save(out_path, "PNG")
 
 
-def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    chars = list(BASE_GLYPHS.keys()) + list(VI_MAP.keys())
+def _emit_bmfont(chars: list[str], out_stem: str, scale: int = 1) -> tuple[Path, Image.Image]:
     cols = 16
     rows = (len(chars) + cols - 1) // cols
-    pad = 1
-    step_x = CELL_W + pad
-    step_y = CELL_H + pad
+    pad = 1 * scale
+    cw = CELL_W * scale
+    ch_h = CELL_H * scale
+    step_x = cw + pad
+    step_y = ch_h + pad
     atlas_w = cols * step_x
     atlas_h = rows * step_y
 
     img = Image.new("RGBA", (atlas_w, atlas_h), (0, 0, 0, 0))
     fnt_lines = [
-        f'info face="PixelVI" size={CELL_H} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=0 padding=0,0,0,0 spacing=1,1 outline=0',
-        f"common lineHeight={CELL_H} base=11 scaleW={atlas_w} scaleH={atlas_h} pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4",
-        'page id=0 file="pixel_vi.png"',
+        f'info face="PixelVI" size={ch_h} bold={1 if scale >= 2 else 0} italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=0 padding=0,0,0,0 spacing=1,1 outline=0',
+        f"common lineHeight={ch_h} base={11 * scale} scaleW={atlas_w} scaleH={atlas_h} pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4",
+        f'page id=0 file="{out_stem}.png"',
         f"chars count={len(chars)}",
     ]
 
@@ -312,30 +315,42 @@ def main() -> None:
         for y in range(CELL_H):
             for x in range(CELL_W):
                 if grid[y][x]:
-                    img.putpixel((gx + x, gy + y), (255, 255, 255, 255))
+                    for sy in range(scale):
+                        for sx in range(scale):
+                            img.putpixel((gx + x * scale + sx, gy + y * scale + sy), (255, 255, 255, 255))
                     min_x = min(min_x, x)
                     max_x = max(max_x, x)
         if ch == " ":
-            xadvance = 4
-            w = 1
+            xadvance = 4 * scale
+            w = 1 * scale
             xoff = 0
         else:
-            xoff = min_x if max_x >= min_x else 0
-            w = (max_x - min_x + 1) if max_x >= min_x else 1
-            xadvance = w + 1
+            xoff = (min_x * scale) if max_x >= min_x else 0
+            w = ((max_x - min_x + 1) * scale) if max_x >= min_x else scale
+            xadvance = w + scale
         # CRITICAL: ZERO spaces after '=' so Godot 4 ResourceImporterBMFont parses every glyph cleanly!
         fnt_lines.append(
-            f"char id={ord(ch)} x={gx + xoff} y={gy} width={w} height={CELL_H} "
+            f"char id={ord(ch)} x={gx + xoff} y={gy} width={w} height={ch_h} "
             f"xoffset=0 yoffset=0 xadvance={xadvance} page=0 chnl=15"
         )
 
-    fnt_path = OUT_DIR / "pixel_vi.fnt"
-    img.save(OUT_DIR / "pixel_vi.png", "PNG")
+    fnt_path = OUT_DIR / f"{out_stem}.fnt"
+    img.save(OUT_DIR / f"{out_stem}.png", "PNG")
     fnt_path.write_text("\n".join(fnt_lines) + "\n", encoding="utf-8")
+    return fnt_path, img
+
+
+def main() -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    chars = list(BASE_GLYPHS.keys()) + list(VI_MAP.keys())
+
+    fnt_path, img = _emit_bmfont(chars, "pixel_vi", scale=1)
+    bold_path, _ = _emit_bmfont(chars, "pixel_vi_bold", scale=2)
 
     count, parsed_glyphs = verify_godot_bmfont_parser(fnt_path)
+    bold_count, _ = verify_godot_bmfont_parser(bold_path)
     render_preview_card(img, parsed_glyphs, OUT_DIR / "font_preview.png")
-    print(f"[OK] Generated strict Godot-4 BMFont ({count} glyphs) & preview at assets/fonts/font_preview.png")
+    print(f"[OK] Generated strict Godot-4 BMFonts (1x={count}, 2x={bold_count} glyphs) & preview.")
 
 
 if __name__ == "__main__":

@@ -1,414 +1,189 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_coin_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_fuel_0.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_settings_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_coin_0.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_badge_0.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_settings_0.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_ad_0.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_hand_0.png" id="7"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_zoom_0.png" id="8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_pump_0.png" id="9"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_map_0.png" id="10"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_prestige_0.png" id="11"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_mission_0.png" id="12"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_staff_roster_0.png" id="13"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_rush_0.png" id="14"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_store_0.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_fuel_0.png" id="5"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
-anchors_preset = 15
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
+offset_bottom = 86.0
 grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1")
 
-[node name="SafeMargin" type="MarginContainer" parent="."]
+[node name="TopBarPanel" type="PanelContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
 grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
+theme_type_variation = &"PanelHUD"
 
-[node name="RootVBox" type="VBoxContainer" parent="SafeMargin"]
+[node name="SafeMargin" type="MarginContainer" parent="TopBarPanel"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="TopPad" type="MarginContainer" parent="SafeMargin/RootVBox"]
-layout_mode = 2
-mouse_filter = 2
 theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 2
 theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 2
 
-[node name="TopHudVBox" type="VBoxContainer" parent="SafeMargin/RootVBox/TopPad"]
+[node name="HudVBox" type="VBoxContainer" parent="TopBarPanel/SafeMargin"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 6
 
-[node name="TopRow1" type="HBoxContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox"]
+[node name="TopRow" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="BtnSettings" type="Button" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1"]
-custom_minimum_size = Vector2(24, 22)
+[node name="BtnSettings" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/TopRow"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
-icon = ExtResource("5")
+theme_type_variation = &"BtnIconDark"
+icon = ExtResource("2")
 icon_alignment = 1
+expand_icon = true
 
-[node name="TopSpacer" type="Control" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1"]
+[node name="MoneyCol" type="VBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+alignment = 1
 
-[node name="BadgePill" type="PanelContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1"]
+[node name="MoneyRow" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol"]
 layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
 
-[node name="BadgeBox" type="HBoxContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill"]
+[node name="CoinIcon" type="TextureRect" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol/MoneyRow"]
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="BadgeIcon" type="TextureRect" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill/BadgeBox"]
-custom_minimum_size = Vector2(12, 12)
-layout_mode = 2
-texture = ExtResource("4")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BadgeLabel" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill/BadgeBox"]
-custom_minimum_size = Vector2(18, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.12, 0.1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
-text = "0"
-horizontal_alignment = 2
-
-[node name="BtnPlusBadges" type="Button" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill/BadgeBox"]
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-focus_mode = 0
-
-[node name="MoneyPill" type="PanelContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1"]
-layout_mode = 2
-
-[node name="MoneyBox" type="HBoxContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill"]
-layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="CoinIcon" type="TextureRect" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill/MoneyBox"]
-custom_minimum_size = Vector2(13, 13)
-layout_mode = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="MoneyLabel" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill/MoneyBox"]
-custom_minimum_size = Vector2(46, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.12, 0.1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
-text = "$25"
-horizontal_alignment = 2
-
-[node name="BtnPlusCash" type="Button" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill/MoneyBox"]
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-focus_mode = 0
-
-[node name="TopRow2" type="HBoxContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="FuelPill" type="PanelContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="FuelBox" type="HBoxContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="FuelIcon" type="TextureRect" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox"]
-custom_minimum_size = Vector2(12, 12)
-layout_mode = 2
+size_flags_vertical = 4
 texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="FuelLabel" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox"]
+[node name="MoneyLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol/MoneyRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.95, 0.86, 1)
-text = "80/80L"
+theme_type_variation = &"LabelMoneyHero"
+text = "$25"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="RateLabel" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.42, 0.88, 0.62, 1)
-text = "+$0/s"
-
-[node name="MarketLabel" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.94, 0.84, 0.56, 1)
-text = "$5.0/L"
-horizontal_alignment = 2
-clip_text = true
-
-[node name="SecretDebugBtn" type="Button" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox"]
-custom_minimum_size = Vector2(10, 12)
+[node name="RateButton" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 focus_mode = 0
 flat = true
 
-[node name="BoostPillPanel" type="PanelContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2"]
-visible = false
-layout_mode = 2
+[node name="RateLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol/RateButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LabelIncomeRate"
+text = "+$0/s"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="BoostPill" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/BoostPillPanel"]
+[node name="BadgePill" type="PanelContainer" parent="TopBarPanel/SafeMargin/HudVBox/TopRow"]
+custom_minimum_size = Vector2(68, 44)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
-text = "x2"
-
-[node name="RushBarPill" type="PanelContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox"]
-layout_mode = 2
-
-[node name="RushHBox" type="HBoxContainer" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="RushIcon" type="TextureRect" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox"]
-custom_minimum_size = Vector2(12, 12)
-layout_mode = 2
-texture = ExtResource("14")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="RushTrack" type="ColorRect" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox"]
-custom_minimum_size = Vector2(0, 8)
-layout_mode = 2
-size_flags_horizontal = 3
 size_flags_vertical = 4
-color = Color(0.14, 0.13, 0.2, 0.92)
+theme_type_variation = &"PillBadgeGold"
 
-[node name="RushFill" type="ColorRect" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox/RushTrack"]
-layout_mode = 0
-offset_right = 0.0
-offset_bottom = 8.0
-color = Color(0.98, 0.78, 0.24, 1)
-
-[node name="RushLabel" type="Label" parent="SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox"]
+[node name="BadgeHBox" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.44, 1)
-text = "COMBO 0/12"
-
-[node name="EventBanner" type="PanelContainer" parent="SafeMargin/RootVBox"]
-visible = false
-layout_mode = 2
-
-[node name="BannerHBox" type="HBoxContainer" parent="SafeMargin/RootVBox/EventBanner"]
-layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 4
+alignment = 1
 
-[node name="EventIcon" type="TextureRect" parent="SafeMargin/RootVBox/EventBanner/BannerHBox"]
-custom_minimum_size = Vector2(16, 16)
+[node name="BadgeIcon" type="TextureRect" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill/BadgeHBox"]
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="EventLabel" type="Label" parent="SafeMargin/RootVBox/EventBanner/BannerHBox"]
+[node name="BadgeLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill/BadgeHBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.92, 0.52, 1)
-clip_text = true
-
-[node name="EventActionBtn" type="Button" parent="SafeMargin/RootVBox/EventBanner/BannerHBox"]
-custom_minimum_size = Vector2(64, 22)
-layout_mode = 2
-focus_mode = 0
-text = "Action"
-
-[node name="MiddleArea" type="Control" parent="SafeMargin/RootVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="LeftFabVBox" type="VBoxContainer" parent="SafeMargin/RootVBox/MiddleArea"]
-layout_mode = 1
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 80.0
-offset_bottom = 34.0
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="BtnStoreMenu" type="Button" parent="SafeMargin/RootVBox/MiddleArea/LeftFabVBox"]
-custom_minimum_size = Vector2(76, 24)
-layout_mode = 2
-focus_mode = 0
-text = "Tạp hóa"
-icon = ExtResource("15")
-
-[node name="RightFabVBox" type="VBoxContainer" parent="SafeMargin/RootVBox/MiddleArea"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -82.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = 88.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="BtnStaffRoster" type="Button" parent="SafeMargin/RootVBox/MiddleArea/RightFabVBox"]
-custom_minimum_size = Vector2(78, 24)
-layout_mode = 2
-focus_mode = 0
-text = "Nhân sự"
-icon = ExtResource("13")
-
-[node name="StaffAlertBadge" type="Label" parent="SafeMargin/RootVBox/MiddleArea/RightFabVBox/BtnStaffRoster"]
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -15.0
-offset_top = -3.0
-offset_right = 2.0
-offset_bottom = 11.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
-text = "1"
+theme_type_variation = &"LabelGoldValue"
+text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BtnBoostAd" type="Button" parent="SafeMargin/RootVBox/MiddleArea/RightFabVBox"]
-custom_minimum_size = Vector2(78, 24)
+[node name="BtnBadges" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill"]
 layout_mode = 2
 focus_mode = 0
-text = "x2 QC"
-icon = ExtResource("6")
+flat = true
 
-[node name="BtnZoom" type="Button" parent="SafeMargin/RootVBox/MiddleArea/RightFabVBox"]
-custom_minimum_size = Vector2(78, 24)
-layout_mode = 2
-focus_mode = 0
-text = "Toàn cảnh"
-icon = ExtResource("8")
-
-[node name="ZonePad" type="MarginContainer" parent="SafeMargin/RootVBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_right = 4
-
-[node name="ZoneBar" type="HBoxContainer" parent="SafeMargin/RootVBox/ZonePad"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="BtnZoneParking" type="Button" parent="SafeMargin/RootVBox/ZonePad/ZoneBar"]
-custom_minimum_size = Vector2(0, 20)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Đỗ & Gara"
-
-[node name="BtnZoneStation" type="Button" parent="SafeMargin/RootVBox/ZonePad/ZoneBar"]
-custom_minimum_size = Vector2(0, 20)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Trạm xăng"
-
-[node name="BtnZoneWash" type="Button" parent="SafeMargin/RootVBox/ZonePad/ZoneBar"]
-custom_minimum_size = Vector2(0, 20)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Rửa & EV"
-
-[node name="BottomDock" type="PanelContainer" parent="SafeMargin/RootVBox"]
+[node name="FuelBarWrap" type="Control" parent="TopBarPanel/SafeMargin/HudVBox"]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 
-[node name="BottomBar" type="HBoxContainer" parent="SafeMargin/RootVBox/BottomDock"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="BtnCityMap" type="Button" parent="SafeMargin/RootVBox/BottomDock/BottomBar"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Bản đồ"
-icon = ExtResource("10")
-icon_alignment = 1
-vertical_icon_alignment = 0
-
-[node name="BtnHandPump" type="Button" parent="SafeMargin/RootVBox/BottomDock/BottomBar"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Bơm tay"
-icon = ExtResource("7")
-icon_alignment = 1
-vertical_icon_alignment = 0
-
-[node name="BtnUpgrades" type="Button" parent="SafeMargin/RootVBox/BottomDock/BottomBar"]
-custom_minimum_size = Vector2(54, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Xây"
-icon = ExtResource("9")
-icon_alignment = 1
-vertical_icon_alignment = 0
-
-[node name="BtnPrestige" type="Button" parent="SafeMargin/RootVBox/BottomDock/BottomBar"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Đế chế"
-icon = ExtResource("11")
-icon_alignment = 1
-vertical_icon_alignment = 0
-
-[node name="BtnMissions" type="Button" parent="SafeMargin/RootVBox/BottomDock/BottomBar"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Nhiệm vụ"
-icon = ExtResource("12")
-icon_alignment = 1
-vertical_icon_alignment = 0
-
-[node name="MissionBadge" type="Label" parent="SafeMargin/RootVBox/BottomDock/BottomBar/BtnMissions"]
-visible = false
+[node name="FuelTrack" type="PanelContainer" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap"]
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
+anchors_preset = 15
 anchor_right = 1.0
-offset_left = -16.0
-offset_top = -1.0
-offset_right = 1.0
-offset_bottom = 12.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
-text = "1"
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"FuelTrack"
+
+[node name="FillHost" type="Control" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FuelFill" type="ColorRect" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FillHost"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.427451, 0.631373, 0.278431, 1)
+
+[node name="FuelOverlay" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="FuelIcon" type="TextureRect" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FuelOverlay"]
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FuelLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FuelOverlay"]
+layout_mode = 2
+theme_type_variation = &"LabelBody"
+text = "80/80L"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BtnFuelTap" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -6.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+flat = true

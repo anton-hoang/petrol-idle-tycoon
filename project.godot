@@ -27,17 +27,17 @@ AudioManager="*res://scripts/core/AudioManager.gd"
 
 [display]
 
-window/size/viewport_width=270
-window/size/viewport_height=480
+window/size/viewport_width=360
+window/size/viewport_height=640
 window/size/window_width_override=450
 window/size/window_height_override=800
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
 [gui]
 
-theme/custom="res://assets/ui/default_pixel_theme.tres"
+theme/custom="res://assets/ui/gas_empire_theme.tres"
 theme/custom_font="res://assets/fonts/pixel_vi.fnt"
 
 [input_devices]

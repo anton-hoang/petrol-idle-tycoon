@@ -1,10 +1,13 @@
 class_name HUD
 extends Control
-## Cozy Mobile Portrait HUD matching the reference layout:
-## Top-right cream currency pills with coral "+" buttons, compact fuel/rate strip,
-## clean open playfield, quick zone bar, and 5-icon dark bottom dock with elevated
-## royal-blue center "Xây" (Build) hero button!
+## Portrait Mobile Top HUD (~12% viewport height, Safe-Area aware):
+## - Left: Settings button (44x44)
+## - Center: Largest Money Hero display + live income/sec directly underneath
+## - Right: Gold Badges pill (gold-orange exclusively for badges/ads)
+## - Bottom strip: Slim fuel bar showing L once, color-coded Green/Yellow/Red
+##   (blinks under 15%), tapping opens the compact Fuel Supply popup.
 
+# Legacy compatibility signals (bridged to EventBus during U1-U5 transition)
 signal upgrades_toggled()
 signal staff_roster_toggled()
 signal store_menu_toggled()
@@ -19,169 +22,66 @@ signal debug_requested()
 signal camera_zone_requested(zone_id: String)
 signal camera_zoom_toggled()
 
-var _current_event_action: String = ""
+const FUEL_COLOR_HIGH: Color = Color("#6da147")
+const FUEL_COLOR_MID: Color = Color("#f2ba3d")
+const FUEL_COLOR_LOW: Color = Color("#e04842")
+
 var _debug_tap_count: int = 0
 var _debug_tap_timer: float = 0.0
 var _rate_refresh_timer: float = 0.0
-var _active_zone: String = "station"
-var _is_overview_zoom: bool = false
+var _fuel_ratio: float = 1.0
+var _fuel_blink_time: float = 0.0
+var _last_money: float = -1.0
 
-@onready var safe_margin: MarginContainer = $SafeMargin
-@onready var btn_settings: Button = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BtnSettings
-@onready var badge_pill: PanelContainer = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill
-@onready var badge_label: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill/BadgeBox/BadgeLabel
-@onready var btn_plus_badges: Button = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/BadgePill/BadgeBox/BtnPlusBadges
-@onready var money_pill: PanelContainer = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill
-@onready var money_label: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill/MoneyBox/MoneyLabel
-@onready var btn_plus_cash: Button = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow1/MoneyPill/MoneyBox/BtnPlusCash
-
-@onready var fuel_pill: PanelContainer = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill
-@onready var fuel_label: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox/FuelLabel
-@onready var rate_label: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox/RateLabel
-@onready var market_label: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox/MarketLabel
-@onready var secret_debug_btn: Button = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/FuelPill/FuelBox/SecretDebugBtn
-@onready var boost_pill_panel: PanelContainer = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/BoostPillPanel
-@onready var boost_pill: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/TopRow2/BoostPillPanel/BoostPill
-@onready var rush_bar_pill: PanelContainer = $SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill
-@onready var rush_track: ColorRect = $SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox/RushTrack
-@onready var rush_fill: ColorRect = $SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox/RushTrack/RushFill
-@onready var rush_label: Label = $SafeMargin/RootVBox/TopPad/TopHudVBox/RushBarPill/RushHBox/RushLabel
-
-@onready var event_banner: PanelContainer = $SafeMargin/RootVBox/EventBanner
-@onready var event_icon: TextureRect = $SafeMargin/RootVBox/EventBanner/BannerHBox/EventIcon
-@onready var event_label: Label = $SafeMargin/RootVBox/EventBanner/BannerHBox/EventLabel
-@onready var event_action_btn: Button = $SafeMargin/RootVBox/EventBanner/BannerHBox/EventActionBtn
-
-@onready var btn_store_menu: Button = $SafeMargin/RootVBox/MiddleArea/LeftFabVBox/BtnStoreMenu
-@onready var btn_staff_roster: Button = $SafeMargin/RootVBox/MiddleArea/RightFabVBox/BtnStaffRoster
-@onready var staff_alert_badge: Label = $SafeMargin/RootVBox/MiddleArea/RightFabVBox/BtnStaffRoster/StaffAlertBadge
-@onready var btn_boost_ad: Button = $SafeMargin/RootVBox/MiddleArea/RightFabVBox/BtnBoostAd
-@onready var btn_zoom: Button = $SafeMargin/RootVBox/MiddleArea/RightFabVBox/BtnZoom
-
-@onready var btn_zone_parking: Button = $SafeMargin/RootVBox/ZonePad/ZoneBar/BtnZoneParking
-@onready var btn_zone_station: Button = $SafeMargin/RootVBox/ZonePad/ZoneBar/BtnZoneStation
-@onready var btn_zone_wash: Button = $SafeMargin/RootVBox/ZonePad/ZoneBar/BtnZoneWash
-
-@onready var bottom_dock: PanelContainer = $SafeMargin/RootVBox/BottomDock
-@onready var bottom_bar: HBoxContainer = $SafeMargin/RootVBox/BottomDock/BottomBar
-@onready var btn_city_map: Button = $SafeMargin/RootVBox/BottomDock/BottomBar/BtnCityMap
-@onready var btn_hand_pump: Button = $SafeMargin/RootVBox/BottomDock/BottomBar/BtnHandPump
-@onready var btn_upgrades: Button = $SafeMargin/RootVBox/BottomDock/BottomBar/BtnUpgrades
-@onready var btn_prestige: Button = $SafeMargin/RootVBox/BottomDock/BottomBar/BtnPrestige
-@onready var btn_missions: Button = $SafeMargin/RootVBox/BottomDock/BottomBar/BtnMissions
-@onready var mission_badge: Label = $SafeMargin/RootVBox/BottomDock/BottomBar/BtnMissions/MissionBadge
+@onready var top_bar_panel: PanelContainer = $TopBarPanel
+@onready var safe_margin: MarginContainer = $TopBarPanel/SafeMargin
+@onready var btn_settings: Button = $TopBarPanel/SafeMargin/HudVBox/TopRow/BtnSettings
+@onready var money_label: Label = $TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol/MoneyRow/MoneyLabel
+@onready var rate_button: Button = $TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol/RateButton
+@onready var rate_label: Label = $TopBarPanel/SafeMargin/HudVBox/TopRow/MoneyCol/RateButton/RateLabel
+@onready var badge_pill: PanelContainer = $TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill
+@onready var badge_label: Label = $TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill/BadgeHBox/BadgeLabel
+@onready var btn_badges: Button = $TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill/BtnBadges
+@onready var fill_host: Control = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FillHost
+@onready var fuel_fill: ColorRect = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FillHost/FuelFill
+@onready var fuel_label: Label = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FuelOverlay/FuelLabel
+@onready var btn_fuel_tap: Button = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/BtnFuelTap
 
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
 
-	# Reference-matched top-right cream currency pills + coral "+" buttons
-	UIThemeHelper.style_currency_pill(badge_pill)
-	UIThemeHelper.style_currency_pill(money_pill)
-	UIThemeHelper.style_coral_plus(btn_plus_badges)
-	UIThemeHelper.style_coral_plus(btn_plus_cash)
+	UIFeedbackHelper.wire_tactile_button(btn_settings, 12)
+	UIFeedbackHelper.wire_tactile_button(btn_badges, 12)
 
-	UIThemeHelper.style_hud_pill(fuel_pill)
-	UIThemeHelper.style_hud_pill(boost_pill_panel)
-	UIThemeHelper.style_hud_pill(rush_bar_pill)
-	UIThemeHelper.style_hud_pill(event_banner)
-	UIThemeHelper.style_dock_bar(bottom_dock)
-	event_banner.visible = false
-
-	# Red notification badge on Missions dock button
-	var badge_sb: StyleBoxFlat = StyleBoxFlat.new()
-	badge_sb.bg_color = Color("#e04842")
-	badge_sb.border_color = Color("#2a1c18")
-	badge_sb.set_border_width_all(1)
-	badge_sb.set_corner_radius_all(3)
-	mission_badge.add_theme_stylebox_override("normal", badge_sb)
-	staff_alert_badge.add_theme_stylebox_override("normal", badge_sb)
-
-	UIThemeHelper.style_button_variant(btn_settings, "dark")
-	UIThemeHelper.style_button_variant(event_action_btn, "red")
-	UIThemeHelper.style_button_variant(btn_store_menu, "green")
-	UIThemeHelper.style_button_variant(btn_staff_roster, "blue")
-	UIThemeHelper.style_button_variant(btn_boost_ad, "gold")
-	UIThemeHelper.style_button_variant(btn_zoom, "dark")
-
-	# Reference 5-slot dark dock + elevated royal-blue center "Xây" hero button
-	UIThemeHelper.style_dock_item_flat(btn_city_map)
-	UIThemeHelper.style_dock_item_flat(btn_hand_pump)
-	UIThemeHelper.style_dock_center_hero(btn_upgrades)
-	UIThemeHelper.style_dock_item_flat(btn_prestige)
-	UIThemeHelper.style_dock_item_flat(btn_missions)
-
-	_refresh_zone_styles()
-
-	btn_upgrades.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		upgrades_toggled.emit()
-	)
-	btn_staff_roster.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		staff_roster_toggled.emit()
-	)
-	btn_store_menu.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		store_menu_toggled.emit()
-	)
-	btn_city_map.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		city_map_toggled.emit()
-	)
-	btn_prestige.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		prestige_toggled.emit()
-	)
-	btn_plus_badges.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		prestige_toggled.emit()
-	)
-	btn_plus_cash.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		ad_boost_requested.emit()
-	)
-	btn_missions.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		missions_toggled.emit()
-	)
-	btn_hand_pump.pressed.connect(func() -> void:
-		AudioManager.play_sfx("click", 0.05)
-		minigame_toggled.emit()
-	)
 	btn_settings.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
 		settings_toggled.emit()
+		EventBus.ui_settings_requested.emit()
 	)
-	btn_boost_ad.pressed.connect(func() -> void:
+	btn_badges.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
-		ad_boost_requested.emit()
+		prestige_toggled.emit()
+		EventBus.ui_prestige_requested.emit()
 	)
-	btn_zoom.pressed.connect(func() -> void:
+	btn_fuel_tap.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
-		camera_zoom_toggled.emit()
+		UIFeedbackHelper.trigger_haptic(10)
+		EventBus.ui_fuel_popup_requested.emit()
 	)
-	btn_zone_parking.pressed.connect(func() -> void: _select_zone("parking"))
-	btn_zone_station.pressed.connect(func() -> void: _select_zone("station"))
-	btn_zone_wash.pressed.connect(func() -> void: _select_zone("car_wash"))
-	event_action_btn.pressed.connect(func() -> void:
-		if not _current_event_action.is_empty():
-			event_action_pressed.emit(_current_event_action)
-	)
-	secret_debug_btn.pressed.connect(_on_secret_debug_tap)
+	rate_button.pressed.connect(_on_secret_debug_tap)
 
 	EventBus.money_changed.connect(_on_money_changed)
 	EventBus.fuel_changed.connect(_on_fuel_changed)
 	EventBus.badges_changed.connect(_on_badges_changed)
-	EventBus.market_price_changed.connect(_on_market_price_changed)
-	EventBus.ad_boost_changed.connect(_on_ad_boost_changed)
-	EventBus.rush_combo_changed.connect(_on_rush_combo_changed)
 	EventBus.language_changed.connect(_on_language_changed)
 	EventBus.game_loaded.connect(_on_game_loaded)
 
-	get_viewport().size_changed.connect(_apply_safe_area_and_orientation)
-	_apply_safe_area_and_orientation()
+	fill_host.resized.connect(_update_fuel_bar_width)
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
 	refresh_all()
+	call_deferred("_emit_money_screen_target")
 
 
 func _process(delta: float) -> void:
@@ -191,139 +91,110 @@ func _process(delta: float) -> void:
 			_debug_tap_count = 0
 
 	_rate_refresh_timer += delta
-	if _rate_refresh_timer >= 0.5:
+	if _rate_refresh_timer >= 0.45:
 		_rate_refresh_timer = 0.0
-		var rate: float = maxf(GameState.get_recent_income_per_sec(), EconomyManager.get_analytical_income_per_sec())
-		rate_label.text = "+" + Localization.tr_key("hud_rate", {"val": NumberFormatter.format_currency(rate)})
+		_refresh_income_rate()
+
+	# Blink red fuel bar urgently when below 15%
+	if _fuel_ratio < 0.15:
+		_fuel_blink_time += delta * 8.5
+		var pulse: float = 0.55 + 0.45 * sin(_fuel_blink_time)
+		fuel_fill.color = FUEL_COLOR_LOW.lerp(Color("#ff9a85"), pulse * 0.55)
+		fuel_label.modulate = Color.WHITE.lerp(Color("#ff8e7a"), pulse * 0.65)
+	else:
+		fuel_label.modulate = Color.WHITE
+
+
+func get_hud_bottom_y() -> float:
+	return top_bar_panel.global_position.y + top_bar_panel.size.y
+
+
+func get_money_screen_center() -> Vector2:
+	return money_label.global_position + money_label.size * 0.5
 
 
 func refresh_all() -> void:
-	_on_money_changed(GameState.money, 0.0)
+	_last_money = GameState.money
+	money_label.text = NumberFormatter.format_currency(GameState.money)
+	_refresh_income_rate()
 	_on_fuel_changed(GameState.fuel_liters, EconomyManager.get_tank_capacity())
 	_on_badges_changed(GameState.gold_badges, 0)
-	_on_market_price_changed(GameState.market_multiplier, EconomyManager.get_effective_fuel_price())
-	_on_ad_boost_changed(GameState.ad_boost_remaining_sec)
-
-	btn_upgrades.text = Localization.tr_key("dock_build")
-	btn_staff_roster.text = Localization.tr_key("btn_staff_roster")
-	btn_store_menu.text = Localization.tr_key("btn_store_menu")
-	btn_city_map.text = Localization.tr_key("btn_city_map")
-	btn_prestige.text = Localization.tr_key("dock_prestige")
-	btn_missions.text = Localization.tr_key("btn_missions")
-	btn_hand_pump.text = Localization.tr_key("btn_manual_pump")
-	btn_boost_ad.text = Localization.tr_key("btn_boost_short")
-	btn_zone_parking.text = Localization.tr_key("cam_zone_parking")
-	btn_zone_station.text = Localization.tr_key("cam_zone_station")
-	btn_zone_wash.text = Localization.tr_key("cam_zone_wash")
-	set_zoom_state(_is_overview_zoom)
 
 
-func set_zoom_state(is_overview: bool) -> void:
-	_is_overview_zoom = is_overview
-	btn_zoom.text = Localization.tr_key("btn_zoom_1x" if is_overview else "btn_zoom_fit")
-	UIThemeHelper.style_button_variant(btn_zoom, "gold" if is_overview else "dark")
+func set_zoom_state(_is_overview: bool) -> void:
+	pass
 
 
-func set_claimable_missions(count: int) -> void:
-	mission_badge.visible = count > 0
-	mission_badge.text = str(mini(99, count))
+func set_claimable_missions(_count: int) -> void:
+	pass
 
 
-func set_thirsty_staff_count(count: int) -> void:
-	staff_alert_badge.visible = count > 0
-	staff_alert_badge.text = str(mini(9, count))
+func set_thirsty_staff_count(_count: int) -> void:
+	pass
 
 
 func show_event_banner(icon_name: String, text: String, action_text: String = "", action_type: String = "") -> void:
-	event_banner.visible = true
-	if not icon_name.is_empty():
-		event_icon.texture = load("res://assets/sprites/ui/%s.png" % icon_name) as Texture2D
-	event_label.text = text
-	_current_event_action = action_type
-	event_action_btn.visible = not action_text.is_empty()
-	event_action_btn.text = action_text
+	var is_urgent: bool = action_type in ["emergency_refill", "inspector_tap", "recover_fine_ad", "tow_broken_car"] or icon_name.contains("empty") or icon_name.contains("inspector")
+	EventBus.ui_event_banner_requested.emit(icon_name, text, action_text, action_type, is_urgent)
 
 
 func hide_event_banner() -> void:
-	event_banner.visible = false
-	_current_event_action = ""
+	EventBus.ui_event_banner_hidden.emit()
 
 
-func _select_zone(zone_id: String) -> void:
-	_active_zone = zone_id
-	_is_overview_zoom = false
-	set_zoom_state(false)
-	_refresh_zone_styles()
-	AudioManager.play_sfx("click", 0.05)
-	camera_zone_requested.emit(zone_id)
+func _refresh_income_rate() -> void:
+	var rate: float = maxf(GameState.get_recent_income_per_sec(), EconomyManager.get_analytical_income_per_sec())
+	rate_label.text = "+" + Localization.tr_key("hud_rate", {"val": NumberFormatter.format_currency(rate)})
 
 
-func _refresh_zone_styles() -> void:
-	UIThemeHelper.style_button_variant(btn_zone_parking, "gold" if _active_zone == "parking" else "dark")
-	UIThemeHelper.style_button_variant(btn_zone_station, "gold" if _active_zone == "station" else "dark")
-	UIThemeHelper.style_button_variant(btn_zone_wash, "gold" if _active_zone == "car_wash" else "dark")
-
-
-func _apply_safe_area_and_orientation() -> void:
-	var vp_size: Vector2 = get_viewport_rect().size
-	var safe_rect: Rect2i = DisplayServer.get_display_safe_area()
-	var screen_size: Vector2i = DisplayServer.screen_get_size()
-	var left_pad: int = 0
-	var right_pad: int = 0
-	var top_pad: int = 4
-	var bot_pad: int = 0
-	if screen_size.x > 0 and screen_size.y > 0 and safe_rect.size.x > 0:
-		var sx: float = vp_size.x / float(screen_size.x)
-		var sy: float = vp_size.y / float(screen_size.y)
-		left_pad = maxi(0, int(roundf(float(safe_rect.position.x) * sx)))
-		top_pad = maxi(4, int(roundf(float(safe_rect.position.y) * sy)))
-		right_pad = maxi(0, int(roundf(float(screen_size.x - safe_rect.end.x) * sx)))
-		bot_pad = maxi(0, int(roundf(float(screen_size.y - safe_rect.end.y) * sy)))
-
+func _apply_safe_area() -> void:
+	var insets: Dictionary = UIThemeHelper.get_safe_area_insets(get_viewport())
+	var left_pad: int = maxi(4, int(insets.get("left", 0)) + 4)
+	var right_pad: int = maxi(4, int(insets.get("right", 0)) + 4)
+	var top_pad: int = maxi(4, int(insets.get("top", 4)))
 	safe_margin.add_theme_constant_override("margin_left", left_pad)
 	safe_margin.add_theme_constant_override("margin_right", right_pad)
 	safe_margin.add_theme_constant_override("margin_top", top_pad)
-	safe_margin.add_theme_constant_override("margin_bottom", bot_pad)
+	safe_margin.add_theme_constant_override("margin_bottom", 4)
+	call_deferred("_emit_money_screen_target")
 
 
-func _on_money_changed(new_amount: float, _delta: float) -> void:
+func _emit_money_screen_target() -> void:
+	if is_inside_tree():
+		EventBus.ui_money_target_updated.emit(get_money_screen_center())
+
+
+func _on_money_changed(new_amount: float, delta: float) -> void:
 	money_label.text = NumberFormatter.format_currency(new_amount)
+	if _last_money >= 0.0 and absf(delta) > 0.01:
+		if delta < 0.0:
+			UIFeedbackHelper.pop_label(money_label, Color("#ffcf70"))
+		elif delta >= maxf(15.0, _last_money * 0.05):
+			UIFeedbackHelper.pop_label(money_label, Color("#8cf5a8"))
+	_last_money = new_amount
 
 
 func _on_fuel_changed(current_l: float, max_l: float) -> void:
+	_fuel_ratio = clampf(current_l / maxf(1.0, max_l), 0.0, 1.0)
 	fuel_label.text = "%d/%dL" % [int(roundf(current_l)), int(roundf(max_l))]
+	if _fuel_ratio < 0.15:
+		fuel_fill.color = FUEL_COLOR_LOW
+	elif _fuel_ratio < 0.40:
+		fuel_fill.color = FUEL_COLOR_MID
+	else:
+		fuel_fill.color = FUEL_COLOR_HIGH
+	_update_fuel_bar_width()
 
 
-func _on_badges_changed(new_badges: int, _delta: int) -> void:
+func _update_fuel_bar_width() -> void:
+	fuel_fill.anchor_right = _fuel_ratio
+	fuel_fill.offset_right = 0.0
+
+
+func _on_badges_changed(new_badges: int, delta: int) -> void:
 	badge_label.text = str(new_badges)
-
-
-func _on_market_price_changed(_mult: float, effective_price: float) -> void:
-	market_label.text = "$%.1f/L" % effective_price
-
-
-func _on_ad_boost_changed(remaining_sec: float) -> void:
-	if remaining_sec > 0.5:
-		boost_pill_panel.visible = true
-		boost_pill.text = Localization.tr_key("hud_boost_2x", {"time": NumberFormatter.format_duration(remaining_sec)})
-	else:
-		boost_pill_panel.visible = false
-
-
-func _on_rush_combo_changed(combo: int, target: int, rush_rem: float, rush_dur: float) -> void:
-	var track_w: float = maxf(40.0, rush_track.size.x)
-	if rush_rem > 0.05:
-		var r: float = clampf(rush_rem / maxf(1.0, rush_dur), 0.0, 1.0)
-		rush_fill.size.x = track_w * r
-		rush_fill.color = Color("#ff5ce6")
-		rush_label.text = Localization.tr_key("rush_active_label", {"sec": maxi(1, int(ceilf(rush_rem)))})
-		rush_label.add_theme_color_override("font_color", Color("#ff88f2"))
-	else:
-		var r: float = clampf(float(combo) / float(maxi(1, target)), 0.0, 1.0)
-		rush_fill.size.x = track_w * r
-		rush_fill.color = Color("#f6c438")
-		rush_label.text = Localization.tr_key("rush_combo_label", {"cur": combo, "max": target})
-		rush_label.add_theme_color_override("font_color", Color("#ffe672"))
+	if delta != 0:
+		UIFeedbackHelper.pop_label(badge_label, Color("#ffe066"))
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -340,3 +211,4 @@ func _on_secret_debug_tap() -> void:
 	if _debug_tap_count >= 5:
 		_debug_tap_count = 0
 		debug_requested.emit()
+		EventBus.ui_debug_requested.emit()

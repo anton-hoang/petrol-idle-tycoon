@@ -18,6 +18,8 @@ func _ready() -> void:
 	frame_sprite.texture = load("res://assets/sprites/buildings/bld_tank_cutaway_01.png") as Texture2D
 	warning_icon.texture = load("res://assets/sprites/ui/ui_icon_event_empty_0.png") as Texture2D
 	warning_icon.visible = false
+	# Fuel liters are shown exclusively once in the HUD thin fuel bar (avoid duplicate clutter)
+	level_label.visible = false
 	EventBus.fuel_changed.connect(_on_fuel_changed)
 	_refresh_visual(GameState.fuel_liters, EconomyManager.get_tank_capacity())
 

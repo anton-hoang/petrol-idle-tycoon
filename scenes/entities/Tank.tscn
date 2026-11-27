@@ -16,6 +16,7 @@ color = Color(0.91, 0.6, 0.13, 1)
 [node name="FrameSprite" type="Sprite2D" parent="."]
 
 [node name="LevelLabel" type="Label" parent="."]
+visible = false
 offset_left = -28.0
 offset_top = -28.0
 offset_right = 28.0
