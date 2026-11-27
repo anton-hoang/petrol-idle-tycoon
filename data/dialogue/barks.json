@@ -1,0 +1,186 @@
+{
+  "vi": {
+    "fuel_arrive": [
+      "Đổ đầy bình chú ơi!",
+      "50k đầy bình nha anh!",
+      "Bơm lẹ kẻo trễ giờ!",
+      "Đổ A95 xịn nha sếp!",
+      "Xăng hôm nay giá sao?"
+    ],
+    "vip_arrive": [
+      "Đầy bình, khỏi thối nha!",
+      "Siêu xe chỉ uống xăng xịn!",
+      "Phục vụ nhanh có tip lớn!"
+    ],
+    "garage_arrive": [
+      "Xe này vá lẹ nha anh!",
+      "Cán đinh rồi cứu tui!",
+      "Thay nhớt xịn chạy cho êm!"
+    ],
+    "wash_arrive": [
+      "Xịt bọt thật dày nha bé!",
+      "Rửa sạch bóng như mới!",
+      "Xe dính sình quá trời!"
+    ],
+    "ev_arrive": [
+      "Sạc đầy đi Vũng Tàu!",
+      "Pin còn 8%, cứu gấp!",
+      "Sạc nhanh làm ly cà phê!"
+    ],
+    "store_shop": [
+      "Cho chai nước tăng lực!",
+      "Bánh mì nóng thơm quá!",
+      "Quán mát mẻ ghê!"
+    ],
+    "staff_thirsty": [
+      "Khát quá sếp ơi, trà đá!",
+      "Cho ly trà đá lấy sức nào!"
+    ],
+    "staff_fever_bac_ba": [
+      "Trà đá vô là bơm như máy!",
+      "Bác Ba bơm 200% công lực!"
+    ],
+    "staff_fever_chi_lan": [
+      "Khách đông cười rạng rỡ!",
+      "Chị Lan chốt đơn cực nhanh!"
+    ],
+    "staff_fever_anh_tung": [
+      "Cờ-lê bốc lửa luôn!",
+      "Anh Tùng vá lốp 3 giây!"
+    ],
+    "staff_fever_be_na": [
+      "Bọt tuyết x2 sáng bóng!",
+      "Bé Na xịt bọt siêu đỉnh!"
+    ],
+    "staff_fever_chu_tu": [
+      "Mắt đại bàng trực chiến!",
+      "Bãi đỗ an toàn tuyệt đối!"
+    ],
+    "guard_bust": [
+      "Chú Tư bắt gọn kẻ gian!"
+    ],
+    "store_energy": [
+      "Nước tăng lực tỉnh cả người!",
+      "Uống lon bò húc chạy tiếp!"
+    ],
+    "store_coffee": [
+      "Cà phê phin đậm đà quá!",
+      "Ly nâu đá thơm nức mũi!"
+    ],
+    "store_banhmi": [
+      "Bánh mì nóng giòn rụm!",
+      "Cho ổ bánh mì đầy đủ nhé!"
+    ],
+    "store_cargear": [
+      "Nước hoa ô tô thơm xỉu!",
+      "Mua thêm chai nhớt dự phòng!"
+    ],
+    "broken_car_help": [
+      "Xe xì khói! Kéo vô Gara gấp!",
+      "Hỏng giữa đường rồi cứu tui!"
+    ],
+    "broken_car_saved": [
+      "Cứu hộ siêu tốc! Thưởng x3!"
+    ],
+    "convoy_biker": [
+      "Đoàn phượt ghé đổ đầy bình!",
+      "Anh em đi Đà Lạt nạp xăng!"
+    ],
+    "convoy_wedding": [
+      "Đoàn rước dâu ghé trạm nhé!",
+      "Chúc mừng đám cưới, đổ đầy!"
+    ],
+    "thief_sneak": [
+      "Hehe, lẻn lấy ít đồ nào...",
+      "Không ai thấy mình đâu!"
+    ],
+    "thief_caught": [
+      "Á! Bị tóm cổ rồi!",
+      "Thôi em chừa rồi sếp ơi!"
+    ]
+  },
+  "en": {
+    "fuel_arrive": [
+      "Fill it up please!",
+      "Top it off quick!",
+      "Premium fuel today!",
+      "Late for work, hurry!"
+    ],
+    "vip_arrive": [
+      "Keep the change!",
+      "Only the finest fuel!",
+      "Fast service = big tip!"
+    ],
+    "garage_arrive": [
+      "Quick tire patch please!",
+      "Hit a nail, help me!",
+      "Fresh oil change time!"
+    ],
+    "wash_arrive": [
+      "Extra thick foam please!",
+      "Make it sparkle clean!"
+    ],
+    "ev_arrive": [
+      "Full charge for roadtrip!",
+      "8% battery left, save me!",
+      "Fast charge + coffee!"
+    ],
+    "store_shop": [
+      "One energy drink please!",
+      "Warm snacks smell great!",
+      "Love this cozy store!"
+    ],
+    "staff_thirsty": [
+      "Boss, iced tea please!",
+      "Need a cold tea break!"
+    ],
+    "staff_fever_bac_ba": [
+      "Iced tea power! 200% pump!"
+    ],
+    "staff_fever_chi_lan": [
+      "Super cashier speed!"
+    ],
+    "staff_fever_anh_tung": [
+      "Turbo wrench engaged!"
+    ],
+    "staff_fever_be_na": [
+      "Double foam sparkle!"
+    ],
+    "staff_fever_chu_tu": [
+      "Eagle eye patrol mode!"
+    ],
+    "guard_bust": [
+      "Troublemaker busted!"
+    ],
+    "store_energy": [
+      "Energy drink hits the spot!"
+    ],
+    "store_coffee": [
+      "Rich Vietnamese phin coffee!"
+    ],
+    "store_banhmi": [
+      "Warm crispy Banh Mi!"
+    ],
+    "store_cargear": [
+      "Nice car accessories!"
+    ],
+    "broken_car_help": [
+      "Smoking engine! Drag to Garage!"
+    ],
+    "broken_car_saved": [
+      "Super rescue! x3 Reward!"
+    ],
+    "convoy_biker": [
+      "Biker roadtrip pit stop!"
+    ],
+    "convoy_wedding": [
+      "Wedding convoy filling up!"
+    ],
+    "thief_sneak": [
+      "Hehe, sneaking in..."
+    ],
+    "thief_caught": [
+      "Yikes! Caught red-handed!"
+    ]
+  }
+}

@@ -5,5 +5,31 @@
 [node name="Worker" type="Node2D"]
 script = ExtResource("1")
 
+[node name="FeverAura" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -14)
+z_index = -1
+
 [node name="Sprite2D" type="Sprite2D" parent="."]
 position = Vector2(0, -15)
+
+[node name="StaminaBg" type="ColorRect" parent="."]
+visible = false
+offset_left = -8.0
+offset_top = -34.0
+offset_right = 8.0
+offset_bottom = -31.0
+color = Color(0.14, 0.11, 0.13, 0.88)
+
+[node name="StaminaFill" type="ColorRect" parent="StaminaBg"]
+offset_right = 16.0
+offset_bottom = 3.0
+color = Color(0.36, 0.88, 0.52, 1)
+
+[node name="TeaButton" type="TextureButton" parent="."]
+visible = false
+offset_left = -10.0
+offset_top = -54.0
+offset_right = 10.0
+offset_bottom = -32.0
+focus_mode = 0
