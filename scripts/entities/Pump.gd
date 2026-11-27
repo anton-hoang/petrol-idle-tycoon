@@ -60,8 +60,8 @@ func _ready() -> void:
 func _load_tier_textures() -> void:
 	var spd_lvl: int = GameState.get_upgrade_level("pump_speed") if GameState != null else 0
 	var tier: int = 3 if spd_lvl >= 12 else (2 if spd_lvl >= 3 else 1)
-	_tex_idle = load("res://assets/sprites/buildings/bld_pump_lv%d_idle_01.png" % tier) as Texture2D
-	_tex_active = load("res://assets/sprites/buildings/bld_pump_lv%d_active_01.png" % tier) as Texture2D
+	_tex_idle = load("res://assets/sprites/buildings/bld_td_pump_lv%d_idle_01.png" % tier) as Texture2D
+	_tex_active = load("res://assets/sprites/buildings/bld_td_pump_lv%d_active_01.png" % tier) as Texture2D
 	if sprite != null:
 		sprite.texture = _tex_active if is_pumping else _tex_idle
 

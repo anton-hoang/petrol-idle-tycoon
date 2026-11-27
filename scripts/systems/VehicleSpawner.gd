@@ -5,10 +5,10 @@ extends Node
 
 const VEHICLE_SCENE_PATH: String = "res://scenes/entities/Vehicle.tscn"
 const SPAWN_X: float = -48.0
-const ROAD_Y: float = 226.0
-const QUEUE_FRONT_X: float = 122.0
-const QUEUE_Y: float = 212.0
-const QUEUE_SPACING_PX: float = 34.0
+const ROAD_Y: float = 224.0
+const QUEUE_FRONT_X: float = 266.0
+const QUEUE_Y: float = 216.0
+const QUEUE_SPACING_PX: float = 42.0
 
 var pool: ObjectPool = null
 var pump_system: PumpSystem = null
