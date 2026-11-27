@@ -1,7 +1,10 @@
 class_name CityMapPanel
 extends PanelContainer
-## Mobile-portrait responsive City Map allowing players to unlock, upgrade,
-## and visit multiple gas station branches across the city for compounding profits.
+## Redesigned Portrait City Map ("Bản Đồ Đế Chế"):
+## - Dark Art Bible burgundy theme matching the main UI (no empty beige panel)
+## - Clean interactive mini-map with numbered pins (1..5) and zero overlapping text
+## - Full vertical scrollable list of all 5 Branch Cards, each with clear
+##   "Nâng cấp / Mở chi nhánh" (Green/Gray) AND "Ghé thăm" (Blue) buttons always visible!
 
 signal close_requested()
 
@@ -10,34 +13,25 @@ const MAP_DESIGN_H: float = 154.0
 
 var branch_system: BranchSystem = null
 var selected_branch_id: String = "branch_village"
-var _pin_buttons: Dictionary = {} # branch_id -> TextureButton
-var _pin_labels: Dictionary = {} # branch_id -> Label
+var _pin_buttons: Dictionary = {} # branch_id -> Button
+var _branch_cards: Dictionary = {} # branch_id -> Dictionary of widgets
 
 var _tex_pin_locked: Texture2D = null
 var _tex_pin_owned: Texture2D = null
 var _tex_pin_active: Texture2D = null
 
-@onready var header_ribbon: PanelContainer = $VBox/HeaderRibbon
-@onready var title_label: Label = $VBox/HeaderRibbon/Header/TitleLabel
-@onready var btn_close: Button = $VBox/HeaderRibbon/Header/BtnClose
-@onready var summary_label: Label = $VBox/SummaryLabel
-@onready var map_canvas: TextureRect = $VBox/MapFrame/MapCanvas
-@onready var pins_layer: Control = $VBox/MapFrame/MapCanvas/PinsLayer
-@onready var inspector_card: PanelContainer = $VBox/InspectorCard
-
-@onready var info_name_lbl: Label = $VBox/InspectorCard/Inspector/InfoVBox/NameLabel
-@onready var info_income_lbl: Label = $VBox/InspectorCard/Inspector/InfoVBox/IncomeLabel
-@onready var info_bonus_lbl: Label = $VBox/InspectorCard/Inspector/InfoVBox/BonusLabel
-@onready var btn_action: Button = $VBox/InspectorCard/Inspector/ActionVBox/BtnAction
-@onready var btn_visit: Button = $VBox/InspectorCard/Inspector/ActionVBox/BtnVisit
+@onready var title_label: Label = $VBox/HeaderRow/TitleCol/TitleLabel
+@onready var summary_label: Label = $VBox/HeaderRow/TitleCol/SummaryLabel
+@onready var btn_close: Button = $VBox/HeaderRow/BtnClose
+@onready var map_canvas: TextureRect = $VBox/MapCard/MapCanvas
+@onready var pins_layer: Control = $VBox/MapCard/MapCanvas/PinsLayer
+@onready var branch_scroll: ScrollContainer = $VBox/BranchScroll
+@onready var branch_list: VBoxContainer = $VBox/BranchScroll/BranchList
 
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
-	UIThemeHelper.style_ribbon_header(header_ribbon)
-	UIThemeHelper.style_card_cream(inspector_card)
-	UIThemeHelper.style_button_variant(btn_close, "red")
-	UIThemeHelper.style_button_variant(btn_visit, "blue")
+	UIFeedbackHelper.wire_tactile_button(btn_close, 10)
 
 	_tex_pin_locked = load("res://assets/sprites/ui/ui_map_pin_locked_01.png") as Texture2D
 	_tex_pin_owned = load("res://assets/sprites/ui/ui_map_pin_owned_01.png") as Texture2D
@@ -48,8 +42,6 @@ func _ready() -> void:
 		AudioManager.play_sfx("click", 0.05)
 		close_requested.emit()
 	)
-	btn_action.pressed.connect(_on_action_pressed)
-	btn_visit.pressed.connect(_on_visit_pressed)
 
 	EventBus.money_changed.connect(func(_n: float, _d: float) -> void:
 		if visible:
@@ -68,61 +60,124 @@ func _ready() -> void:
 func bind_system(bs: BranchSystem) -> void:
 	branch_system = bs
 	selected_branch_id = GameState.active_branch_id
-	_build_map_pins()
+	_build_pins_and_cards()
 	refresh_all()
 
 
-func _build_map_pins() -> void:
+func _build_pins_and_cards() -> void:
 	for child: Node in pins_layer.get_children():
 		child.queue_free()
+	for child: Node in branch_list.get_children():
+		child.queue_free()
 	_pin_buttons.clear()
-	_pin_labels.clear()
+	_branch_cards.clear()
 
-	for bid: String in EconomyManager.get_branch_ids():
+	var ids: Array[String] = EconomyManager.get_branch_ids()
+	for idx: int in range(ids.size()):
+		var bid: String = ids[idx]
 		var bd: Dictionary = EconomyManager.get_branch_def(bid)
 		var pos_arr: Array = bd.get("map_pos", [60, 60]) as Array
 		var mx: float = float(pos_arr[0]) if pos_arr.size() >= 1 else 60.0
 		var my: float = float(pos_arr[1]) if pos_arr.size() >= 2 else 60.0
-		var nx: float = clampf(mx / MAP_DESIGN_W, 0.06, 0.94)
-		var ny: float = clampf(my / MAP_DESIGN_H, 0.14, 0.86)
+		var nx: float = clampf(mx / MAP_DESIGN_W, 0.08, 0.92)
+		var ny: float = clampf(my / MAP_DESIGN_H, 0.18, 0.82)
 
-		var btn: TextureButton = TextureButton.new()
-		btn.texture_normal = _tex_pin_locked
-		btn.ignore_texture_size = true
-		btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		btn.anchor_left = nx
-		btn.anchor_right = nx
-		btn.anchor_top = ny
-		btn.anchor_bottom = ny
-		btn.offset_left = -10.0
-		btn.offset_right = 10.0
-		btn.offset_top = -22.0
-		btn.offset_bottom = 2.0
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.pressed.connect(func() -> void:
+		# 1. Clean numbered map pin (no colliding multi-line text on the map!)
+		var pin_btn: Button = Button.new()
+		pin_btn.anchor_left = nx
+		pin_btn.anchor_right = nx
+		pin_btn.anchor_top = ny
+		pin_btn.anchor_bottom = ny
+		pin_btn.offset_left = -16.0
+		pin_btn.offset_right = 16.0
+		pin_btn.offset_top = -16.0
+		pin_btn.offset_bottom = 16.0
+		pin_btn.focus_mode = Control.FOCUS_NONE
+		pin_btn.text = str(idx + 1)
+		pin_btn.theme_type_variation = &"BtnNavDark"
+		UIFeedbackHelper.wire_tactile_button(pin_btn, 10)
+		pin_btn.pressed.connect(func() -> void:
 			selected_branch_id = bid
 			AudioManager.play_sfx("click", 0.06)
 			refresh_all()
+			_scroll_to_branch(bid)
 		)
-		pins_layer.add_child(btn)
-		_pin_buttons[bid] = btn
+		pins_layer.add_child(pin_btn)
+		_pin_buttons[bid] = pin_btn
 
-		var tag: Label = Label.new()
-		tag.anchor_left = nx
-		tag.anchor_right = nx
-		tag.anchor_top = ny
-		tag.anchor_bottom = ny
-		tag.offset_left = -24.0
-		tag.offset_right = 24.0
-		tag.offset_top = 1.0
-		tag.offset_bottom = 14.0
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.add_theme_color_override("font_color", Color("#fff6bd"))
-		tag.add_theme_color_override("font_shadow_color", Color("#1a2134"))
-		tag.add_theme_constant_override("shadow_offset_x", 1)
-		tag.add_theme_constant_override("shadow_offset_y", 1)
-		pins_layer.add_child(tag)
-		_pin_labels[bid] = tag
+		# 2. Full vertical Branch Card with both Action & Visit buttons always visible
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.theme_type_variation = &"CardUpgrade"
+		branch_list.add_child(card)
+
+		var cv: VBoxContainer = VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+
+		# Top row: Pin icon + Name + Status/Level pill
+		var top_row: HBoxContainer = HBoxContainer.new()
+		top_row.add_theme_constant_override("separation", 8)
+		top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		cv.add_child(top_row)
+
+		var icon_rect: TextureRect = TextureRect.new()
+		icon_rect.custom_minimum_size = Vector2(22, 24)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		top_row.add_child(icon_rect)
+
+		var name_col: VBoxContainer = VBoxContainer.new()
+		name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_col.add_theme_constant_override("separation", 1)
+		top_row.add_child(name_col)
+
+		var name_lbl: Label = Label.new()
+		name_lbl.theme_type_variation = &"LabelTitle"
+		name_lbl.clip_text = true
+		name_col.add_child(name_lbl)
+
+		var stats_lbl: Label = Label.new()
+		stats_lbl.theme_type_variation = &"LabelGainGreen"
+		stats_lbl.clip_text = true
+		name_col.add_child(stats_lbl)
+
+		var bonus_lbl: Label = Label.new()
+		bonus_lbl.theme_type_variation = &"LabelMuted"
+		bonus_lbl.clip_text = true
+		name_col.add_child(bonus_lbl)
+
+		# Bottom action row: Upgrade/Unlock (Green/Gray) + Visit (Blue)
+		var btn_row: HBoxContainer = HBoxContainer.new()
+		btn_row.add_theme_constant_override("separation", 8)
+		cv.add_child(btn_row)
+
+		var btn_action: Button = Button.new()
+		btn_action.custom_minimum_size = Vector2(0, 44)
+		btn_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_action.focus_mode = Control.FOCUS_NONE
+		btn_action.theme_type_variation = &"BtnBuyGreen"
+		UIFeedbackHelper.wire_tactile_button(btn_action, 12)
+		btn_action.pressed.connect(func() -> void: _on_branch_action_pressed(bid))
+		btn_row.add_child(btn_action)
+
+		var btn_visit: Button = Button.new()
+		btn_visit.custom_minimum_size = Vector2(104, 44)
+		btn_visit.focus_mode = Control.FOCUS_NONE
+		btn_visit.theme_type_variation = &"BtnNavBlue"
+		UIFeedbackHelper.wire_tactile_button(btn_visit, 12)
+		btn_visit.pressed.connect(func() -> void: _on_branch_visit_pressed(bid))
+		btn_row.add_child(btn_visit)
+
+		_branch_cards[bid] = {
+			"card": card,
+			"icon": icon_rect,
+			"name_lbl": name_lbl,
+			"stats_lbl": stats_lbl,
+			"bonus_lbl": bonus_lbl,
+			"btn_action": btn_action,
+			"btn_visit": btn_visit
+		}
 
 
 func refresh_all() -> void:
@@ -131,8 +186,6 @@ func refresh_all() -> void:
 	var ids: Array[String] = EconomyManager.get_branch_ids()
 	if ids.is_empty():
 		return
-	if not _pin_buttons.has(selected_branch_id):
-		selected_branch_id = ids[0]
 
 	title_label.text = Localization.tr_key("map_title")
 	var owned: int = GameState.get_unlocked_branch_count()
@@ -143,90 +196,133 @@ func refresh_all() -> void:
 		"rate": NumberFormatter.format_currency(total_rate)
 	})
 
-	for bid: String in ids:
+	for idx: int in range(ids.size()):
+		var bid: String = ids[idx]
+		var bd: Dictionary = EconomyManager.get_branch_def(bid)
 		var lvl: int = GameState.get_branch_level(bid)
-		var btn: TextureButton = _pin_buttons[bid] as TextureButton
-		var tag: Label = _pin_labels[bid] as Label
+		var max_lvl: int = int(bd.get("max_level", 25))
+		var is_active: bool = (bid == GameState.active_branch_id)
+		var is_selected: bool = (bid == selected_branch_id)
+
+		# Update pin button color by semantic state
+		var pin_btn: Button = _pin_buttons.get(bid, null) as Button
+		if pin_btn != null:
+			if is_active:
+				pin_btn.theme_type_variation = &"BtnBuyGreen"
+			elif is_selected:
+				pin_btn.theme_type_variation = &"BtnNavBlue"
+			elif lvl > 0:
+				pin_btn.theme_type_variation = &"BtnNavDark"
+			else:
+				pin_btn.theme_type_variation = &"BtnBuyGray"
+			pin_btn.scale = Vector2(1.12, 1.12) if is_selected else Vector2.ONE
+
+		# Update Branch Card
+		var w: Dictionary = _branch_cards.get(bid, {}) as Dictionary
+		if w.is_empty():
+			continue
+		var card: PanelContainer = w["card"] as PanelContainer
+		var icon_rect: TextureRect = w["icon"] as TextureRect
+		var name_lbl: Label = w["name_lbl"] as Label
+		var stats_lbl: Label = w["stats_lbl"] as Label
+		var bonus_lbl: Label = w["bonus_lbl"] as Label
+		var btn_action: Button = w["btn_action"] as Button
+		var btn_visit: Button = w["btn_visit"] as Button
+
+		card.theme_type_variation = &"CardRecommended" if (is_active or is_selected) else &"CardUpgrade"
+		var bname: String = Localization.tr_key(str(bd.get("name_key", bid)))
+
 		if lvl <= 0:
-			btn.texture_normal = _tex_pin_locked
-			var ucost: float = EconomyManager.get_branch_unlock_cost(bid)
-			tag.text = NumberFormatter.format_currency(ucost)
-			tag.add_theme_color_override("font_color", Color("#e6dccf"))
+			icon_rect.texture = _tex_pin_locked
+			name_lbl.text = bname
+			var base_preview: float = EconomyManager.compute_branch_income(
+				float(bd.get("base_income_per_sec", 0.0)),
+				float(bd.get("income_level_growth", 1.25)),
+				1,
+				EconomyManager.get_global_income_multiplier()
+			)
+			stats_lbl.text = Localization.tr_key("map_branch_income", {"val": NumberFormatter.format_currency(base_preview)})
+			var unlock_cost: float = EconomyManager.get_branch_unlock_cost(bid)
+			var can_unlock: bool = GameState.money + 0.0001 >= unlock_cost
+			if can_unlock:
+				btn_action.text = Localization.tr_key("map_btn_open_branch", {"cost": NumberFormatter.format_currency(unlock_cost)})
+				btn_action.theme_type_variation = &"BtnBuyGreen"
+				btn_action.disabled = false
+			else:
+				btn_action.text = Localization.tr_key("card_missing_btn", {"cost": NumberFormatter.format_currency(unlock_cost - GameState.money)}).replace("\n", " ")
+				btn_action.theme_type_variation = &"BtnBuyGray"
+				btn_action.disabled = true
+			btn_visit.visible = true
+			btn_visit.text = Localization.tr_key("map_branch_locked")
+			btn_visit.theme_type_variation = &"BtnBuyGray"
+			btn_visit.disabled = true
 		else:
-			btn.texture_normal = _tex_pin_active if bid == GameState.active_branch_id else _tex_pin_owned
+			icon_rect.texture = _tex_pin_active if is_active else _tex_pin_owned
+			name_lbl.text = "%s (Lv.%d)" % [bname, lvl]
 			var rate: float = EconomyManager.get_branch_income_per_sec(bid)
-			tag.text = "Lv%d %s" % [lvl, NumberFormatter.format_currency(rate)]
-			tag.add_theme_color_override("font_color", Color("#ffe066") if bid == selected_branch_id else Color("#fff6bd"))
+			stats_lbl.text = Localization.tr_key("map_branch_income", {"val": NumberFormatter.format_currency(rate)})
+			if lvl >= max_lvl:
+				btn_action.text = Localization.tr_key("btn_maxed")
+				btn_action.theme_type_variation = &"BtnBuyGray"
+				btn_action.disabled = true
+			else:
+				var upg_cost: float = EconomyManager.get_branch_upgrade_cost(bid)
+				var can_upg: bool = GameState.money + 0.0001 >= upg_cost
+				if can_upg:
+					btn_action.text = Localization.tr_key("map_btn_upgrade_branch", {"cost": NumberFormatter.format_currency(upg_cost)})
+					btn_action.theme_type_variation = &"BtnBuyGreen"
+					btn_action.disabled = false
+				else:
+					btn_action.text = Localization.tr_key("card_missing_btn", {"cost": NumberFormatter.format_currency(upg_cost - GameState.money)}).replace("\n", " ")
+					btn_action.theme_type_variation = &"BtnBuyGray"
+					btn_action.disabled = true
 
-		btn.scale = Vector2(1.15, 1.15) if bid == selected_branch_id else Vector2.ONE
+			btn_visit.visible = true
+			if is_active:
+				btn_visit.text = Localization.tr_key("map_branch_active")
+				btn_visit.theme_type_variation = &"BtnBuyGray"
+				btn_visit.disabled = true
+			else:
+				btn_visit.text = Localization.tr_key("map_btn_visit")
+				btn_visit.theme_type_variation = &"BtnNavBlue"
+				btn_visit.disabled = false
 
-	_refresh_inspector()
+		var btype: String = str(bd.get("global_bonus_type", "none"))
+		var bval: int = int(roundf(float(bd.get("global_bonus_value", 0.0)) * 100.0))
+		match btype:
+			"global_income_mult":
+				bonus_lbl.text = Localization.tr_key("map_bonus_income", {"pct": bval})
+			"spawn_rate_mult":
+				bonus_lbl.text = Localization.tr_key("map_bonus_spawn", {"pct": bval})
+			"vip_weight_mult":
+				bonus_lbl.text = Localization.tr_key("map_bonus_vip", {"pct": bval})
+			_:
+				bonus_lbl.text = Localization.tr_key("map_bonus_none")
 
 
-func _refresh_inspector() -> void:
-	var bd: Dictionary = EconomyManager.get_branch_def(selected_branch_id)
-	if bd.is_empty():
+func _scroll_to_branch(bid: String) -> void:
+	var w: Dictionary = _branch_cards.get(bid, {}) as Dictionary
+	if w.is_empty():
 		return
-	var lvl: int = GameState.get_branch_level(selected_branch_id)
-	var max_lvl: int = int(bd.get("max_level", 25))
-	var bname: String = Localization.tr_key(str(bd.get("name_key", selected_branch_id)))
-
-	if lvl <= 0:
-		info_name_lbl.text = "%s (%s)" % [bname, Localization.tr_key("map_branch_locked")]
-		var base_preview: float = EconomyManager.compute_branch_income(
-			float(bd.get("base_income_per_sec", 0.0)),
-			float(bd.get("income_level_growth", 1.25)),
-			1,
-			EconomyManager.get_global_income_multiplier()
-		)
-		info_income_lbl.text = Localization.tr_key("map_branch_income", {"val": NumberFormatter.format_currency(base_preview)})
-		var unlock_cost: float = EconomyManager.get_branch_unlock_cost(selected_branch_id)
-		btn_action.text = Localization.tr_key("map_btn_open_branch", {"cost": NumberFormatter.format_currency(unlock_cost)})
-		btn_action.disabled = GameState.money + 0.0001 < unlock_cost
-		UIThemeHelper.style_button_variant(btn_action, "gold")
-		btn_visit.visible = false
-	else:
-		var status_suffix: String = (" [%s]" % Localization.tr_key("map_branch_active")) if selected_branch_id == GameState.active_branch_id else ""
-		info_name_lbl.text = "%s - %s%s" % [bname, Localization.tr_key("lvl_short", {"lvl": lvl}), status_suffix]
-		var rate: float = EconomyManager.get_branch_income_per_sec(selected_branch_id)
-		info_income_lbl.text = Localization.tr_key("map_branch_income", {"val": NumberFormatter.format_currency(rate)})
-		if lvl >= max_lvl:
-			btn_action.text = Localization.tr_key("btn_maxed")
-			btn_action.disabled = true
-		else:
-			var upg_cost: float = EconomyManager.get_branch_upgrade_cost(selected_branch_id)
-			btn_action.text = Localization.tr_key("map_btn_upgrade_branch", {"cost": NumberFormatter.format_currency(upg_cost)})
-			btn_action.disabled = GameState.money + 0.0001 < upg_cost
-			UIThemeHelper.style_button_variant(btn_action, "green")
-		btn_visit.visible = true
-		btn_visit.text = Localization.tr_key("map_btn_visit")
-		btn_visit.disabled = (selected_branch_id == GameState.active_branch_id)
-
-	var btype: String = str(bd.get("global_bonus_type", "none"))
-	var bval: int = int(roundf(float(bd.get("global_bonus_value", 0.0)) * 100.0))
-	match btype:
-		"global_income_mult":
-			info_bonus_lbl.text = Localization.tr_key("map_bonus_income", {"pct": bval})
-		"spawn_rate_mult":
-			info_bonus_lbl.text = Localization.tr_key("map_bonus_spawn", {"pct": bval})
-		"vip_weight_mult":
-			info_bonus_lbl.text = Localization.tr_key("map_bonus_vip", {"pct": bval})
-		_:
-			info_bonus_lbl.text = Localization.tr_key("map_bonus_none")
+	var card: Control = w["card"] as Control
+	if card != null:
+		branch_scroll.ensure_control_visible(card)
 
 
-func _on_action_pressed() -> void:
+func _on_branch_action_pressed(bid: String) -> void:
 	if branch_system == null:
 		return
-	if GameState.get_branch_level(selected_branch_id) <= 0:
-		branch_system.unlock_branch(selected_branch_id)
+	selected_branch_id = bid
+	if GameState.get_branch_level(bid) <= 0:
+		branch_system.unlock_branch(bid)
 	else:
-		branch_system.upgrade_branch(selected_branch_id)
+		branch_system.upgrade_branch(bid)
 	refresh_all()
 
 
-func _on_visit_pressed() -> void:
+func _on_branch_visit_pressed(bid: String) -> void:
 	if branch_system == null:
 		return
-	if branch_system.visit_branch(selected_branch_id):
+	selected_branch_id = bid
+	if branch_system.visit_branch(bid):
 		close_requested.emit()
