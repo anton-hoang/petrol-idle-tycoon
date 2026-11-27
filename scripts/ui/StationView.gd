@@ -21,6 +21,8 @@ var _active_bubbles: Array[SpeechBubble] = []
 var _bubble_cooldown: float = 0.0
 var _neon_nodes: Array[Sprite2D] = []
 var _garage_drop_highlight: ColorRect = null
+var _alert_bubbles: Dictionary = {} # building_key -> UpgradeAlertBubble
+var _hud_money_screen_pos: Vector2 = Vector2(180.0, 28.0)
 
 @onready var camera: StationCamera = $StationCamera
 @onready var top_forest_fill: ColorRect = $GroundLayer/TopForestFill
@@ -67,10 +69,18 @@ func _ready() -> void:
 	EventBus.event_ended.connect(_on_event_ended)
 	EventBus.active_branch_changed.connect(_on_active_branch_changed)
 	EventBus.broken_car_dragging.connect(_on_broken_car_dragging)
+	EventBus.money_changed.connect(func(_n: float, _d: float) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.upgrade_purchased.connect(func(_id: String, _l: int, _a: int, _c: float) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.ui_money_target_updated.connect(func(sp: Vector2) -> void: _hud_money_screen_pos = sp)
+	if is_instance_valid(camera):
+		camera.world_tapped.connect(_on_world_tapped)
 
 	_build_rush_neon_and_drop_zone()
+	_build_upgrade_alert_bubbles()
 	apply_branch_theme(GameState.active_branch_id)
 	refresh_all_visual_upgrades()
+	_refresh_upgrade_alert_bubbles()
 
 
 func get_pump_nodes() -> Array[Pump]:
@@ -256,8 +266,11 @@ func _on_floating_text_requested(text: String, world_pos: Vector2, color: Color)
 func _on_coin_burst_requested(world_pos: Vector2, count: int) -> void:
 	var n: int = mini(count, _coin_pool.size())
 	var target_pos: Vector2 = HUD_MONEY_TARGET
-	if is_instance_valid(camera):
-		target_pos = camera.position + Vector2(-78.0, -195.0)
+	if is_inside_tree():
+		var inv_xform: Transform2D = get_viewport().get_canvas_transform().affine_inverse()
+		target_pos = inv_xform * _hud_money_screen_pos
+	elif is_instance_valid(camera):
+		target_pos = camera.position + Vector2(0.0, -140.0)
 	for i: int in range(n):
 		var c: CoinFX = _coin_pool.pop_back() as CoinFX
 		c.visible = true
@@ -363,3 +376,94 @@ func _on_active_branch_changed(branch_id: String) -> void:
 	var bname: String = Localization.tr_key(str(bd.get("name_key", branch_id)))
 	var fx_pos: Vector2 = (camera.position + Vector2(0.0, -56.0)) if is_instance_valid(camera) else Vector2(310.0, 96.0)
 	EventBus.floating_text_requested.emit(bname, fx_pos, Color("#ffe066"))
+
+
+func _build_upgrade_alert_bubbles() -> void:
+	var defs: Array[Dictionary] = [
+		{"key": "pumps", "pos": Vector2(346.0, 128.0), "phase": 0.0},
+		{"key": "tank", "pos": Vector2(210.0, 88.0), "phase": 1.1},
+		{"key": "store", "pos": Vector2(276.0, 92.0), "phase": 2.2},
+		{"key": "garage", "pos": Vector2(152.0, 98.0), "phase": 3.3},
+		{"key": "car_wash", "pos": Vector2(416.0, 94.0), "phase": 4.4},
+		{"key": "ev", "pos": Vector2(506.0, 52.0), "phase": 5.5}
+	]
+	for item: Dictionary in defs:
+		var b: UpgradeAlertBubble = UpgradeAlertBubble.new()
+		b.setup(item["pos"] as Vector2, float(item["phase"]))
+		add_child(b)
+		_alert_bubbles[str(item["key"])] = b
+
+
+func _refresh_upgrade_alert_bubbles() -> void:
+	if _alert_bubbles.is_empty():
+		return
+	var groups: Dictionary = {
+		"pumps": ["pump_count", "pump_speed", "canopy", "signage_lights"],
+		"tank": ["tank_capacity", "fuel_supply"],
+		"store": ["convenience_store"],
+		"garage": ["tire_garage", "parking_lot"],
+		"car_wash": ["car_wash"],
+		"ev": ["ev_charger"]
+	}
+	for k: Variant in groups.keys():
+		var key_s: String = str(k)
+		var bubble: UpgradeAlertBubble = _alert_bubbles.get(key_s, null) as UpgradeAlertBubble
+		if bubble == null:
+			continue
+		var can_upg: bool = false
+		for uid_raw: Variant in (groups[k] as Array):
+			var q: Dictionary = EconomyManager.get_upgrade_bulk_quote(str(uid_raw), 1)
+			if not bool(q.get("is_maxed", true)) and bool(q.get("can_afford", false)):
+				can_upg = true
+				break
+		if key_s == "store" and not can_upg:
+			for sid: String in EconomyManager.get_shelf_ids():
+				var sd: Dictionary = EconomyManager.get_shelf_def(sid)
+				var lvl: int = GameState.get_shelf_level(sid)
+				if lvl < int(sd.get("max_level", 25)) and GameState.money >= EconomyManager.get_shelf_next_cost(sid):
+					can_upg = true
+					break
+		bubble.visible = can_upg
+
+
+func _on_world_tapped(world_pos: Vector2) -> void:
+	# 1. Check staff / chibi heroes first (tap worker -> StaffPanel)
+	for child: Node in staff_container.get_children():
+		if child is Worker:
+			var w: Worker = child as Worker
+			var w_center: Vector2 = w.global_position + Vector2(0.0, -14.0)
+			if world_pos.distance_to(w_center) <= 22.0:
+				AudioManager.play_sfx("click", 0.05)
+				UIFeedbackHelper.trigger_haptic(12)
+				EventBus.ui_staff_tapped.emit(w.hero_id)
+				return
+
+	# 2. Check buildings (tap building -> corresponding panel / filtered BottomSheet)
+	if Rect2(186.0, 90.0, 48.0, 44.0).has_point(world_pos):
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(12)
+		EventBus.ui_fuel_popup_requested.emit()
+		return
+	if Rect2(246.0, 82.0, 62.0, 66.0).has_point(world_pos):
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(12)
+		EventBus.ui_building_tapped.emit("store")
+		return
+	if Rect2(292.0, 146.0, 108.0, 64.0).has_point(world_pos):
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(12)
+		EventBus.ui_building_tapped.emit("station")
+		return
+	if Rect2(20.0, 94.0, 172.0, 114.0).has_point(world_pos):
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(12)
+		EventBus.ui_building_tapped.emit("parking")
+		return
+	if Rect2(394.0, 50.0, 162.0, 140.0).has_point(world_pos):
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(12)
+		EventBus.ui_building_tapped.emit("car_wash")
+		return
+
+	# 3. Tap open ground -> collapse BottomSheet or close popups
+	EventBus.ui_scene_tapped.emit()

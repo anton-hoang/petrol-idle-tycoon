@@ -29,6 +29,7 @@ var auto_collect_timer: float = 8.0
 var speed_px: float = 52.0
 var _bay_pos: Vector2 = Vector2(488.0, 152.0)
 var _exit_phase: int = 0
+var _progress_ring: CircularProgressIcon = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var bolt_particles: CPUParticles2D = $BoltParticles
@@ -44,6 +45,11 @@ func _ready() -> void:
 	pay_button.visible = false
 	pay_button.pressed.connect(_on_pay_pressed)
 	bar_bg.visible = false
+	_progress_ring = CircularProgressIcon.new()
+	_progress_ring.position = Vector2(0.0, -40.0)
+	_progress_ring.setup(load("res://assets/sprites/ui/ui_icon_ev_0.png") as Texture2D, Color("#5cf7e4"), 9.5)
+	_progress_ring.visible = false
+	add_child(_progress_ring)
 
 
 func setup(b_idx: int, variant_idx: int, duration: float) -> void:
@@ -60,6 +66,9 @@ func setup(b_idx: int, variant_idx: int, duration: float) -> void:
 	bolt_particles.emitting = false
 	pay_button.visible = false
 	bar_bg.visible = false
+	if _progress_ring != null:
+		_progress_ring.visible = false
+		_progress_ring.progress = 0.0
 
 
 func _process(delta: float) -> void:
@@ -69,7 +78,8 @@ func _process(delta: float) -> void:
 			if position.distance_to(_bay_pos) <= 1.0:
 				position = _bay_pos
 				state = State.CHARGING
-				bar_bg.visible = true
+				if _progress_ring != null:
+					_progress_ring.visible = true
 				bolt_particles.emitting = true
 				if randf() < 0.85:
 					var bark: String = EconomyManager.get_random_bark("ev_arrive")
@@ -79,9 +89,9 @@ func _process(delta: float) -> void:
 		State.CHARGING:
 			charge_elapsed += delta
 			var ratio: float = clampf(charge_elapsed / charge_duration, 0.0, 1.0)
-			bar_fill.size.x = bar_bg.size.x * ratio
-			# Subtle cyan pulse on battery bar as it charges
-			bar_fill.color = Color(0.24, 0.88, 0.96, 1.0).lerp(Color(0.45, 0.98, 0.56, 1.0), ratio)
+			if _progress_ring != null:
+				_progress_ring.progress = ratio
+				_progress_ring.ring_color = Color(0.24, 0.88, 0.96, 1.0).lerp(Color(0.45, 0.98, 0.56, 1.0), ratio)
 			if charge_elapsed >= charge_duration:
 				_finish_charge()
 
@@ -109,6 +119,8 @@ func _process(delta: float) -> void:
 func _finish_charge() -> void:
 	bolt_particles.emitting = false
 	bar_bg.visible = false
+	if _progress_ring != null:
+		_progress_ring.visible = false
 	fee_due = EconomyManager.get_ev_charge_fee()
 	if GameState.has_cashier() or GameState.has_manager():
 		_collect_and_exit(1.0)

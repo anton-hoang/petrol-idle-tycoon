@@ -28,6 +28,7 @@ var speed_px: float = 52.0
 var _tex_up: Texture2D = null
 var _tex_down: Texture2D = null
 var _phase: int = 0 # 0: horizontal along aisle, 1: vertical into bay
+var _progress_ring: CircularProgressIcon = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var timer_label: Label = $TimerLabel
@@ -41,7 +42,13 @@ func _ready() -> void:
 	pay_button.visible = false
 	pay_button.pressed.connect(_on_pay_button_pressed)
 	bar_bg.visible = false
+	timer_label.visible = false
 	timer_label.text = ""
+	_progress_ring = CircularProgressIcon.new()
+	_progress_ring.position = Vector2(0.0, -40.0)
+	_progress_ring.setup(load("res://assets/sprites/ui/ui_icon_parking_0.png") as Texture2D, Color("#60c99a"), 9.0)
+	_progress_ring.visible = false
+	add_child(_progress_ring)
 
 
 func setup(b_idx: int, target_bay_pos: Vector2, upper_bay: bool, variant_idx: int, hours: int, sec_per_hour: float) -> void:
@@ -62,7 +69,11 @@ func setup(b_idx: int, target_bay_pos: Vector2, upper_bay: bool, variant_idx: in
 	position = Vector2(-36.0, aisle_y)
 	bar_bg.visible = false
 	pay_button.visible = false
+	timer_label.visible = false
 	timer_label.text = ""
+	if _progress_ring != null:
+		_progress_ring.visible = false
+		_progress_ring.progress = 0.0
 
 
 func _process(delta: float) -> void:
@@ -80,15 +91,15 @@ func _process(delta: float) -> void:
 					position = bay_pos
 					sprite.texture = _tex_down if is_upper_bay else _tex_up
 					state = State.PARKED
-					bar_bg.visible = true
+					if _progress_ring != null:
+						_progress_ring.visible = true
 
 		State.PARKED:
 			elapsed_sec += delta
 			var total_sec: float = float(stay_hours) * hour_duration_sec
 			var ratio: float = clampf(elapsed_sec / total_sec, 0.0, 1.0)
-			var cur_h: int = mini(stay_hours, int(floorf(elapsed_sec / hour_duration_sec)) + 1)
-			bar_fill.size.x = bar_bg.size.x * ratio
-			timer_label.text = "%dh/%dh" % [cur_h, stay_hours]
+			if _progress_ring != null:
+				_progress_ring.progress = ratio
 			if elapsed_sec >= total_sec:
 				_complete_stay()
 
@@ -116,6 +127,8 @@ func _process(delta: float) -> void:
 
 func _complete_stay() -> void:
 	bar_bg.visible = false
+	if _progress_ring != null:
+		_progress_ring.visible = false
 	fee_due = EconomyManager.compute_parking_fee(
 		stay_hours,
 		EconomyManager.get_parking_hourly_rate(),
@@ -127,7 +140,6 @@ func _complete_stay() -> void:
 		state = State.AWAITING_PAYMENT
 		auto_collect_timer = 8.0
 		pay_button.visible = true
-		timer_label.text = NumberFormatter.format_currency(fee_due)
 
 
 func _on_pay_button_pressed() -> void:

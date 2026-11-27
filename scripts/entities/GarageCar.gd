@@ -27,6 +27,7 @@ var auto_collect_timer: float = 8.0
 var speed_px: float = 54.0
 var _exit_phase: int = 0
 var _variant_idx: int = 1
+var _progress_ring: CircularProgressIcon = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var spark_particles: CPUParticles2D = $SparkParticles
@@ -46,6 +47,11 @@ func _ready() -> void:
 	pay_button.visible = false
 	pay_button.pressed.connect(_on_pay_pressed)
 	bar_bg.visible = false
+	_progress_ring = CircularProgressIcon.new()
+	_progress_ring.position = Vector2(0.0, -40.0)
+	_progress_ring.setup(load("res://assets/sprites/ui/ui_icon_garage_0.png") as Texture2D, Color("#f2ba3d"), 9.5)
+	_progress_ring.visible = false
+	add_child(_progress_ring)
 
 
 func setup(variant_idx: int, duration: float, svc_type: String) -> void:
@@ -62,6 +68,9 @@ func setup(variant_idx: int, duration: float, svc_type: String) -> void:
 	boost_button.visible = false
 	pay_button.visible = false
 	bar_bg.visible = false
+	if _progress_ring != null:
+		_progress_ring.visible = false
+		_progress_ring.progress = 0.0
 
 
 func _process(delta: float) -> void:
@@ -71,7 +80,8 @@ func _process(delta: float) -> void:
 			if position.distance_to(BAY_CENTER) <= 1.0:
 				position = BAY_CENTER
 				state = State.SERVICING
-				bar_bg.visible = true
+				if _progress_ring != null:
+					_progress_ring.visible = true
 				boost_button.visible = true
 				spark_particles.emitting = true
 				AudioManager.play_sfx("pump", 0.08)
@@ -85,7 +95,8 @@ func _process(delta: float) -> void:
 			var att_bonus: float = 1.0 + float(GameState.get_upgrade_level("attendants")) * 0.04
 			service_elapsed += delta * att_bonus
 			var ratio: float = clampf(service_elapsed / service_duration, 0.0, 1.0)
-			bar_fill.size.x = bar_bg.size.x * ratio
+			if _progress_ring != null:
+				_progress_ring.progress = ratio
 			boost_button.position.y = -34.0 + sin(float(Time.get_ticks_msec()) * 0.01) * 2.0
 			if service_elapsed >= service_duration:
 				_finish_service()
@@ -131,6 +142,8 @@ func _finish_service() -> void:
 	boost_button.visible = false
 	spark_particles.emitting = false
 	bar_bg.visible = false
+	if _progress_ring != null:
+		_progress_ring.visible = false
 	sprite.texture = load("res://assets/sprites/vehicles/vehicle_park_0%d_down.png" % _variant_idx) as Texture2D
 	fee_due = EconomyManager.get_garage_service_fee()
 	if GameState.has_cashier() or GameState.has_manager():
