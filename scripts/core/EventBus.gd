@@ -23,6 +23,9 @@ signal vehicle_left_angry(vehicle_id: String, reason: String, world_pos: Vector2
 signal cash_ready_to_collect(pump_index: int, amount: float, world_pos: Vector2)
 signal cash_collected(amount: float, world_pos: Vector2)
 signal vip_tapped(bonus_amount: float, world_pos: Vector2)
+signal store_sale_completed(amount: float, world_pos: Vector2)
+signal parking_fee_paid(slot_index: int, hours: int, amount: float, world_pos: Vector2)
+signal car_wash_completed(amount: float, world_pos: Vector2)
 
 # Events
 signal event_started(event_id: String, duration_sec: float)

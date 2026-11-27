@@ -27,7 +27,9 @@
     "attendants",
     "cashier",
     "manager",
-    "convenience_store"
+    "convenience_store",
+    "parking_lot",
+    "car_wash"
   ],
   "event_ids": [
     "oil_crisis",

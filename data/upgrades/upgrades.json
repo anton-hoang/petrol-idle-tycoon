@@ -139,6 +139,34 @@
       "effect_type": "store_income_per_car",
       "effect_per_level": 6.0,
       "visual_hook": "store"
+    },
+    {
+      "id": "parking_lot",
+      "name_key": "upg_parking_name",
+      "desc_key": "upg_parking_desc",
+      "icon": "ui_icon_parking_0",
+      "category": "station",
+      "base_cost": 180.0,
+      "growth_rate": 1.20,
+      "initial_level": 1,
+      "max_level": 50,
+      "effect_type": "parking_rate_and_slots",
+      "effect_per_level": 0.20,
+      "visual_hook": "parking"
+    },
+    {
+      "id": "car_wash",
+      "name_key": "upg_carwash_name",
+      "desc_key": "upg_carwash_desc",
+      "icon": "ui_icon_carwash_0",
+      "category": "station",
+      "base_cost": 320.0,
+      "growth_rate": 1.22,
+      "initial_level": 1,
+      "max_level": 50,
+      "effect_type": "car_wash_power",
+      "effect_per_level": 0.18,
+      "visual_hook": "car_wash"
     }
   ]
 }

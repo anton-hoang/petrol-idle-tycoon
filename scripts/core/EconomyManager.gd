@@ -249,6 +249,36 @@ static func compute_offline_earnings(avg_income_per_sec: float, away_seconds: fl
 	return avg_income_per_sec * capped_sec * clampf(efficiency, 0.0, 2.0)
 
 
+static func compute_parking_fee(hours: int, hourly_rate: float, global_mult: float = 1.0) -> float:
+	return float(maxi(1, hours)) * maxf(1.0, hourly_rate) * maxf(0.1, global_mult)
+
+
+static func compute_parking_slots_for_level(level: int, base_slots: int = 2, max_slots: int = 6) -> int:
+	if level <= 0:
+		return 0
+	var extra: int = 0
+	if level >= 12:
+		extra = 4
+	elif level >= 8:
+		extra = 3
+	elif level >= 5:
+		extra = 2
+	elif level >= 3:
+		extra = 1
+	return clampi(base_slots + extra, 1, max_slots)
+
+
+static func compute_car_wash_fee(base_fee: float, level: int, fee_bonus_per_level: float = 0.18, global_mult: float = 1.0) -> float:
+	if level <= 0:
+		return 0.0
+	return base_fee * (1.0 + float(level - 1) * fee_bonus_per_level) * maxf(0.1, global_mult)
+
+
+static func compute_car_wash_duration(base_sec: float, level: int, speed_bonus_per_level: float = 0.10, min_sec: float = 1.4) -> float:
+	var spd: float = 1.0 + float(maxi(0, level - 1)) * speed_bonus_per_level
+	return maxf(min_sec, base_sec / maxf(0.2, spd))
+
+
 # ---------------------------------------------------------------------------
 # Runtime State-Aware Helpers
 # ---------------------------------------------------------------------------
@@ -399,6 +429,79 @@ func get_convenience_store_income_per_car() -> float:
 	return float(store_lvl) * per_lvl * skill_mult * get_global_income_multiplier()
 
 
+func get_store_customer_basket_value() -> float:
+	## Value paid when a walk-in customer checks out with the Cashier inside Tạp Hóa.
+	var cfg: Dictionary = economy_config.get("store_shopping", {}) as Dictionary
+	var base_b: float = float(cfg.get("base_basket_price", 14.0))
+	var per_lvl: float = float(cfg.get("basket_per_level", 9.0))
+	var store_lvl: int = GameState.get_upgrade_level("convenience_store") if GameState != null else 0
+	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult")
+	return (base_b + float(store_lvl) * per_lvl) * skill_mult * get_global_income_multiplier()
+
+
+func get_parking_slot_count() -> int:
+	var cfg: Dictionary = economy_config.get("parking", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("parking_lot") if GameState != null else 1
+	return compute_parking_slots_for_level(
+		lvl,
+		int(cfg.get("base_slots", 2)),
+		int(cfg.get("max_slots", 6))
+	)
+
+
+func get_parking_hourly_rate() -> float:
+	var cfg: Dictionary = economy_config.get("parking", {}) as Dictionary
+	var base_r: float = float(cfg.get("base_hourly_rate", 16.0))
+	var per_lvl: float = float(cfg.get("rate_bonus_per_level", 0.20))
+	var lvl: int = maxi(1, GameState.get_upgrade_level("parking_lot") if GameState != null else 1)
+	return base_r * (1.0 + float(lvl - 1) * per_lvl)
+
+
+func get_parking_expected_income_per_sec() -> float:
+	var cfg: Dictionary = economy_config.get("parking", {}) as Dictionary
+	var slots: int = get_parking_slot_count()
+	if slots <= 0:
+		return 0.0
+	var hour_sec: float = maxf(2.0, float(cfg.get("game_hour_real_seconds", 10.0)))
+	var rate_per_slot_sec: float = (get_parking_hourly_rate() * get_global_income_multiplier()) / hour_sec
+	return float(slots) * rate_per_slot_sec * 0.72 # ~72% average occupancy
+
+
+func get_store_walkin_expected_income_per_sec() -> float:
+	return get_store_customer_basket_value() / 9.5
+
+
+func get_car_wash_fee() -> float:
+	var cfg: Dictionary = economy_config.get("car_wash", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("car_wash") if GameState != null else 1
+	return compute_car_wash_fee(
+		float(cfg.get("base_wash_fee", 45.0)),
+		lvl,
+		float(cfg.get("fee_bonus_per_level", 0.18)),
+		get_global_income_multiplier()
+	)
+
+
+func get_car_wash_duration_sec() -> float:
+	var cfg: Dictionary = economy_config.get("car_wash", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("car_wash") if GameState != null else 1
+	return compute_car_wash_duration(
+		float(cfg.get("base_wash_duration_sec", 5.5)),
+		lvl,
+		float(cfg.get("speed_bonus_per_level", 0.10)),
+		float(cfg.get("min_wash_duration_sec", 1.4))
+	)
+
+
+func get_car_wash_expected_income_per_sec() -> float:
+	var lvl: int = GameState.get_upgrade_level("car_wash") if GameState != null else 1
+	if lvl <= 0:
+		return 0.0
+	var cfg: Dictionary = economy_config.get("car_wash", {}) as Dictionary
+	var cycle_sec: float = get_car_wash_duration_sec() + float(cfg.get("spawn_interval_sec", 7.0)) * 0.55
+	return get_car_wash_fee() / maxf(2.0, cycle_sec)
+
+
 func get_pump_speed_multiplier(has_attendant_at_pump: bool) -> float:
 	var spd_lvl: int = GameState.get_upgrade_level("pump_speed") if GameState != null else 0
 	var spd_def: Dictionary = get_upgrade_def("pump_speed")
@@ -528,7 +631,11 @@ func get_analytical_income_per_sec() -> float:
 	var pumps: float = float(maxi(1, GameState.get_upgrade_level("pump_count")))
 	var capacity_per_sec: float = pumps / (avg_pump_time + 0.8) # +0.8s drive-in/out overhead
 	var effective_cars_per_sec: float = minf(arrivals_per_sec, capacity_per_sec)
-	return effective_cars_per_sec * avg_income + get_total_branch_passive_income_per_sec()
+	return effective_cars_per_sec * avg_income \
+		+ get_total_branch_passive_income_per_sec() \
+		+ get_parking_expected_income_per_sec() \
+		+ get_store_walkin_expected_income_per_sec() \
+		+ get_car_wash_expected_income_per_sec()
 
 
 func get_recommended_upgrade_id() -> String:

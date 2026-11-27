@@ -9,7 +9,8 @@ func _init() -> void:
 		TestEconomy.new(),
 		TestSaveManager.new(),
 		TestMetaSystems.new(),
-		TestBranches.new()
+		TestBranches.new(),
+		TestStoreAndParking.new()
 	]
 	var total_passed: int = 0
 	var total_failed: int = 0

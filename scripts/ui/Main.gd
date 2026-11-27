@@ -17,6 +17,9 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var ad_service: MockAdService = $Systems/MockAdService
 @onready var iap_service: MockIAPService = $Systems/MockIAPService
 @onready var branch_system: BranchSystem = $Systems/BranchSystem
+@onready var pedestrian_system: PedestrianSystem = $Systems/PedestrianSystem
+@onready var parking_system: ParkingSystem = $Systems/ParkingSystem
+@onready var car_wash_system: CarWashSystem = $Systems/CarWashSystem
 
 @onready var hud: HUD = $UILayer/HUD
 @onready var upgrade_panel: UpgradePanel = $UILayer/UpgradePanel
@@ -59,6 +62,9 @@ func _ready() -> void:
 	pump_system.initialize(pumps, station_view.tanker_node)
 	vehicle_spawner.initialize(station_view.vehicles_container, pump_system)
 	staff_system.initialize(station_view.staff_container, pumps)
+	pedestrian_system.initialize(station_view.pedestrians_container)
+	parking_system.initialize(station_view.parking_cars_container)
+	car_wash_system.initialize(station_view.car_wash_container)
 	event_system.initialize(vehicle_spawner, pump_system, hud)
 	tutorial_system.initialize(tutorial_overlay)
 

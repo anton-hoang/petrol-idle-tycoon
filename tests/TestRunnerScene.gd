@@ -10,7 +10,8 @@ func _ready() -> void:
 		TestEconomy.new(),
 		TestSaveManager.new(),
 		TestMetaSystems.new(),
-		TestBranches.new()
+		TestBranches.new(),
+		TestStoreAndParking.new()
 	]
 	var lines: Array[String] = ["=== Gas Empire: Idle Tycoon — Unit Tests ==="]
 	var total_passed: int = 0

@@ -38,5 +38,27 @@
     "cycle_duration_sec": 240.0,
     "night_start": 0.78,
     "night_end": 0.12
+  },
+  "parking": {
+    "base_hourly_rate": 16.0,
+    "rate_bonus_per_level": 0.20,
+    "game_hour_real_seconds": 10.0,
+    "min_stay_hours": 1,
+    "max_stay_hours": 4,
+    "base_slots": 2,
+    "max_slots": 6
+  },
+  "store_shopping": {
+    "base_basket_price": 14.0,
+    "basket_per_level": 9.0,
+    "shop_chance": 0.50
+  },
+  "car_wash": {
+    "base_wash_fee": 45.0,
+    "fee_bonus_per_level": 0.18,
+    "base_wash_duration_sec": 5.5,
+    "speed_bonus_per_level": 0.10,
+    "min_wash_duration_sec": 1.4,
+    "spawn_interval_sec": 7.0
   }
 }

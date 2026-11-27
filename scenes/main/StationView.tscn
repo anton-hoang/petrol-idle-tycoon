@@ -1,26 +1,14 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/StationView.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Pump.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/entities/TankerTruck.tscn" id="4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_sky_dither_day_01.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_sky_dither_dusk_01.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_hills_01.png" id="7"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_village_back_01.png" id="8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_utility_pole_01.png" id="9"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_kiosk_left_01.png" id="10"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_shop_right_lv1_01.png" id="11"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_office_back_01.png" id="12"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_island_curb_01.png" id="13"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_column_01.png" id="14"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_column_back_01.png" id="15"]
-[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_canopy_lv2_01.png" id="16"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_parasol_01.png" id="17"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_bollards_01.png" id="18"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_bins_01.png" id="19"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_plant_pot_01.png" id="20"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_tire_planter_01.png" id="21"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bg_topdown_plaza_01.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_topdown_facade_lv1_01.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/buildings/bld_topdown_roof_lv2_01.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_price_totem_01.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_store_counter_01.png" id="9"]
 
 [node name="StationView" type="Node2D"]
 script = ExtResource("1")
@@ -28,160 +16,76 @@ script = ExtResource("1")
 [node name="DayNightModulate" type="CanvasModulate" parent="."]
 color = Color(1, 1, 1, 1)
 
-[node name="SkyLayer" type="Node2D" parent="."]
+[node name="GroundLayer" type="Node2D" parent="."]
 
-[node name="SkyDay" type="Sprite2D" parent="SkyLayer"]
+[node name="PlazaBg" type="Sprite2D" parent="GroundLayer"]
 texture = ExtResource("5")
 centered = false
 
-[node name="SkyDusk" type="Sprite2D" parent="SkyLayer"]
-modulate = Color(1, 1, 1, 0)
+[node name="StationFacade" type="Sprite2D" parent="GroundLayer"]
+position = Vector2(236, 60)
 texture = ExtResource("6")
-centered = false
-
-[node name="Stars" type="Node2D" parent="SkyLayer"]
-visible = false
-
-[node name="BackgroundLayer" type="Node2D" parent="."]
-
-[node name="HillsSprite" type="Sprite2D" parent="BackgroundLayer"]
-position = Vector2(0, 24)
-texture = ExtResource("7")
-centered = false
-
-[node name="VillageSprite" type="Sprite2D" parent="BackgroundLayer"]
-position = Vector2(0, 26)
-texture = ExtResource("8")
-centered = false
-
-[node name="PoleSprite" type="Sprite2D" parent="BackgroundLayer"]
-position = Vector2(0, 10)
-texture = ExtResource("9")
-centered = false
-
-[node name="GroundLayer" type="Node2D" parent="."]
-
-[node name="GroundTiles" type="Node2D" parent="GroundLayer"]
-
-[node name="CanopyShadow" type="Polygon2D" parent="GroundLayer"]
-color = Color(0.11, 0.14, 0.22, 0.34)
-polygon = PackedVector2Array(108, 198, 144, 174, 374, 174, 344, 198)
-
-[node name="IslandCurb" type="Sprite2D" parent="GroundLayer"]
-position = Vector2(136, 174)
-texture = ExtResource("13")
 centered = false
 
 [node name="YSortWorld" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="KioskLeft" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(62, 186)
-texture = ExtResource("10")
-offset = Vector2(0, -42)
+[node name="StoreCounter" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(282, 128)
+texture = ExtResource("9")
+offset = Vector2(0, -6)
 
-[node name="ShopRight" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(410, 188)
-texture = ExtResource("11")
-offset = Vector2(0, -48)
-
-[node name="OfficeBack" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(240, 176)
-texture = ExtResource("12")
-offset = Vector2(0, -24)
-
-[node name="ColumnBackLeft" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(175, 175)
-texture = ExtResource("15")
-offset = Vector2(0, -44)
-
-[node name="ColumnBackRight" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(305, 175)
-texture = ExtResource("15")
-offset = Vector2(0, -44)
-
-[node name="ColumnFrontLeft" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(163, 187)
-texture = ExtResource("14")
-offset = Vector2(0, -50)
-
-[node name="ColumnFrontRight" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(317, 187)
-texture = ExtResource("14")
-offset = Vector2(0, -50)
-
-[node name="Parasol" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(128, 184)
-texture = ExtResource("17")
-offset = Vector2(0, -24)
-
-[node name="BollardLeft" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(147, 192)
-texture = ExtResource("18")
-offset = Vector2(0, -12)
-
-[node name="BollardRight" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(333, 192)
-texture = ExtResource("18")
-offset = Vector2(0, -12)
-
-[node name="Bins" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(58, 189)
-texture = ExtResource("19")
-offset = Vector2(0, -10)
-
-[node name="Plant1" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(374, 192)
-texture = ExtResource("20")
-offset = Vector2(0, -12)
-
-[node name="Plant2" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(414, 194)
-texture = ExtResource("20")
-offset = Vector2(0, -12)
-
-[node name="TirePlanter" type="Sprite2D" parent="YSortWorld"]
-position = Vector2(461, 189)
-texture = ExtResource("21")
-offset = Vector2(0, -10)
+[node name="PriceTotem" type="Sprite2D" parent="YSortWorld"]
+position = Vector2(236, 208)
+texture = ExtResource("8")
+offset = Vector2(0, -37)
 
 [node name="Tank" parent="YSortWorld" instance=ExtResource("3")]
-position = Vector2(36, 200)
+position = Vector2(210, 116)
 
 [node name="Pumps" type="Node2D" parent="YSortWorld"]
 y_sort_enabled = true
 
 [node name="Pump0" parent="YSortWorld/Pumps" instance=ExtResource("2")]
-position = Vector2(194, 184)
+position = Vector2(310, 188)
 pump_index = 0
 
 [node name="Pump1" parent="YSortWorld/Pumps" instance=ExtResource("2")]
-position = Vector2(228, 184)
+position = Vector2(334, 188)
 pump_index = 1
 
 [node name="Pump2" parent="YSortWorld/Pumps" instance=ExtResource("2")]
-position = Vector2(262, 184)
+position = Vector2(358, 188)
 pump_index = 2
 
 [node name="Pump3" parent="YSortWorld/Pumps" instance=ExtResource("2")]
-position = Vector2(296, 184)
+position = Vector2(382, 188)
 pump_index = 3
 
 [node name="Staff" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="Pedestrians" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="ParkingCars" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="CarWashCars" type="Node2D" parent="YSortWorld"]
 y_sort_enabled = true
 
 [node name="Vehicles" type="Node2D" parent="YSortWorld"]
 y_sort_enabled = true
 
 [node name="TankerTruck" parent="YSortWorld" instance=ExtResource("4")]
-position = Vector2(-56, 218)
+position = Vector2(-64, 212)
 
 [node name="CanopyOverlay" type="Node2D" parent="."]
 z_index = 5
 
-[node name="CanopySprite" type="Sprite2D" parent="CanopyOverlay"]
-position = Vector2(98, 26)
-texture = ExtResource("16")
+[node name="RoofSprite" type="Sprite2D" parent="CanopyOverlay"]
+position = Vector2(232, 34)
+texture = ExtResource("7")
 centered = false
 
 [node name="LightingOverlay" type="Node2D" parent="."]

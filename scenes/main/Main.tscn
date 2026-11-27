@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
@@ -23,6 +23,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/DebugPanel.tscn" id="21"]
 [ext_resource type="Script" path="res://scripts/systems/BranchSystem.gd" id="22"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CityMapPanel.tscn" id="23"]
+[ext_resource type="Script" path="res://scripts/systems/PedestrianSystem.gd" id="24"]
+[ext_resource type="Script" path="res://scripts/systems/ParkingSystem.gd" id="25"]
+[ext_resource type="Script" path="res://scripts/systems/CarWashSystem.gd" id="26"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -63,6 +66,15 @@ script = ExtResource("12")
 
 [node name="BranchSystem" type="Node" parent="Systems"]
 script = ExtResource("22")
+
+[node name="PedestrianSystem" type="Node" parent="Systems"]
+script = ExtResource("24")
+
+[node name="ParkingSystem" type="Node" parent="Systems"]
+script = ExtResource("25")
+
+[node name="CarWashSystem" type="Node" parent="Systems"]
+script = ExtResource("26")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
