@@ -1,0 +1,110 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/StationView.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Pump.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/entities/TankerTruck.tscn" id="4"]
+
+[node name="StationView" type="Node2D"]
+script = ExtResource("1")
+
+[node name="DayNightModulate" type="CanvasModulate" parent="."]
+color = Color(1, 1, 1, 1)
+
+[node name="FarLayer" type="Node2D" parent="."]
+
+[node name="SkyRect" type="ColorRect" parent="FarLayer"]
+offset_right = 320.0
+offset_bottom = 96.0
+color = Color(0.36, 0.61, 0.84, 1)
+
+[node name="SunMoon" type="ColorRect" parent="FarLayer"]
+offset_left = 240.0
+offset_top = 28.0
+offset_right = 250.0
+offset_bottom = 38.0
+color = Color(1, 0.92, 0.52, 1)
+
+[node name="Mountains" type="Node2D" parent="FarLayer"]
+
+[node name="Paddies" type="Node2D" parent="FarLayer"]
+
+[node name="MidLayer" type="Node2D" parent="."]
+
+[node name="ForecourtGround" type="ColorRect" parent="MidLayer"]
+offset_top = 96.0
+offset_right = 320.0
+offset_bottom = 124.0
+color = Color(0.66, 0.55, 0.36, 1)
+
+[node name="ConcretePad" type="ColorRect" parent="MidLayer"]
+offset_left = 86.0
+offset_top = 104.0
+offset_right = 250.0
+offset_bottom = 122.0
+color = Color(0.53, 0.55, 0.6, 1)
+
+[node name="SignSprite" type="Sprite2D" parent="MidLayer"]
+position = Vector2(22, 86)
+
+[node name="StoreSprite" type="Sprite2D" parent="MidLayer"]
+visible = false
+position = Vector2(286, 94)
+
+[node name="Tank" parent="MidLayer" instance=ExtResource("3")]
+position = Vector2(58, 108)
+
+[node name="Pumps" type="Node2D" parent="MidLayer"]
+
+[node name="Pump0" parent="MidLayer/Pumps" instance=ExtResource("2")]
+position = Vector2(106, 114)
+pump_index = 0
+
+[node name="Pump1" parent="MidLayer/Pumps" instance=ExtResource("2")]
+position = Vector2(146, 114)
+pump_index = 1
+
+[node name="Pump2" parent="MidLayer/Pumps" instance=ExtResource("2")]
+position = Vector2(186, 114)
+pump_index = 2
+
+[node name="Pump3" parent="MidLayer/Pumps" instance=ExtResource("2")]
+position = Vector2(226, 114)
+pump_index = 3
+
+[node name="CanopySprite" type="Sprite2D" parent="MidLayer"]
+visible = false
+position = Vector2(166, 78)
+
+[node name="Staff" type="Node2D" parent="MidLayer"]
+
+[node name="FrontLayer" type="Node2D" parent="."]
+
+[node name="RoadTiles" type="Node2D" parent="FrontLayer"]
+
+[node name="Vehicles" type="Node2D" parent="FrontLayer"]
+
+[node name="TankerTruck" parent="FrontLayer" instance=ExtResource("4")]
+position = Vector2(-48, 146)
+
+[node name="BottomApron" type="ColorRect" parent="FrontLayer"]
+offset_top = 154.0
+offset_right = 320.0
+offset_bottom = 180.0
+color = Color(0.22, 0.16, 0.12, 1)
+
+[node name="FxLayer" type="Node2D" parent="."]
+z_index = 10
+
+[node name="RainParticles" type="CPUParticles2D" parent="FxLayer"]
+position = Vector2(160, 0)
+emitting = false
+amount = 36
+lifetime = 0.85
+emission_shape = 3
+emission_rect_extents = Vector2(170, 2)
+direction = Vector2(-0.25, 1)
+spread = 5.0
+gravity = Vector2(0, 120)
+initial_velocity_min = 130.0
+initial_velocity_max = 170.0

@@ -1,0 +1,145 @@
+{
+  "branches": [
+	{
+	  "id": "budget",
+	  "name_key": "branch_budget",
+	  "color": "#e5a93c",
+	  "nodes": [
+		{
+		  "id": "budget_traffic",
+		  "name_key": "skill_budget_traffic_name",
+		  "desc_key": "skill_budget_traffic_desc",
+		  "cost": 1,
+		  "max_level": 5,
+		  "prereq": "",
+		  "effect_type": "spawn_rate_mult",
+		  "effect_per_level": 0.15
+		},
+		{
+		  "id": "budget_queue",
+		  "name_key": "skill_budget_queue_name",
+		  "desc_key": "skill_budget_queue_desc",
+		  "cost": 2,
+		  "max_level": 4,
+		  "prereq": "budget_traffic",
+		  "effect_type": "queue_slots_add",
+		  "effect_per_level": 1.0
+		},
+		{
+		  "id": "budget_wholesale",
+		  "name_key": "skill_budget_wholesale_name",
+		  "desc_key": "skill_budget_wholesale_desc",
+		  "cost": 3,
+		  "max_level": 5,
+		  "prereq": "budget_queue",
+		  "effect_type": "restock_discount",
+		  "effect_per_level": 0.10
+		},
+		{
+		  "id": "budget_express_tanker",
+		  "name_key": "skill_budget_tanker_name",
+		  "desc_key": "skill_budget_tanker_desc",
+		  "cost": 5,
+		  "max_level": 4,
+		  "prereq": "budget_wholesale",
+		  "effect_type": "tanker_speed_mult",
+		  "effect_per_level": 0.25
+		}
+	  ]
+	},
+	{
+	  "id": "premium",
+	  "name_key": "branch_premium",
+	  "color": "#d95763",
+	  "nodes": [
+		{
+		  "id": "premium_vip_chance",
+		  "name_key": "skill_premium_vip_name",
+		  "desc_key": "skill_premium_vip_desc",
+		  "cost": 1,
+		  "max_level": 5,
+		  "prereq": "",
+		  "effect_type": "vip_weight_mult",
+		  "effect_per_level": 0.25
+		},
+		{
+		  "id": "premium_tips",
+		  "name_key": "skill_premium_tips_name",
+		  "desc_key": "skill_premium_tips_desc",
+		  "cost": 2,
+		  "max_level": 5,
+		  "prereq": "premium_vip_chance",
+		  "effect_type": "tip_mult",
+		  "effect_per_level": 0.30
+		},
+		{
+		  "id": "premium_store",
+		  "name_key": "skill_premium_store_name",
+		  "desc_key": "skill_premium_store_desc",
+		  "cost": 3,
+		  "max_level": 5,
+		  "prereq": "premium_tips",
+		  "effect_type": "store_income_mult",
+		  "effect_per_level": 0.25
+		},
+		{
+		  "id": "premium_offline_cap",
+		  "name_key": "skill_premium_offline_name",
+		  "desc_key": "skill_premium_offline_desc",
+		  "cost": 4,
+		  "max_level": 4,
+		  "prereq": "premium_store",
+		  "effect_type": "offline_hours_add",
+		  "effect_per_level": 2.0
+		}
+	  ]
+	},
+	{
+	  "id": "green",
+	  "name_key": "branch_green",
+	  "color": "#4ea854",
+	  "nodes": [
+		{
+		  "id": "green_efficiency",
+		  "name_key": "skill_green_eff_name",
+		  "desc_key": "skill_green_eff_desc",
+		  "cost": 1,
+		  "max_level": 5,
+		  "prereq": "",
+		  "effect_type": "fuel_save_ratio",
+		  "effect_per_level": 0.08
+		},
+		{
+		  "id": "green_subsidy",
+		  "name_key": "skill_green_subsidy_name",
+		  "desc_key": "skill_green_subsidy_desc",
+		  "cost": 2,
+		  "max_level": 5,
+		  "prereq": "green_efficiency",
+		  "effect_type": "global_income_mult",
+		  "effect_per_level": 0.12
+		},
+		{
+		  "id": "green_solar_cost",
+		  "name_key": "skill_green_solar_name",
+		  "desc_key": "skill_green_solar_desc",
+		  "cost": 4,
+		  "max_level": 5,
+		  "prereq": "green_subsidy",
+		  "effect_type": "upgrade_cost_discount",
+		  "effect_per_level": 0.08
+		},
+		{
+		  "id": "green_future_ev",
+		  "name_key": "skill_green_ev_name",
+		  "desc_key": "skill_green_ev_desc",
+		  "cost": 6,
+		  "max_level": 3,
+		  "prereq": "green_solar_cost",
+		  "effect_type": "badge_gain_mult",
+		  "effect_per_level": 0.20
+		}
+	  ]
+	}
+  ]
+}

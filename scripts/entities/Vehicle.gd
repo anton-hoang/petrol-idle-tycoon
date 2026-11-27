@@ -1,0 +1,227 @@
+class_name Vehicle
+extends Node2D
+## Pooled pixel-art vehicle entity with driving, queueing, patience, pumping,
+## palette-swap color variants, and tappable VIP bonus.
+
+signal finished_and_exited(vehicle: Vehicle)
+signal left_queue_or_pump(vehicle: Vehicle)
+
+enum State {
+	INACTIVE,
+	APPROACHING,
+	QUEUING,
+	MOVING_TO_PUMP,
+	PUMPING,
+	LEAVING,
+	ANGRY_LEAVING
+}
+
+var vehicle_id: String = "motorbike"
+var vehicle_def: Dictionary = {}
+var state: State = State.INACTIVE
+var target_x: float = 0.0
+var speed_px: float = 50.0
+var liters_needed: float = 2.0
+var is_vip: bool = false
+var vip_tapped_already: bool = false
+
+var patience_max: float = 18.0
+var patience_remaining: float = 18.0
+var assigned_pump: Pump = null
+
+var _frames: Array[Texture2D] = []
+var _anim_timer: float = 0.0
+var _frame_idx: int = 0
+var _shader_mat: ShaderMaterial = null
+
+const EXIT_X: float = 356.0
+
+@onready var sprite: Sprite2D = $Sprite2D
+@onready var patience_bg: ColorRect = $PatienceBg
+@onready var patience_fill: ColorRect = $PatienceBg/PatienceFill
+@onready var status_icon: Sprite2D = $StatusIcon
+@onready var vip_button: Button = $VipButton
+
+
+func _ready() -> void:
+	var shader: Shader = load("res://assets/shaders/palette_swap.gdshader") as Shader
+	if shader != null:
+		_shader_mat = ShaderMaterial.new()
+		_shader_mat.shader = shader
+		sprite.material = _shader_mat
+	vip_button.pressed.connect(_on_vip_tapped)
+	vip_button.visible = false
+	status_icon.visible = false
+	patience_bg.visible = false
+
+
+func setup(v_id: String, v_def: Dictionary, spawn_pos: Vector2) -> void:
+	vehicle_id = v_id
+	vehicle_def = v_def
+	global_position = spawn_pos
+	speed_px = float(v_def.get("speed_px", 50.0))
+	liters_needed = float(v_def.get("liters", 2.0))
+	is_vip = bool(v_def.get("is_vip", false))
+	vip_tapped_already = false
+	patience_max = float(v_def.get("patience_sec", 18.0)) * EconomyManager.get_patience_multiplier()
+	patience_remaining = patience_max
+	assigned_pump = null
+	state = State.APPROACHING
+
+	# Load 2 animation frames
+	_frames.clear()
+	var prefix: String = str(v_def.get("sprite_prefix", "vehicle_motorbike"))
+	var frame_count: int = maxi(1, int(v_def.get("frames", 2)))
+	for i: int in range(frame_count):
+		var tex_path: String = "res://assets/sprites/vehicles/%s_%d.png" % [prefix, i]
+		var tex: Texture2D = load(tex_path) as Texture2D
+		if tex != null:
+			_frames.append(tex)
+	if not _frames.is_empty():
+		sprite.texture = _frames[0]
+
+	# Apply palette swap color variant
+	var variants: Array = v_def.get("color_variants", []) as Array
+	if _shader_mat != null and not variants.is_empty():
+		var chosen: Array = variants[randi() % variants.size()] as Array
+		if chosen.size() >= 2:
+			_shader_mat.set_shader_parameter("target_primary", Color(str(chosen[0])))
+			_shader_mat.set_shader_parameter("target_shade", Color(str(chosen[1])))
+
+	patience_bg.visible = false
+	if is_vip:
+		status_icon.texture = load("res://assets/sprites/fx/fx_vip_star_0.png") as Texture2D
+		status_icon.visible = true
+		vip_button.visible = true
+		AudioManager.play_sfx("horn", 0.05)
+	else:
+		status_icon.visible = false
+		vip_button.visible = false
+
+
+func set_queue_target(qx: float) -> void:
+	target_x = qx
+	if state == State.APPROACHING or state == State.QUEUING:
+		state = State.APPROACHING
+
+
+func assign_pump(pump: Pump) -> void:
+	assigned_pump = pump
+	pump.reserve_for_vehicle(self)
+	target_x = pump.global_position.x
+	state = State.MOVING_TO_PUMP
+	patience_bg.visible = false
+
+
+func on_fueling_complete() -> float:
+	var earnings: float = EconomyManager.calculate_vehicle_income(vehicle_id)
+	GameState.vehicles_served_run += 1
+	GameState.vehicles_served_total += 1
+	if is_vip:
+		GameState.vips_served_total += 1
+	EventBus.vehicle_served.emit(vehicle_id, liters_needed, earnings, is_vip, global_position)
+	assigned_pump = null
+	state = State.LEAVING
+	patience_bg.visible = false
+	if not is_vip:
+		status_icon.visible = false
+	return earnings
+
+
+func _process(delta: float) -> void:
+	if state == State.INACTIVE:
+		return
+
+	match state:
+		State.APPROACHING:
+			_animate_wheels(delta)
+			if global_position.x < target_x:
+				global_position.x = minf(target_x, global_position.x + speed_px * delta)
+			if absf(global_position.x - target_x) <= 0.5:
+				state = State.QUEUING
+				patience_bg.visible = true
+
+		State.QUEUING:
+			_tick_patience(delta, "queue_timeout")
+
+		State.MOVING_TO_PUMP:
+			_animate_wheels(delta)
+			if global_position.x < target_x:
+				global_position.x = minf(target_x, global_position.x + speed_px * delta)
+			else:
+				global_position.x = maxf(target_x, global_position.x - speed_px * delta)
+			if absf(global_position.x - target_x) <= 0.5 and assigned_pump != null:
+				state = State.PUMPING
+				var dur: float = EconomyManager.get_vehicle_pump_duration(vehicle_id, assigned_pump.has_attendant)
+				assigned_pump.start_pumping(self, liters_needed, dur)
+
+		State.PUMPING:
+			# If tank is completely empty while pumping, patience drains faster
+			if GameState.fuel_liters <= 0.001:
+				patience_bg.visible = true
+				_tick_patience(delta * 1.8, "out_of_fuel")
+			else:
+				patience_bg.visible = false
+
+		State.LEAVING, State.ANGRY_LEAVING:
+			_animate_wheels(delta)
+			global_position.x += speed_px * 1.25 * delta
+			if global_position.x >= EXIT_X:
+				state = State.INACTIVE
+				vip_button.visible = false
+				finished_and_exited.emit(self)
+
+
+func _tick_patience(delta: float, reason: String) -> void:
+	patience_remaining -= delta
+	var ratio: float = clampf(patience_remaining / maxf(0.1, patience_max), 0.0, 1.0)
+	patience_fill.size.x = patience_bg.size.x * ratio
+	if ratio < 0.35:
+		patience_fill.color = Color("#c93a3a")
+	elif ratio < 0.65:
+		patience_fill.color = Color("#f2d152")
+	else:
+		patience_fill.color = Color("#5fa343")
+
+	if patience_remaining <= 0.0:
+		_leave_angry(reason)
+
+
+func _leave_angry(reason: String) -> void:
+	if assigned_pump != null:
+		assigned_pump.cancel_pumping()
+		assigned_pump = null
+	state = State.ANGRY_LEAVING
+	patience_bg.visible = false
+	vip_button.visible = false
+	status_icon.texture = load("res://assets/sprites/fx/fx_angry_0.png") as Texture2D
+	status_icon.visible = true
+	AudioManager.play_sfx("angry", 0.08)
+	EventBus.vehicle_left_angry.emit(vehicle_id, reason, global_position)
+	left_queue_or_pump.emit(self)
+
+
+func _on_vip_tapped() -> void:
+	if not is_vip or vip_tapped_already:
+		return
+	vip_tapped_already = true
+	vip_button.visible = false
+	var base_bonus: float = maxf(60.0, EconomyManager.get_analytical_income_per_sec() * 20.0)
+	var tip_mult: float = 1.0 + EconomyManager.get_skill_effect_total("tip_mult")
+	var reward: float = base_bonus * tip_mult
+	var pos: Vector2 = global_position + Vector2(0.0, -18.0)
+	GameState.add_money(reward, pos, "vip_tap", true)
+	EventBus.vip_tapped.emit(reward, pos)
+	EventBus.coin_burst_requested.emit(pos, 6)
+	EventBus.floating_text_requested.emit("VIP +" + NumberFormatter.format_currency(reward), pos, Color(1.0, 0.85, 0.25))
+	AudioManager.play_sfx("upgrade", 0.08)
+
+
+func _animate_wheels(delta: float) -> void:
+	if _frames.size() <= 1:
+		return
+	_anim_timer += delta
+	if _anim_timer >= 0.14:
+		_anim_timer = 0.0
+		_frame_idx = (_frame_idx + 1) % _frames.size()
+		sprite.texture = _frames[_frame_idx]

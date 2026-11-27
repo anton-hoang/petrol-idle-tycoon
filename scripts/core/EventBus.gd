@@ -1,0 +1,53 @@
+extends Node
+## Autoload: EventBus
+## Central signal hub decoupling all gameplay, economy, meta, and UI systems.
+
+# Economy & Resources
+signal money_changed(new_amount: float, delta: float)
+signal fuel_changed(current_liters: float, max_liters: float)
+signal fuel_empty()
+signal fuel_restocked(added_liters: float, cost: float)
+signal market_price_changed(multiplier: float, effective_price: float)
+signal badges_changed(new_badges: int, delta: int)
+signal revenue_earned(amount: float, world_pos: Vector2, source: String)
+
+# Upgrades & Staff
+signal upgrade_purchased(upgrade_id: String, new_level: int, levels_added: int, total_cost: float)
+signal staff_updated()
+signal visual_upgrade_changed(visual_hook: String, new_level: int)
+
+# Vehicles & Pumping
+signal vehicle_spawned(vehicle_id: String)
+signal vehicle_served(vehicle_id: String, liters: float, earnings: float, is_vip: bool, world_pos: Vector2)
+signal vehicle_left_angry(vehicle_id: String, reason: String, world_pos: Vector2)
+signal cash_ready_to_collect(pump_index: int, amount: float, world_pos: Vector2)
+signal cash_collected(amount: float, world_pos: Vector2)
+signal vip_tapped(bonus_amount: float, world_pos: Vector2)
+
+# Events
+signal event_started(event_id: String, duration_sec: float)
+signal event_ended(event_id: String)
+signal event_progress_updated(event_id: String, remaining_sec: float, extra_info: Dictionary)
+signal inspector_resolved(passed: bool, delta_money: float)
+
+# Meta: Prestige, Missions, Offline, Tutorial
+signal prestige_completed(badges_earned: int, total_badges: int)
+signal prestige_skill_purchased(skill_id: String, new_level: int)
+signal mission_completed(mission_id: String)
+signal mission_claimed(mission_id: String, reward_type: String, reward_amount: float)
+signal offline_earnings_ready(away_seconds: float, base_earnings: float)
+signal tutorial_step_changed(step_index: int)
+
+# Juice & FX
+signal screen_shake_requested(intensity: float, duration: float)
+signal floating_text_requested(text: String, world_pos: Vector2, color: Color)
+signal coin_burst_requested(world_pos: Vector2, count: int)
+signal day_night_updated(time_of_day: float, is_night: bool)
+
+# Settings, Save, Monetization
+signal language_changed(lang: String)
+signal settings_changed()
+signal game_saved(success: bool)
+signal game_loaded(success: bool)
+signal ad_boost_changed(remaining_sec: float)
+signal mock_ad_requested(placement: String, callback: Callable)

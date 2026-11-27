@@ -1,0 +1,349 @@
+extends Node
+## Autoload: GameState
+## Canonical runtime state for Gas Empire: Idle Tycoon.
+## Communicates changes through EventBus.
+
+var time_manager: TimeManager = TimeManager.new()
+
+# Current stage
+var current_stage_id: String = "stage_1"
+
+# Run-scoped resources (reset on Prestige)
+var money: float = 25.0
+var run_revenue: float = 0.0
+var fuel_liters: float = 80.0
+var upgrade_levels: Dictionary = {} # upgrade_id -> int
+var vehicles_served_run: int = 0
+var upgrades_bought_run: int = 0
+
+# Persistent meta resources (kept on Prestige)
+var gold_badges: int = 0
+var total_badges_earned: int = 0
+var skill_levels: Dictionary = {} # skill_id -> int
+var prestige_count: int = 0
+var lifetime_revenue: float = 0.0
+var vehicles_served_total: int = 0
+var vips_served_total: int = 0
+var claimed_missions: Dictionary = {} # mission_id -> true
+var unlocked_skins: Array[String] = ["default"]
+var tutorial_step: int = 0
+var tutorial_completed: bool = false
+
+# Active runtime modifiers & events
+var market_multiplier: float = 1.0
+var event_fuel_price_mult: float = 1.0
+var event_restock_cost_mult: float = 1.0
+var active_event_id: String = ""
+var ad_boost_remaining_sec: float = 0.0
+var last_saved_unix_time: float = 0.0
+
+# Settings (kept on Prestige)
+var sfx_volume: float = 0.85
+var music_volume: float = 0.65
+var sfx_muted: bool = false
+var music_muted: bool = false
+var language_override: String = "" # "" = auto OS
+
+# Rolling recent income samples for HUD rate & offline backup
+var _income_window: Array[Dictionary] = []
+const INCOME_WINDOW_SEC: float = 30.0
+
+
+func _ready() -> void:
+	init_default_upgrades()
+
+
+func init_default_upgrades() -> void:
+	upgrade_levels.clear()
+	if EconomyManager != null:
+		for upg_id: String in EconomyManager.get_stage_upgrade_ids():
+			var def: Dictionary = EconomyManager.get_upgrade_def(upg_id)
+			upgrade_levels[upg_id] = int(def.get("initial_level", 0))
+		var econ: Dictionary = EconomyManager.economy_config
+		money = float(econ.get("starting_money", 25.0))
+		fuel_liters = EconomyManager.get_tank_capacity() * float(econ.get("starting_fuel_ratio", 1.0))
+	else:
+		upgrade_levels["pump_count"] = 1
+		upgrade_levels["fuel_supply"] = 1
+
+
+func get_upgrade_level(upgrade_id: String) -> int:
+	return int(upgrade_levels.get(upgrade_id, 0))
+
+
+func set_upgrade_level(upgrade_id: String, lvl: int) -> void:
+	upgrade_levels[upgrade_id] = maxi(0, lvl)
+
+
+func get_skill_level(skill_id: String) -> int:
+	return int(skill_levels.get(skill_id, 0))
+
+
+func has_manager() -> bool:
+	return get_upgrade_level("manager") >= 1
+
+
+func has_cashier() -> bool:
+	return get_upgrade_level("cashier") >= 1
+
+
+func add_money(amount: float, world_pos: Vector2 = Vector2.ZERO, source: String = "fuel", counts_as_revenue: bool = true) -> void:
+	if amount <= 0.0:
+		return
+	money += amount
+	if counts_as_revenue:
+		run_revenue += amount
+		lifetime_revenue += amount
+		_record_income_sample(amount)
+	if EventBus != null:
+		EventBus.money_changed.emit(money, amount)
+		if counts_as_revenue:
+			EventBus.revenue_earned.emit(amount, world_pos, source)
+
+
+func spend_money(amount: float) -> bool:
+	if amount <= 0.0:
+		return true
+	if money + 0.0001 < amount:
+		return false
+	money = maxf(0.0, money - amount)
+	if EventBus != null:
+		EventBus.money_changed.emit(money, -amount)
+	return true
+
+
+func force_deduct_money(amount: float) -> float:
+	var deducted: float = minf(money, maxf(0.0, amount))
+	money = maxf(0.0, money - deducted)
+	if EventBus != null and deducted > 0.0:
+		EventBus.money_changed.emit(money, -deducted)
+	return deducted
+
+
+func consume_fuel(liters: float) -> bool:
+	var effective_liters: float = liters
+	if EconomyManager != null:
+		effective_liters *= EconomyManager.get_fuel_consumption_multiplier()
+	if fuel_liters <= 0.001:
+		return false
+	fuel_liters = maxf(0.0, fuel_liters - effective_liters)
+	var max_cap: float = EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0
+	if EventBus != null:
+		EventBus.fuel_changed.emit(fuel_liters, max_cap)
+		if fuel_liters <= 0.001:
+			EventBus.fuel_empty.emit()
+	return true
+
+
+func add_fuel(liters: float, cost: float = 0.0) -> float:
+	var max_cap: float = EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0
+	var before: float = fuel_liters
+	fuel_liters = minf(max_cap, fuel_liters + maxf(0.0, liters))
+	var added: float = fuel_liters - before
+	if EventBus != null:
+		EventBus.fuel_changed.emit(fuel_liters, max_cap)
+		EventBus.fuel_restocked.emit(added, cost)
+	return added
+
+
+func add_badges(amount: int) -> void:
+	if amount == 0:
+		return
+	gold_badges = maxi(0, gold_badges + amount)
+	if amount > 0:
+		total_badges_earned += amount
+	if EventBus != null:
+		EventBus.badges_changed.emit(gold_badges, amount)
+
+
+func spend_badges(amount: int) -> bool:
+	if amount <= 0:
+		return true
+	if gold_badges < amount:
+		return false
+	gold_badges -= amount
+	if EventBus != null:
+		EventBus.badges_changed.emit(gold_badges, -amount)
+	return true
+
+
+func get_stat_value(stat_key: String) -> float:
+	if stat_key.begins_with("upgrade_"):
+		var upg_id: String = stat_key.substr(8)
+		return float(get_upgrade_level(upg_id))
+	match stat_key:
+		"vehicles_served_run":
+			return float(vehicles_served_run)
+		"upgrades_bought_run":
+			return float(upgrades_bought_run)
+		"vehicles_served_total":
+			return float(vehicles_served_total)
+		"vips_served_total":
+			return float(vips_served_total)
+		"lifetime_revenue":
+			return lifetime_revenue
+		"run_revenue":
+			return run_revenue
+		"prestige_count":
+			return float(prestige_count)
+		_:
+			return 0.0
+
+
+func _record_income_sample(amount: float) -> void:
+	var now_sec: float = float(Time.get_ticks_msec()) / 1000.0
+	_income_window.append({"t": now_sec, "v": amount})
+	_prune_income_window(now_sec)
+
+
+func _prune_income_window(now_sec: float) -> void:
+	while _income_window.size() > 0:
+		var first: Dictionary = _income_window[0]
+		if now_sec - float(first.get("t", 0.0)) > INCOME_WINDOW_SEC:
+			_income_window.pop_front()
+		else:
+			break
+
+
+func get_recent_income_per_sec() -> float:
+	var now_sec: float = float(Time.get_ticks_msec()) / 1000.0
+	_prune_income_window(now_sec)
+	if _income_window.is_empty():
+		return 0.0
+	var total: float = 0.0
+	for sample: Dictionary in _income_window:
+		total += float(sample.get("v", 0.0))
+	var first_t: float = float(_income_window[0].get("t", now_sec))
+	var span: float = clampf(now_sec - first_t, 5.0, INCOME_WINDOW_SEC)
+	return total / span
+
+
+func reset_for_prestige(badges_earned: int) -> void:
+	add_badges(badges_earned)
+	prestige_count += 1
+	run_revenue = 0.0
+	vehicles_served_run = 0
+	upgrades_bought_run = 0
+	_income_window.clear()
+	init_default_upgrades()
+	if EventBus != null:
+		EventBus.money_changed.emit(money, 0.0)
+		EventBus.fuel_changed.emit(fuel_liters, EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0)
+		EventBus.prestige_completed.emit(badges_earned, gold_badges)
+
+
+func reset_all() -> void:
+	current_stage_id = "stage_1"
+	gold_badges = 0
+	total_badges_earned = 0
+	skill_levels.clear()
+	prestige_count = 0
+	lifetime_revenue = 0.0
+	run_revenue = 0.0
+	vehicles_served_run = 0
+	upgrades_bought_run = 0
+	vehicles_served_total = 0
+	vips_served_total = 0
+	claimed_missions.clear()
+	unlocked_skins = ["default"]
+	tutorial_step = 0
+	tutorial_completed = false
+	ad_boost_remaining_sec = 0.0
+	market_multiplier = 1.0
+	event_fuel_price_mult = 1.0
+	event_restock_cost_mult = 1.0
+	active_event_id = ""
+	_income_window.clear()
+	init_default_upgrades()
+	if EventBus != null:
+		EventBus.money_changed.emit(money, 0.0)
+		EventBus.badges_changed.emit(0, 0)
+		EventBus.fuel_changed.emit(fuel_liters, EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0)
+
+
+func to_save_dict() -> Dictionary:
+	return {
+		"current_stage_id": current_stage_id,
+		"money": money,
+		"run_revenue": run_revenue,
+		"fuel_liters": fuel_liters,
+		"upgrade_levels": upgrade_levels.duplicate(true),
+		"vehicles_served_run": vehicles_served_run,
+		"upgrades_bought_run": upgrades_bought_run,
+		"gold_badges": gold_badges,
+		"total_badges_earned": total_badges_earned,
+		"skill_levels": skill_levels.duplicate(true),
+		"prestige_count": prestige_count,
+		"lifetime_revenue": lifetime_revenue,
+		"vehicles_served_total": vehicles_served_total,
+		"vips_served_total": vips_served_total,
+		"claimed_missions": claimed_missions.duplicate(true),
+		"unlocked_skins": unlocked_skins.duplicate(),
+		"tutorial_step": tutorial_step,
+		"tutorial_completed": tutorial_completed,
+		"ad_boost_remaining_sec": ad_boost_remaining_sec,
+		"last_saved_unix_time": time_manager.get_unix_time(),
+		"time_of_day": time_manager.time_of_day,
+		"settings": {
+			"sfx_volume": sfx_volume,
+			"music_volume": music_volume,
+			"sfx_muted": sfx_muted,
+			"music_muted": music_muted,
+			"language_override": language_override
+		}
+	}
+
+
+func from_save_dict(data: Dictionary) -> void:
+	init_default_upgrades()
+	current_stage_id = str(data.get("current_stage_id", "stage_1"))
+	money = maxf(0.0, float(data.get("money", money)))
+	run_revenue = maxf(0.0, float(data.get("run_revenue", 0.0)))
+	var saved_upgrades: Dictionary = data.get("upgrade_levels", {}) as Dictionary
+	for k: Variant in saved_upgrades.keys():
+		upgrade_levels[str(k)] = maxi(0, int(saved_upgrades[k]))
+	var max_cap: float = EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0
+	fuel_liters = clampf(float(data.get("fuel_liters", max_cap)), 0.0, max_cap)
+	vehicles_served_run = maxi(0, int(data.get("vehicles_served_run", 0)))
+	upgrades_bought_run = maxi(0, int(data.get("upgrades_bought_run", 0)))
+	gold_badges = maxi(0, int(data.get("gold_badges", 0)))
+	total_badges_earned = maxi(gold_badges, int(data.get("total_badges_earned", gold_badges)))
+	skill_levels.clear()
+	var saved_skills: Dictionary = data.get("skill_levels", {}) as Dictionary
+	for k: Variant in saved_skills.keys():
+		skill_levels[str(k)] = maxi(0, int(saved_skills[k]))
+	prestige_count = maxi(0, int(data.get("prestige_count", 0)))
+	lifetime_revenue = maxf(run_revenue, float(data.get("lifetime_revenue", run_revenue)))
+	vehicles_served_total = maxi(0, int(data.get("vehicles_served_total", 0)))
+	vips_served_total = maxi(0, int(data.get("vips_served_total", 0)))
+	claimed_missions.clear()
+	var saved_missions: Dictionary = data.get("claimed_missions", {}) as Dictionary
+	for k: Variant in saved_missions.keys():
+		claimed_missions[str(k)] = bool(saved_missions[k])
+	unlocked_skins.clear()
+	var raw_skins: Array = data.get("unlocked_skins", ["default"]) as Array
+	for s: Variant in raw_skins:
+		unlocked_skins.append(str(s))
+	if unlocked_skins.is_empty():
+		unlocked_skins.append("default")
+	tutorial_step = maxi(0, int(data.get("tutorial_step", 0)))
+	tutorial_completed = bool(data.get("tutorial_completed", false))
+	ad_boost_remaining_sec = maxf(0.0, float(data.get("ad_boost_remaining_sec", 0.0)))
+	last_saved_unix_time = float(data.get("last_saved_unix_time", 0.0))
+	time_manager.time_of_day = clampf(float(data.get("time_of_day", 0.30)), 0.0, 1.0)
+
+	var settings: Dictionary = data.get("settings", {}) as Dictionary
+	sfx_volume = clampf(float(settings.get("sfx_volume", 0.85)), 0.0, 1.0)
+	music_volume = clampf(float(settings.get("music_volume", 0.65)), 0.0, 1.0)
+	sfx_muted = bool(settings.get("sfx_muted", false))
+	music_muted = bool(settings.get("music_muted", false))
+	language_override = str(settings.get("language_override", ""))
+	if not language_override.is_empty() and Localization != null:
+		Localization.set_language(language_override)
+	if AudioManager != null:
+		AudioManager.apply_settings_from_state()
+	if EventBus != null:
+		EventBus.money_changed.emit(money, 0.0)
+		EventBus.fuel_changed.emit(fuel_liters, max_cap)
+		EventBus.badges_changed.emit(gold_badges, 0)
+		EventBus.settings_changed.emit()

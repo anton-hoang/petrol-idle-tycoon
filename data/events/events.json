@@ -1,0 +1,80 @@
+{
+  "random_event_min_interval_sec": 75.0,
+  "random_event_max_interval_sec": 150.0,
+  "events": [
+    {
+      "id": "oil_crisis",
+      "name_key": "evt_oil_crisis_name",
+      "desc_key": "evt_oil_crisis_desc",
+      "icon": "ui_icon_event_oil_0",
+      "duration_sec": 120.0,
+      "weight": 25.0,
+      "random_eligible": true,
+      "effects": {
+        "fuel_price_mult": 1.5,
+        "restock_cost_mult": 2.0
+      },
+      "visual_fx": "heat_tint"
+    },
+    {
+      "id": "rainstorm",
+      "name_key": "evt_rainstorm_name",
+      "desc_key": "evt_rainstorm_desc",
+      "icon": "ui_icon_event_rain_0",
+      "duration_sec": 90.0,
+      "weight": 30.0,
+      "random_eligible": true,
+      "effects": {
+        "vehicle_weight_mult": {
+          "motorbike": 0.35,
+          "taxi": 2.6
+        }
+      },
+      "visual_fx": "rain"
+    },
+    {
+      "id": "vip_visit",
+      "name_key": "evt_vip_visit_name",
+      "desc_key": "evt_vip_visit_desc",
+      "icon": "ui_icon_event_vip_0",
+      "duration_sec": 30.0,
+      "weight": 25.0,
+      "random_eligible": true,
+      "effects": {
+        "spawn_vip_immediately": true,
+        "vip_tap_reward_seconds": 25.0,
+        "vip_min_reward": 60.0
+      },
+      "visual_fx": "gold_sparkle"
+    },
+    {
+      "id": "inspector",
+      "name_key": "evt_inspector_name",
+      "desc_key": "evt_inspector_desc",
+      "icon": "ui_icon_event_inspector_0",
+      "duration_sec": 18.0,
+      "weight": 20.0,
+      "random_eligible": true,
+      "effects": {
+        "taps_required": 5,
+        "fine_money_ratio": 0.12,
+        "min_fine": 30.0,
+        "pass_reward_seconds": 15.0
+      },
+      "visual_fx": "alert_flash"
+    },
+    {
+      "id": "out_of_fuel",
+      "name_key": "evt_out_of_fuel_name",
+      "desc_key": "evt_out_of_fuel_desc",
+      "icon": "ui_icon_event_empty_0",
+      "duration_sec": 0.0,
+      "weight": 0.0,
+      "random_eligible": false,
+      "effects": {
+        "emergency_refill_available": true
+      },
+      "visual_fx": "low_fuel_warning"
+    }
+  ]
+}

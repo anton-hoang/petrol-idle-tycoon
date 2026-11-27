@@ -1,0 +1,42 @@
+{
+  "base_fuel_price": 5.0,
+  "market_fluctuation_min": 0.80,
+  "market_fluctuation_max": 1.20,
+  "market_update_interval_sec": 45.0,
+  "default_growth_rate": 1.15,
+  "starting_money": 5.0,
+  "starting_fuel_ratio": 1.0,
+  "base_tank_capacity": 80.0,
+  "base_tanker_threshold": 0.25,
+  "base_tanker_refill_ratio": 0.75,
+  "base_tanker_delivery_time": 4.5,
+  "fuel_wholesale_cost_ratio": 0.28,
+  "emergency_refill_cost_multiplier": 2.5,
+  "emergency_refill_ratio": 0.35,
+  "emergency_rescue_liters": 20.0,
+  "manual_self_service_speed_mult": 0.40,
+  "manual_tap_pump_boost": 0.35,
+  "uncollected_cash_auto_timeout_sec": 10.0,
+  "uncollected_cash_auto_ratio": 0.75,
+  "offline": {
+    "max_hours": 8.0,
+    "efficiency": 0.50,
+    "min_away_seconds": 60.0
+  },
+  "prestige": {
+    "unlock_revenue": 1000000.0,
+    "badge_bonus_percent": 0.10
+  },
+  "manual_minigame": {
+    "cooldown_sec": 12.0,
+    "green_zone_min": 0.65,
+    "green_zone_max": 0.85,
+    "bonus_seconds_of_income": 12.0,
+    "min_bonus_cash": 15.0
+  },
+  "day_night": {
+    "cycle_duration_sec": 180.0,
+    "night_start": 0.72,
+    "night_end": 0.22
+  }
+}

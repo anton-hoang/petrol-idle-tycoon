@@ -1,0 +1,49 @@
+{
+  "id": "stage_1",
+  "index": 1,
+  "name_key": "stage_1_name",
+  "description_key": "stage_1_desc",
+  "palette_path": "res://assets/palettes/stage1.png",
+  "max_pumps": 4,
+  "base_queue_slots": 4,
+  "base_spawn_interval_sec": 3.4,
+  "min_spawn_interval_sec": 0.65,
+  "base_fuel_price": 5.0,
+  "prestige_threshold": 1000000.0,
+  "vehicle_ids": [
+    "motorbike",
+    "three_wheeler",
+    "taxi",
+    "small_truck",
+    "vip_car"
+  ],
+  "upgrade_ids": [
+    "pump_count",
+    "pump_speed",
+    "tank_capacity",
+    "fuel_supply",
+    "signage_lights",
+    "canopy",
+    "attendants",
+    "cashier",
+    "manager",
+    "convenience_store"
+  ],
+  "event_ids": [
+    "oil_crisis",
+    "rainstorm",
+    "vip_visit",
+    "inspector",
+    "out_of_fuel"
+  ],
+  "theme": {
+    "sky_day_top": "#5b8ec4",
+    "sky_day_bottom": "#d9d09c",
+    "sky_dusk_top": "#7c4d6b",
+    "sky_dusk_bottom": "#e08b4f",
+    "sky_night_top": "#161d33",
+    "sky_night_bottom": "#2a3554",
+    "ground_color": "#6b543b",
+    "road_color": "#3d3f47"
+  }
+}

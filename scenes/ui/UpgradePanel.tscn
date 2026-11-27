@@ -1,0 +1,73 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/UpgradePanel.gd" id="1"]
+
+[node name="UpgradePanel" type="PanelContainer"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -126.0
+offset_right = -4.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nâng cấp"
+
+[node name="BulkBox" type="HBoxContainer" parent="VBox/Header"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="BtnX1" type="Button" parent="VBox/Header/BulkBox"]
+custom_minimum_size = Vector2(22, 16)
+layout_mode = 2
+focus_mode = 0
+text = "x1"
+
+[node name="BtnX10" type="Button" parent="VBox/Header/BulkBox"]
+custom_minimum_size = Vector2(26, 16)
+layout_mode = 2
+focus_mode = 0
+text = "x10"
+
+[node name="BtnX100" type="Button" parent="VBox/Header/BulkBox"]
+custom_minimum_size = Vector2(30, 16)
+layout_mode = 2
+focus_mode = 0
+text = "x100"
+
+[node name="BtnMax" type="Button" parent="VBox/Header/BulkBox"]
+custom_minimum_size = Vector2(28, 16)
+layout_mode = 2
+focus_mode = 0
+text = "MAX"
+
+[node name="BtnClose" type="Button" parent="VBox/Header"]
+custom_minimum_size = Vector2(18, 16)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="Scroll" type="ScrollContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ListContainer" type="VBoxContainer" parent="VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2

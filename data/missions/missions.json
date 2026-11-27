@@ -1,0 +1,114 @@
+{
+  "missions": [
+    {
+      "id": "m_serve_3",
+      "type": "mission",
+      "name_key": "mis_serve_3_name",
+      "target_stat": "vehicles_served_run",
+      "target_value": 3,
+      "reward_type": "money",
+      "reward_amount": 35.0
+    },
+    {
+      "id": "m_first_upgrade",
+      "type": "mission",
+      "name_key": "mis_first_upg_name",
+      "target_stat": "upgrades_bought_run",
+      "target_value": 1,
+      "reward_type": "money",
+      "reward_amount": 50.0
+    },
+    {
+      "id": "m_buy_pump2",
+      "type": "mission",
+      "name_key": "mis_buy_pump2_name",
+      "target_stat": "upgrade_pump_count",
+      "target_value": 2,
+      "reward_type": "money",
+      "reward_amount": 150.0
+    },
+    {
+      "id": "m_hire_attendant",
+      "type": "mission",
+      "name_key": "mis_hire_attendant_name",
+      "target_stat": "upgrade_attendants",
+      "target_value": 1,
+      "reward_type": "money",
+      "reward_amount": 200.0
+    },
+    {
+      "id": "m_hire_cashier",
+      "type": "mission",
+      "name_key": "mis_hire_cashier_name",
+      "target_stat": "upgrade_cashier",
+      "target_value": 1,
+      "reward_type": "money",
+      "reward_amount": 400.0
+    },
+    {
+      "id": "m_open_store",
+      "type": "mission",
+      "name_key": "mis_open_store_name",
+      "target_stat": "upgrade_convenience_store",
+      "target_value": 1,
+      "reward_type": "money",
+      "reward_amount": 1000.0
+    },
+    {
+      "id": "m_hire_manager",
+      "type": "mission",
+      "name_key": "mis_hire_manager_name",
+      "target_stat": "upgrade_manager",
+      "target_value": 1,
+      "reward_type": "badges",
+      "reward_amount": 1.0
+    }
+  ],
+  "achievements": [
+    {
+      "id": "ach_100_cars",
+      "type": "achievement",
+      "name_key": "ach_100_cars_name",
+      "target_stat": "vehicles_served_total",
+      "target_value": 100,
+      "reward_type": "money",
+      "reward_amount": 500.0
+    },
+    {
+      "id": "ach_10k_revenue",
+      "type": "achievement",
+      "name_key": "ach_10k_rev_name",
+      "target_stat": "lifetime_revenue",
+      "target_value": 10000,
+      "reward_type": "money",
+      "reward_amount": 2500.0
+    },
+    {
+      "id": "ach_4_pumps",
+      "type": "achievement",
+      "name_key": "ach_4_pumps_name",
+      "target_stat": "upgrade_pump_count",
+      "target_value": 4,
+      "reward_type": "badges",
+      "reward_amount": 1.0
+    },
+    {
+      "id": "ach_vip_5",
+      "type": "achievement",
+      "name_key": "ach_vip_5_name",
+      "target_stat": "vips_served_total",
+      "target_value": 5,
+      "reward_type": "badges",
+      "reward_amount": 1.0
+    },
+    {
+      "id": "ach_first_prestige",
+      "type": "achievement",
+      "name_key": "ach_prestige_1_name",
+      "target_stat": "prestige_count",
+      "target_value": 1,
+      "reward_type": "badges",
+      "reward_amount": 2.0
+    }
+  ]
+}

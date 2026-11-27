@@ -1,0 +1,108 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/systems/PumpSystem.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/systems/VehicleSpawner.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/systems/StaffSystem.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/systems/EventSystem.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/systems/OfflineSystem.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/systems/PrestigeSystem.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/systems/MissionSystem.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/systems/TutorialSystem.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/systems/MockAdService.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/systems/MockIAPService.gd" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/ui/UpgradePanel.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PrestigePanel.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MissionPanel.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SettingsPanel.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://scenes/ui/OfflinePopup.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ManualPumpMinigame.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://scenes/ui/TutorialOverlay.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DebugPanel.tscn" id="21"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1")
+
+[node name="StationView" parent="." instance=ExtResource("2")]
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="PumpSystem" type="Node" parent="Systems"]
+script = ExtResource("3")
+
+[node name="VehicleSpawner" type="Node" parent="Systems"]
+script = ExtResource("4")
+
+[node name="StaffSystem" type="Node" parent="Systems"]
+script = ExtResource("5")
+
+[node name="EventSystem" type="Node" parent="Systems"]
+script = ExtResource("6")
+
+[node name="OfflineSystem" type="Node" parent="Systems"]
+script = ExtResource("7")
+
+[node name="PrestigeSystem" type="Node" parent="Systems"]
+script = ExtResource("8")
+
+[node name="MissionSystem" type="Node" parent="Systems"]
+script = ExtResource("9")
+
+[node name="TutorialSystem" type="Node" parent="Systems"]
+script = ExtResource("10")
+
+[node name="MockAdService" type="Node" parent="Systems"]
+script = ExtResource("11")
+
+[node name="MockIAPService" type="Node" parent="Systems"]
+script = ExtResource("12")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="HUD" parent="UILayer" instance=ExtResource("13")]
+
+[node name="TutorialOverlay" parent="UILayer" instance=ExtResource("20")]
+visible = false
+
+[node name="UpgradePanel" parent="UILayer" instance=ExtResource("14")]
+visible = false
+
+[node name="PrestigePanel" parent="UILayer" instance=ExtResource("15")]
+visible = false
+
+[node name="MissionPanel" parent="UILayer" instance=ExtResource("16")]
+visible = false
+
+[node name="SettingsPanel" parent="UILayer" instance=ExtResource("17")]
+visible = false
+
+[node name="ManualPumpMinigame" parent="UILayer" instance=ExtResource("19")]
+visible = false
+
+[node name="OfflinePopup" parent="UILayer" instance=ExtResource("18")]
+visible = false
+
+[node name="DebugPanel" parent="UILayer" instance=ExtResource("21")]
+visible = false
+
+[node name="MockAdOverlay" type="PanelContainer" parent="UILayer"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -22.0
+offset_right = 100.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AdLabel" type="Label" parent="UILayer/MockAdOverlay"]
+layout_mode = 2
+text = "Đang phát quảng cáo..."
+horizontal_alignment = 1
+vertical_alignment = 1

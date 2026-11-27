@@ -1,0 +1,110 @@
+{
+  "vehicles": [
+    {
+      "id": "motorbike",
+      "name_key": "veh_motorbike",
+      "liters": 2.0,
+      "base_pump_time": 1.5,
+      "price_multiplier": 1.0,
+      "tip_bonus": 0.0,
+      "spawn_weight": 50.0,
+      "patience_sec": 18.0,
+      "speed_px": 56.0,
+      "sprite_prefix": "vehicle_motorbike",
+      "frames": 2,
+      "width_px": 24,
+      "height_px": 18,
+      "is_vip": false,
+      "color_variants": [
+        ["#c93a3a", "#8a2222"],
+        ["#3b78b8", "#224a78"],
+        ["#4b9950", "#2d6634"],
+        ["#d9a538", "#966d1d"]
+      ]
+    },
+    {
+      "id": "three_wheeler",
+      "name_key": "veh_three_wheeler",
+      "liters": 5.0,
+      "base_pump_time": 3.0,
+      "price_multiplier": 1.0,
+      "tip_bonus": 0.0,
+      "spawn_weight": 25.0,
+      "patience_sec": 22.0,
+      "speed_px": 44.0,
+      "sprite_prefix": "vehicle_threewheeler",
+      "frames": 2,
+      "width_px": 32,
+      "height_px": 22,
+      "is_vip": false,
+      "color_variants": [
+        ["#3b78b8", "#224a78"],
+        ["#5f7a44", "#3c5228"],
+        ["#a35d3b", "#6e3b22"]
+      ]
+    },
+    {
+      "id": "taxi",
+      "name_key": "veh_taxi",
+      "liters": 8.0,
+      "base_pump_time": 4.0,
+      "price_multiplier": 1.1,
+      "tip_bonus": 0.0,
+      "spawn_weight": 12.0,
+      "patience_sec": 20.0,
+      "speed_px": 52.0,
+      "sprite_prefix": "vehicle_taxi",
+      "frames": 2,
+      "width_px": 38,
+      "height_px": 20,
+      "is_vip": false,
+      "color_variants": [
+        ["#e5c145", "#b08a1e"],
+        ["#4b9950", "#2d6634"],
+        ["#e8e4d8", "#b3aea0"]
+      ]
+    },
+    {
+      "id": "small_truck",
+      "name_key": "veh_small_truck",
+      "liters": 20.0,
+      "base_pump_time": 8.0,
+      "price_multiplier": 1.0,
+      "tip_bonus": 0.0,
+      "spawn_weight": 10.0,
+      "patience_sec": 28.0,
+      "speed_px": 36.0,
+      "sprite_prefix": "vehicle_truck",
+      "frames": 2,
+      "width_px": 48,
+      "height_px": 26,
+      "is_vip": false,
+      "color_variants": [
+        ["#3b78b8", "#224a78"],
+        ["#e8e4d8", "#b3aea0"],
+        ["#7d634a", "#523f2e"]
+      ]
+    },
+    {
+      "id": "vip_car",
+      "name_key": "veh_vip_car",
+      "liters": 10.0,
+      "base_pump_time": 4.0,
+      "price_multiplier": 2.5,
+      "tip_bonus": 0.5,
+      "spawn_weight": 3.0,
+      "patience_sec": 16.0,
+      "speed_px": 60.0,
+      "sprite_prefix": "vehicle_vip",
+      "frames": 2,
+      "width_px": 44,
+      "height_px": 20,
+      "is_vip": true,
+      "color_variants": [
+        ["#f2d152", "#b88a1c"],
+        ["#b3364b", "#751b2b"],
+        ["#2e3440", "#181c24"]
+      ]
+    }
+  ]
+}
