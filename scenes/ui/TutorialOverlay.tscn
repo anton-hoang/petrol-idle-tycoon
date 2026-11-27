@@ -1,29 +1,83 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/TutorialOverlay.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/char_attendant_lv1_idle_01.png" id="2"]
 
-[node name="TutorialOverlay" type="PanelContainer"]
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 10.0
-offset_top = 24.0
-offset_right = -10.0
-offset_bottom = 54.0
+[sub_resource type="AtlasTexture" id="Atlas_Portrait"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 16, 22)
+
+[node name="TutorialOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = -1
+anchor_left = 0.03
+anchor_top = 0.67
+anchor_right = 0.97
+anchor_bottom = 0.89
 grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1")
 
-[node name="HBox" type="HBoxContainer" parent="."]
+[node name="Portrait" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 10.0
+offset_top = -34.0
+offset_right = 54.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = SubResource("Atlas_Portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DialogueBox" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="DialogueBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="TipLabel" type="Label" parent="HBox"]
+[node name="TipLabel" type="Label" parent="DialogueBox/VBox"]
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.24, 0.16, 0.12, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
 text = "Chào mừng đến Xăng Đại Gia!"
 autowrap_mode = 2
 
-[node name="NextBtn" type="Button" parent="HBox"]
-custom_minimum_size = Vector2(46, 18)
+[node name="ContinueLabel" type="Label" parent="DialogueBox/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.48, 0.34, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+text = "Nhấp chỗ bất kỳ để tiếp tục >>"
+horizontal_alignment = 2
+
+[node name="NamePlate" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 2.0
+offset_right = 112.0
+offset_bottom = 20.0
+mouse_filter = 2
+
+[node name="SpeakerLabel" type="Label" parent="NamePlate"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.92, 1)
+text = "Quản lý An"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextBtn" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 focus_mode = 0
-text = "Tiếp"
+flat = true

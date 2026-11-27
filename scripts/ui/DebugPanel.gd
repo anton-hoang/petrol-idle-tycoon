@@ -1,6 +1,6 @@
 class_name DebugPanel
 extends PanelContainer
-## QA & Developer Debug Panel: add money, fast-forward time, trigger events,
+## Mobile-portrait QA & Developer Debug Panel: add money, fast-forward time, trigger events,
 ## spawn stress-test vehicle wave, unlock Manager, or reset save.
 
 signal close_requested()
@@ -11,8 +11,9 @@ signal stress_spawn_requested(count: int)
 signal unlock_manager_requested()
 signal reset_save_requested()
 
-@onready var title_label: Label = $VBox/Header/TitleLabel
-@onready var btn_close: Button = $VBox/Header/BtnClose
+@onready var header_ribbon: PanelContainer = $VBox/HeaderRibbon
+@onready var title_label: Label = $VBox/HeaderRibbon/Header/TitleLabel
+@onready var btn_close: Button = $VBox/HeaderRibbon/Header/BtnClose
 @onready var btn_add_10k: Button = $VBox/Grid/BtnAdd10k
 @onready var btn_add_1m: Button = $VBox/Grid/BtnAdd1m
 @onready var btn_ff_1h: Button = $VBox/Grid/BtnFf1h
@@ -30,6 +31,7 @@ signal reset_save_requested()
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
+	UIThemeHelper.style_ribbon_header(header_ribbon)
 	UIThemeHelper.style_button_variant(btn_close, "red")
 	UIThemeHelper.style_button_variant(btn_reset, "red")
 	UIThemeHelper.style_button_variant(btn_add_1m, "gold")
@@ -55,7 +57,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if visible:
-		fps_label.text = "FPS: %d | Rev: %s | Badges: %d" % [
+		fps_label.text = "FPS: %d | Rev: %s | HH: %d" % [
 			Engine.get_frames_per_second(),
 			NumberFormatter.format_currency(GameState.run_revenue),
 			GameState.gold_badges

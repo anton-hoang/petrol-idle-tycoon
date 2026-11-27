@@ -1,14 +1,15 @@
 class_name SettingsPanel
 extends PanelContainer
-## Settings modal: separate SFX/Music volume & mute, language switcher (vi/en),
+## Mobile-portrait Settings modal: SFX/Music volume & mute, language switcher (vi/en),
 ## manual save, mock IAP starter pack, and reset save.
 
 signal close_requested()
 signal mock_iap_requested(sku: String)
 signal reset_save_requested()
 
-@onready var title_label: Label = $VBox/Header/TitleLabel
-@onready var btn_close: Button = $VBox/Header/BtnClose
+@onready var header_ribbon: PanelContainer = $VBox/HeaderRibbon
+@onready var title_label: Label = $VBox/HeaderRibbon/Header/TitleLabel
+@onready var btn_close: Button = $VBox/HeaderRibbon/Header/BtnClose
 @onready var sfx_label: Label = $VBox/SfxRow/SfxLabel
 @onready var sfx_slider: HSlider = $VBox/SfxRow/SfxSlider
 @onready var sfx_mute_btn: Button = $VBox/SfxRow/SfxMuteBtn
@@ -18,16 +19,18 @@ signal reset_save_requested()
 @onready var lang_label: Label = $VBox/LangRow/LangLabel
 @onready var btn_vi: Button = $VBox/LangRow/BtnVi
 @onready var btn_en: Button = $VBox/LangRow/BtnEn
+@onready var btn_iap: Button = $VBox/BtnIap
 @onready var btn_save: Button = $VBox/ActionsRow/BtnSave
-@onready var btn_iap: Button = $VBox/ActionsRow/BtnIap
 @onready var btn_reset: Button = $VBox/ActionsRow/BtnReset
 @onready var status_label: Label = $VBox/StatusLabel
 
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
+	UIThemeHelper.style_ribbon_header(header_ribbon)
 	UIThemeHelper.style_button_variant(btn_close, "red")
 	UIThemeHelper.style_button_variant(btn_iap, "gold")
+	UIThemeHelper.style_button_variant(btn_save, "green")
 	UIThemeHelper.style_button_variant(btn_reset, "red")
 
 	btn_close.pressed.connect(func() -> void:
@@ -89,6 +92,8 @@ func refresh_ui() -> void:
 	music_slider.set_value_no_signal(GameState.music_volume)
 	sfx_mute_btn.text = "OFF" if GameState.sfx_muted else "ON"
 	music_mute_btn.text = "OFF" if GameState.music_muted else "ON"
+	UIThemeHelper.style_button_variant(sfx_mute_btn, "dark" if GameState.sfx_muted else "green")
+	UIThemeHelper.style_button_variant(music_mute_btn, "dark" if GameState.music_muted else "green")
 
 	UIThemeHelper.style_button_variant(btn_vi, "gold" if Localization.current_language == "vi" else "dark")
 	UIThemeHelper.style_button_variant(btn_en, "gold" if Localization.current_language == "en" else "dark")

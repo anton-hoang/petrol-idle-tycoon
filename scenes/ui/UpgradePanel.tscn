@@ -1,73 +1,178 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/UpgradePanel.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_awning_blue_01.png" id="2"]
 
-[node name="UpgradePanel" type="PanelContainer"]
-anchors_preset = 12
-anchor_top = 1.0
+[node name="UpgradePanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = -126.0
-offset_right = -4.0
-offset_bottom = -22.0
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
 script = ExtResource("1")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="DimBackdrop" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+flat = true
+
+[node name="DimColor" type="ColorRect" parent="DimBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.06, 0.05, 0.64)
+
+[node name="ModalWrapper" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.04
+anchor_top = 0.14
+anchor_right = 0.96
+anchor_bottom = 0.81
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BodyPanel" type="PanelContainer" parent="ModalWrapper"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 42.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BodyVBox" type="VBoxContainer" parent="ModalWrapper/BodyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BulkBox" type="HBoxContainer" parent="ModalWrapper/BodyPanel/BodyVBox"]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="Header" type="HBoxContainer" parent="VBox"]
-layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="TitleLabel" type="Label" parent="VBox/Header"]
+[node name="BtnX1" type="Button" parent="ModalWrapper/BodyPanel/BodyVBox/BulkBox"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Nâng cấp"
-
-[node name="BulkBox" type="HBoxContainer" parent="VBox/Header"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="BtnX1" type="Button" parent="VBox/Header/BulkBox"]
-custom_minimum_size = Vector2(22, 16)
-layout_mode = 2
 focus_mode = 0
 text = "x1"
 
-[node name="BtnX10" type="Button" parent="VBox/Header/BulkBox"]
-custom_minimum_size = Vector2(26, 16)
+[node name="BtnX10" type="Button" parent="ModalWrapper/BodyPanel/BodyVBox/BulkBox"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "x10"
 
-[node name="BtnX100" type="Button" parent="VBox/Header/BulkBox"]
-custom_minimum_size = Vector2(30, 16)
+[node name="BtnX100" type="Button" parent="ModalWrapper/BodyPanel/BodyVBox/BulkBox"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "x100"
 
-[node name="BtnMax" type="Button" parent="VBox/Header/BulkBox"]
-custom_minimum_size = Vector2(28, 16)
+[node name="BtnMax" type="Button" parent="ModalWrapper/BodyPanel/BodyVBox/BulkBox"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "MAX"
 
-[node name="BtnClose" type="Button" parent="VBox/Header"]
-custom_minimum_size = Vector2(18, 16)
-layout_mode = 2
-focus_mode = 0
-text = "X"
-
-[node name="Scroll" type="ScrollContainer" parent="VBox"]
+[node name="Scroll" type="ScrollContainer" parent="ModalWrapper/BodyPanel/BodyVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ListContainer" type="VBoxContainer" parent="VBox/Scroll"]
+[node name="ListContainer" type="VBoxContainer" parent="ModalWrapper/BodyPanel/BodyVBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="TabsRow" type="HBoxContainer" parent="ModalWrapper"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 4.0
+offset_top = 24.0
+offset_right = -4.0
+offset_bottom = 44.0
+grow_horizontal = 2
 theme_override_constants/separation = 2
+
+[node name="TabStation" type="Button" parent="ModalWrapper/TabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Trạm xăng"
+
+[node name="TabServices" type="Button" parent="ModalWrapper/TabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Dịch vụ"
+
+[node name="TabStaff" type="Button" parent="ModalWrapper/TabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Nhân sự"
+
+[node name="TabSupply" type="Button" parent="ModalWrapper/TabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Kho xăng"
+
+[node name="AwningTop" type="TextureRect" parent="ModalWrapper"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 2.0
+offset_bottom = 28.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TitleBadge" type="PanelContainer" parent="ModalWrapper"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -38.0
+offset_top = -8.0
+offset_right = 38.0
+offset_bottom = 16.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="ModalWrapper/TitleBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
+text = "Xây"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TapToCloseLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.04
+anchor_top = 0.82
+anchor_right = 0.96
+anchor_bottom = 0.86
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.92, 0.86, 0.92)
+text = "Chạm để đóng"
+horizontal_alignment = 1
+vertical_alignment = 1

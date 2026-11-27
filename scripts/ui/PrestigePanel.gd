@@ -1,15 +1,16 @@
 class_name PrestigePanel
 extends PanelContainer
-## Prestige ("Brand Expansion") screen with clear before/after preview, confirmation modal,
-## and 3-branch x 4-node Brand Skill Tree.
+## Mobile-portrait Prestige ("Brand Expansion") screen with red-ribbon header,
+## before/after preview, confirmation modal, and cream-card Brand Skill Tree.
 
 signal close_requested()
 
 var prestige_system: PrestigeSystem = null
 var _confirming: bool = false
 
-@onready var title_label: Label = $VBox/Header/TitleLabel
-@onready var btn_close: Button = $VBox/Header/BtnClose
+@onready var header_ribbon: PanelContainer = $VBox/HeaderRibbon
+@onready var title_label: Label = $VBox/HeaderRibbon/Header/TitleLabel
+@onready var btn_close: Button = $VBox/HeaderRibbon/Header/BtnClose
 @onready var summary_label: Label = $VBox/Scroll/ContentVBox/SummaryLabel
 @onready var warn_label: Label = $VBox/Scroll/ContentVBox/WarnLabel
 @onready var btn_prestige: Button = $VBox/Scroll/ContentVBox/PrestigeBtnRow/BtnPrestige
@@ -20,6 +21,7 @@ var _confirming: bool = false
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
+	UIThemeHelper.style_ribbon_header(header_ribbon)
 	UIThemeHelper.style_button_variant(btn_close, "red")
 	UIThemeHelper.style_button_variant(btn_prestige, "gold")
 	UIThemeHelper.style_button_variant(btn_cancel_confirm, "dark")
@@ -80,7 +82,7 @@ func refresh_all() -> void:
 		btn_prestige.text = Localization.tr_key("prestige_btn")
 		btn_cancel_confirm.visible = false
 	else:
-		summary_label.text = "%s\n%s  ->  %s" % [
+		summary_label.text = "%s\n%s -> %s" % [
 			Localization.tr_key("prestige_will_earn", {"badges": badges_earn}),
 			Localization.tr_key("prestige_bonus_now", {"now": cur_pct}),
 			Localization.tr_key("prestige_bonus_after", {"after": after_pct})
@@ -105,12 +107,12 @@ func _rebuild_skill_tree() -> void:
 
 	for br: Dictionary in EconomyManager.skill_branches:
 		var br_box: VBoxContainer = VBoxContainer.new()
-		br_box.add_theme_constant_override("separation", 2)
+		br_box.add_theme_constant_override("separation", 3)
 		branches_container.add_child(br_box)
 
 		var br_title: Label = Label.new()
 		br_title.text = "== %s ==" % Localization.tr_key(str(br.get("name_key", br.get("id", ""))))
-		br_title.add_theme_color_override("font_color", Color(str(br.get("color", "#b86b24"))))
+		br_title.add_theme_color_override("font_color", Color("#ffe068"))
 		br_box.add_child(br_title)
 
 		var nodes: Array = br.get("nodes", []) as Array
@@ -124,9 +126,14 @@ func _rebuild_skill_tree() -> void:
 			var check: Dictionary = prestige_system.can_buy_skill(sid)
 			var cost: int = prestige_system.get_skill_cost(sid)
 
+			var card: PanelContainer = PanelContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			UIThemeHelper.style_card_cream(card)
+			br_box.add_child(card)
+
 			var row: HBoxContainer = HBoxContainer.new()
 			row.add_theme_constant_override("separation", 4)
-			br_box.add_child(row)
+			card.add_child(row)
 
 			var info: VBoxContainer = VBoxContainer.new()
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -135,17 +142,22 @@ func _rebuild_skill_tree() -> void:
 
 			var n_lbl: Label = Label.new()
 			n_lbl.text = "%s (%d/%d)" % [Localization.tr_key(str(nd.get("name_key", sid))), cur_lvl, max_lvl]
+			n_lbl.clip_text = true
+			n_lbl.add_theme_color_override("font_color", Color("#24171d"))
+			n_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 			info.add_child(n_lbl)
 
 			var d_lbl: Label = Label.new()
 			d_lbl.text = Localization.tr_key(str(nd.get("desc_key", "")))
-			d_lbl.add_theme_color_override("font_color", Color("#543824"))
+			d_lbl.add_theme_color_override("font_color", Color("#5e402b"))
+			d_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 			d_lbl.clip_text = true
 			info.add_child(d_lbl)
 
 			var btn: Button = Button.new()
-			btn.custom_minimum_size = Vector2(54, 18)
+			btn.custom_minimum_size = Vector2(58, 24)
 			btn.focus_mode = Control.FOCUS_NONE
+			UIThemeHelper.style_button_variant(btn, "gold")
 			if cur_lvl >= max_lvl:
 				btn.text = Localization.tr_key("btn_maxed")
 				btn.disabled = true

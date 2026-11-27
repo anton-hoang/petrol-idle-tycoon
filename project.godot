@@ -27,12 +27,13 @@ AudioManager="*res://scripts/core/AudioManager.gd"
 
 [display]
 
-window/size/viewport_width=480
-window/size/viewport_height=270
-window/size/window_width_override=1280
-window/size/window_height_override=720
+window/size/viewport_width=270
+window/size/viewport_height=480
+window/size/window_width_override=450
+window/size/window_height_override=800
 window/stretch/mode="viewport"
-window/handheld/orientation=6
+window/stretch/aspect="expand"
+window/handheld/orientation=1
 
 [gui]
 
