@@ -20,9 +20,16 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var pedestrian_system: PedestrianSystem = $Systems/PedestrianSystem
 @onready var parking_system: ParkingSystem = $Systems/ParkingSystem
 @onready var car_wash_system: CarWashSystem = $Systems/CarWashSystem
+@onready var garage_system: GarageSystem = $Systems/GarageSystem
+@onready var ev_charging_system: EVChargingSystem = $Systems/EVChargingSystem
+@onready var staff_roster_system: StaffRosterSystem = $Systems/StaffRosterSystem
+@onready var rush_hour_system: RushHourSystem = $Systems/RushHourSystem
+@onready var interactive_event_system: InteractiveEventSystem = $Systems/InteractiveEventSystem
 
 @onready var hud: HUD = $UILayer/HUD
 @onready var upgrade_panel: UpgradePanel = $UILayer/UpgradePanel
+@onready var staff_panel: StaffPanel = $UILayer/StaffPanel
+@onready var store_panel: StorePanel = $UILayer/StorePanel
 @onready var city_map_panel: CityMapPanel = $UILayer/CityMapPanel
 @onready var prestige_panel: PrestigePanel = $UILayer/PrestigePanel
 @onready var mission_panel: MissionPanel = $UILayer/MissionPanel
@@ -40,6 +47,8 @@ var _modal_panels: Array[Control] = []
 func _ready() -> void:
 	_modal_panels = [
 		upgrade_panel,
+		staff_panel,
+		store_panel,
 		city_map_panel,
 		prestige_panel,
 		mission_panel,
@@ -61,16 +70,20 @@ func _ready() -> void:
 	var pumps: Array[Pump] = station_view.get_pump_nodes()
 	pump_system.initialize(pumps, station_view.tanker_node)
 	vehicle_spawner.initialize(station_view.vehicles_container, pump_system)
-	staff_system.initialize(station_view.staff_container, pumps)
+	staff_system.initialize(station_view.staff_container, pumps, staff_roster_system)
 	pedestrian_system.initialize(station_view.pedestrians_container)
 	parking_system.initialize(station_view.parking_cars_container)
 	car_wash_system.initialize(station_view.car_wash_container)
+	garage_system.initialize(station_view.garage_cars_container)
+	ev_charging_system.initialize(station_view.ev_cars_container)
 	event_system.initialize(vehicle_spawner, pump_system, hud)
+	interactive_event_system.initialize(station_view.ysort_world, vehicle_spawner, hud)
 	tutorial_system.initialize(tutorial_overlay)
 
 	prestige_panel.bind_system(prestige_system)
 	mission_panel.bind_system(mission_system)
 	city_map_panel.bind_system(branch_system)
+	staff_panel.bind_system(staff_roster_system)
 
 	_connect_signals()
 
@@ -85,6 +98,7 @@ func _ready() -> void:
 				float(offline_res.get("away_seconds", 0.0)),
 				float(offline_res.get("earnings", 0.0))
 			)
+			_sync_camera_modal_lock()
 
 	if "--debug-panel" in OS.get_cmdline_args():
 		debug_panel.visible = true
@@ -103,6 +117,16 @@ func _connect_signals() -> void:
 		_toggle_modal(upgrade_panel)
 		if upgrade_panel.visible:
 			upgrade_panel.refresh_all()
+	)
+	hud.staff_roster_toggled.connect(func() -> void:
+		_toggle_modal(staff_panel)
+		if staff_panel.visible:
+			staff_panel.refresh_all()
+	)
+	hud.store_menu_toggled.connect(func() -> void:
+		_toggle_modal(store_panel)
+		if store_panel.visible:
+			store_panel.refresh_all()
 	)
 	hud.city_map_toggled.connect(func() -> void:
 		_toggle_modal(city_map_panel)
@@ -134,9 +158,33 @@ func _connect_signals() -> void:
 			_toggle_modal(debug_panel)
 	)
 	hud.ad_boost_requested.connect(_on_ad_boost_requested)
-	hud.event_action_pressed.connect(event_system.handle_hud_action)
+	hud.event_action_pressed.connect(func(action_type: String) -> void:
+		if not interactive_event_system.handle_hud_action(action_type):
+			event_system.handle_hud_action(action_type)
+	)
+	hud.camera_zone_requested.connect(func(zone_id: String) -> void:
+		if is_instance_valid(station_view.camera):
+			station_view.camera.focus_zone(zone_id)
+	)
+	hud.camera_zoom_toggled.connect(func() -> void:
+		if is_instance_valid(station_view.camera):
+			var is_ov: bool = station_view.camera.toggle_overview_zoom()
+			hud.set_zoom_state(is_ov)
+	)
+
+	EventBus.money_changed.connect(func(_n: float, _d: float) -> void: _refresh_hud_badges())
+	EventBus.upgrade_purchased.connect(func(_id: String, _l: int, _a: int, _c: float) -> void: _refresh_hud_badges())
+	EventBus.vehicle_served.connect(func(_v: String, _l: float, _e: float, _vip: bool, _p: Vector2) -> void: _refresh_hud_badges())
+	EventBus.mission_claimed.connect(func(_id: String, _t: String, _a: float) -> void: _refresh_hud_badges())
+	EventBus.prestige_completed.connect(func(_e: int, _tot: int) -> void: _refresh_hud_badges())
+	EventBus.staff_stamina_changed.connect(func(_h: String, _s: float, _th: bool, _f: float) -> void: _refresh_hud_badges())
+	EventBus.staff_tea_served.connect(func(_h: String, _d: float) -> void: _refresh_hud_badges())
+	EventBus.staff_updated.connect(func() -> void: _refresh_hud_badges())
+	_refresh_hud_badges()
 
 	upgrade_panel.close_requested.connect(_hide_all_modals)
+	staff_panel.close_requested.connect(_hide_all_modals)
+	store_panel.close_requested.connect(_hide_all_modals)
 	city_map_panel.close_requested.connect(_hide_all_modals)
 	prestige_panel.close_requested.connect(_hide_all_modals)
 	mission_panel.close_requested.connect(_hide_all_modals)
@@ -148,10 +196,12 @@ func _connect_signals() -> void:
 
 	offline_popup.claim_normal.connect(func() -> void:
 		offline_system.claim_offline_earnings(1.0)
+		_sync_camera_modal_lock()
 	)
 	offline_popup.claim_double_ad.connect(func() -> void:
 		ad_service.show_rewarded_ad("offline_2x", func(ok: bool) -> void:
 			offline_system.claim_offline_earnings(2.0 if ok else 1.0)
+			_sync_camera_modal_lock()
 		)
 	)
 
@@ -169,12 +219,14 @@ func _connect_signals() -> void:
 	ad_service.mock_ad_started.connect(func(_pl: String, dur: float) -> void:
 		mock_ad_overlay.visible = true
 		mock_ad_label.text = Localization.tr_key("ad_watching", {"sec": int(ceilf(dur))})
+		_sync_camera_modal_lock()
 	)
 	ad_service.mock_ad_tick.connect(func(rem: float) -> void:
 		mock_ad_label.text = Localization.tr_key("ad_watching", {"sec": maxi(1, int(ceilf(rem)))})
 	)
 	ad_service.mock_ad_finished.connect(func(_pl: String, _ok: bool) -> void:
 		mock_ad_overlay.visible = false
+		_sync_camera_modal_lock()
 	)
 
 	# Debug Panel actions
@@ -236,12 +288,33 @@ func _toggle_modal(target: Control) -> void:
 	var was_open: bool = target.visible
 	_hide_all_modals()
 	target.visible = not was_open
+	_sync_camera_modal_lock()
 
 
 func _hide_all_modals() -> void:
 	for panel: Control in _modal_panels:
 		if is_instance_valid(panel):
 			panel.visible = false
+	_sync_camera_modal_lock()
+
+
+func _sync_camera_modal_lock() -> void:
+	if not is_instance_valid(station_view) or not is_instance_valid(station_view.camera):
+		return
+	var any_open: bool = offline_popup.visible or mock_ad_overlay.visible
+	if not any_open:
+		for panel: Control in _modal_panels:
+			if is_instance_valid(panel) and panel.visible:
+				any_open = true
+				break
+	station_view.camera.set_modal_open(any_open)
+
+
+func _refresh_hud_badges() -> void:
+	if is_instance_valid(hud) and is_instance_valid(mission_system):
+		hud.set_claimable_missions(mission_system.count_claimable())
+	if is_instance_valid(hud):
+		hud.set_thirsty_staff_count(GameState.count_thirsty_heroes())
 
 
 func _is_debug_allowed() -> bool:

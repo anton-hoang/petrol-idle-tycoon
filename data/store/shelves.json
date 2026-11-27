@@ -1,0 +1,79 @@
+{
+  "featured_bonus_mult": 1.25,
+  "rush_hour": {
+    "combo_target": 12,
+    "duration_sec": 30.0,
+    "income_mult": 3.0,
+    "spawn_interval_mult": 0.45
+  },
+  "interactive_events": {
+    "interval_min_sec": 34.0,
+    "interval_max_sec": 52.0,
+    "broken_car_rescue_mult": 3.0,
+    "convoy_count": 5,
+    "convoy_time_limit_sec": 38.0,
+    "convoy_chest_seconds_of_income": 25.0,
+    "convoy_chest_min_cash": 450.0,
+    "thief_steal_ratio": 0.08,
+    "thief_steal_cap": 600.0,
+    "thief_catch_bonus_base": 85.0
+  },
+  "shelves": [
+    {
+      "id": "shelf_energy_drink",
+      "icon": "ui_shelf_energy_01",
+      "name_key": "shelf_energy_name",
+      "desc_key": "shelf_energy_desc",
+      "bark_key": "store_energy",
+      "unlock_cost": 80.0,
+      "upgrade_base_cost": 70.0,
+      "upgrade_growth": 1.28,
+      "max_level": 25,
+      "base_value": 8.0,
+      "value_per_level": 4.5,
+      "shop_chance_bonus": 0.03
+    },
+    {
+      "id": "shelf_phin_coffee",
+      "icon": "ui_shelf_coffee_01",
+      "name_key": "shelf_coffee_name",
+      "desc_key": "shelf_coffee_desc",
+      "bark_key": "store_coffee",
+      "unlock_cost": 260.0,
+      "upgrade_base_cost": 200.0,
+      "upgrade_growth": 1.30,
+      "max_level": 25,
+      "base_value": 22.0,
+      "value_per_level": 11.0,
+      "shop_chance_bonus": 0.06
+    },
+    {
+      "id": "shelf_banh_mi",
+      "icon": "ui_shelf_banhmi_01",
+      "name_key": "shelf_banhmi_name",
+      "desc_key": "shelf_banhmi_desc",
+      "bark_key": "store_banhmi",
+      "unlock_cost": 750.0,
+      "upgrade_base_cost": 540.0,
+      "upgrade_growth": 1.32,
+      "max_level": 25,
+      "base_value": 55.0,
+      "value_per_level": 26.0,
+      "shop_chance_bonus": 0.06
+    },
+    {
+      "id": "shelf_car_gear",
+      "icon": "ui_shelf_cargear_01",
+      "name_key": "shelf_cargear_name",
+      "desc_key": "shelf_cargear_desc",
+      "bark_key": "store_cargear",
+      "unlock_cost": 2200.0,
+      "upgrade_base_cost": 1500.0,
+      "upgrade_growth": 1.34,
+      "max_level": 25,
+      "base_value": 140.0,
+      "value_per_level": 68.0,
+      "shop_chance_bonus": 0.05
+    }
+  ]
+}

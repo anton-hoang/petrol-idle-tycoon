@@ -135,8 +135,7 @@ func _on_reached_target() -> void:
 func _on_pause_finished() -> void:
 	match mode:
 		Mode.ROAMING:
-			var shop_cfg: Dictionary = EconomyManager.economy_config.get("store_shopping", {}) as Dictionary
-			var shop_chance: float = float(shop_cfg.get("shop_chance", 0.50))
+			var shop_chance: float = EconomyManager.get_store_shop_chance()
 			if randf() < shop_chance:
 				mode = Mode.ENTERING_STORE
 				target_pos = STORE_DOOR_OUT
@@ -168,6 +167,10 @@ func _complete_store_purchase() -> void:
 	_has_bag = true
 	bag_sprite.visible = true
 	_show_emote(_tex_heart, 1.8)
+	if randf() < 0.55:
+		var bark: String = EconomyManager.pick_store_purchase_bark()
+		if not bark.is_empty():
+			EventBus.speech_bubble_requested.emit(bark, global_position + Vector2(0.0, -34.0), Color("#ffd6a8"))
 
 
 func _show_emote(tex: Texture2D, dur: float) -> void:

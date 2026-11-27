@@ -15,6 +15,14 @@ var run_revenue: float = 0.0
 var fuel_liters: float = 80.0
 var upgrade_levels: Dictionary = {} # upgrade_id -> int
 var branch_levels: Dictionary = {"branch_village": 1} # branch_id -> int (0 = locked, >=1 = unlocked)
+var staff_roster_levels: Dictionary = {} # hero_id -> int (0 = unhired, >=1 = hired level)
+var tea_bar_level: int = 0
+var store_shelf_levels: Dictionary = {} # shelf_id -> int (0 = locked, >=1 = unlocked level)
+var featured_shelf_id: String = ""
+var staff_stamina: Dictionary = {} # runtime hero_id -> float (0..100)
+var staff_fever_remaining: Dictionary = {} # runtime hero_id -> float seconds
+var rush_combo: int = 0
+var rush_hour_remaining_sec: float = 0.0
 var vehicles_served_run: int = 0
 var upgrades_bought_run: int = 0
 
@@ -104,7 +112,58 @@ func has_manager() -> bool:
 
 
 func has_cashier() -> bool:
-	return get_upgrade_level("cashier") >= 1
+	return get_upgrade_level("cashier") >= 1 or get_hero_level("staff_chi_lan") >= 1
+
+
+func get_hero_level(hero_id: String) -> int:
+	return int(staff_roster_levels.get(hero_id, 0))
+
+
+func set_hero_level(hero_id: String, lvl: int) -> void:
+	staff_roster_levels[hero_id] = maxi(0, lvl)
+	if lvl >= 1 and not staff_stamina.has(hero_id):
+		staff_stamina[hero_id] = 100.0
+		staff_fever_remaining[hero_id] = 0.0
+
+
+func get_hero_stamina(hero_id: String) -> float:
+	return float(staff_stamina.get(hero_id, 100.0))
+
+
+func get_hero_fever_sec(hero_id: String) -> float:
+	return maxf(0.0, float(staff_fever_remaining.get(hero_id, 0.0)))
+
+
+func is_hero_in_fever(hero_id: String) -> bool:
+	return get_hero_level(hero_id) >= 1 and get_hero_fever_sec(hero_id) > 0.05
+
+
+func is_hero_thirsty(hero_id: String) -> bool:
+	if get_hero_level(hero_id) <= 0 or is_hero_in_fever(hero_id):
+		return false
+	return get_hero_stamina(hero_id) <= 30.0
+
+
+func count_thirsty_heroes() -> int:
+	var c: int = 0
+	for k: Variant in staff_roster_levels.keys():
+		if is_hero_thirsty(str(k)):
+			c += 1
+	return c
+
+
+func get_shelf_level(shelf_id: String) -> int:
+	return int(store_shelf_levels.get(shelf_id, 0))
+
+
+func set_shelf_level(shelf_id: String, lvl: int) -> void:
+	store_shelf_levels[shelf_id] = maxi(0, lvl)
+	if lvl >= 1 and featured_shelf_id.is_empty():
+		featured_shelf_id = shelf_id
+
+
+func is_rush_hour_active() -> bool:
+	return rush_hour_remaining_sec > 0.05
 
 
 func add_money(amount: float, world_pos: Vector2 = Vector2.ZERO, source: String = "fuel", counts_as_revenue: bool = true) -> void:
@@ -246,6 +305,14 @@ func reset_for_prestige(badges_earned: int) -> void:
 	upgrades_bought_run = 0
 	active_branch_id = "branch_village"
 	branch_levels = {"branch_village": 1}
+	staff_roster_levels.clear()
+	tea_bar_level = 0
+	store_shelf_levels.clear()
+	featured_shelf_id = ""
+	staff_stamina.clear()
+	staff_fever_remaining.clear()
+	rush_combo = 0
+	rush_hour_remaining_sec = 0.0
 	_income_window.clear()
 	init_default_upgrades()
 	if EventBus != null:
@@ -259,6 +326,14 @@ func reset_all() -> void:
 	current_stage_id = "stage_1"
 	active_branch_id = "branch_village"
 	branch_levels = {"branch_village": 1}
+	staff_roster_levels.clear()
+	tea_bar_level = 0
+	store_shelf_levels.clear()
+	featured_shelf_id = ""
+	staff_stamina.clear()
+	staff_fever_remaining.clear()
+	rush_combo = 0
+	rush_hour_remaining_sec = 0.0
 	max_branches_unlocked_total = 1
 	gold_badges = 0
 	total_badges_earned = 0
@@ -296,6 +371,10 @@ func to_save_dict() -> Dictionary:
 		"fuel_liters": fuel_liters,
 		"upgrade_levels": upgrade_levels.duplicate(true),
 		"branch_levels": branch_levels.duplicate(true),
+		"staff_roster_levels": staff_roster_levels.duplicate(true),
+		"tea_bar_level": tea_bar_level,
+		"store_shelf_levels": store_shelf_levels.duplicate(true),
+		"featured_shelf_id": featured_shelf_id,
 		"vehicles_served_run": vehicles_served_run,
 		"upgrades_bought_run": upgrades_bought_run,
 		"gold_badges": gold_badges,
@@ -338,6 +417,25 @@ func from_save_dict(data: Dictionary) -> void:
 		branch_levels[str(k)] = maxi(0, int(saved_branches[k]))
 	if int(branch_levels.get("branch_village", 0)) < 1:
 		branch_levels["branch_village"] = 1
+	staff_roster_levels.clear()
+	staff_stamina.clear()
+	staff_fever_remaining.clear()
+	var saved_roster: Dictionary = data.get("staff_roster_levels", {}) as Dictionary
+	for k: Variant in saved_roster.keys():
+		var h_id: String = str(k)
+		var h_lvl: int = maxi(0, int(saved_roster[k]))
+		staff_roster_levels[h_id] = h_lvl
+		if h_lvl >= 1:
+			staff_stamina[h_id] = 100.0
+			staff_fever_remaining[h_id] = 0.0
+	tea_bar_level = maxi(0, int(data.get("tea_bar_level", 0)))
+	store_shelf_levels.clear()
+	var saved_shelves: Dictionary = data.get("store_shelf_levels", {}) as Dictionary
+	for k: Variant in saved_shelves.keys():
+		store_shelf_levels[str(k)] = maxi(0, int(saved_shelves[k]))
+	featured_shelf_id = str(data.get("featured_shelf_id", ""))
+	rush_combo = 0
+	rush_hour_remaining_sec = 0.0
 	max_branches_unlocked_total = maxi(get_unlocked_branch_count(), int(data.get("max_branches_unlocked_total", 1)))
 	var max_cap: float = EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0
 	fuel_liters = clampf(float(data.get("fuel_liters", max_cap)), 0.0, max_cap)

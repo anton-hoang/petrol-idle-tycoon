@@ -23,6 +23,7 @@ var _sfx_volume: float = 0.85
 var _music_volume: float = 0.65
 var _sfx_muted: bool = false
 var _music_muted: bool = false
+var _rush_hour_active: bool = false
 
 
 func _ready() -> void:
@@ -106,6 +107,13 @@ func start_bgm() -> void:
 		_bgm_player.play()
 
 
+func set_rush_hour_mode(active: bool) -> void:
+	_rush_hour_active = active
+	if _bgm_player != null:
+		_bgm_player.pitch_scale = 1.16 if active else 1.0
+	_update_volumes()
+
+
 func _on_bgm_finished() -> void:
 	if not _music_muted and _bgm_player != null and _bgm_player.stream != null:
 		_bgm_player.play()
@@ -133,6 +141,7 @@ func _update_volumes() -> void:
 			if _bgm_player.playing:
 				_bgm_player.stop()
 		else:
-			_bgm_player.volume_db = linear_to_db(_music_volume * 0.55)
+			var rush_gain: float = 0.72 if _rush_hour_active else 0.55
+			_bgm_player.volume_db = linear_to_db(_music_volume * rush_gain)
 			if _bgm_player.stream != null and not _bgm_player.playing:
 				_bgm_player.play()

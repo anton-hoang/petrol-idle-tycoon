@@ -2,7 +2,7 @@ extends Node
 ## Autoload: SaveManager
 ## Atomic JSON persistence with automatic backup fallback, versioning, migration, and 30s auto-save.
 
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 5
 const DEFAULT_SAVE_PATH: String = "user://save.json"
 const DEFAULT_BACKUP_PATH: String = "user://save.json.bak"
 const DEFAULT_TMP_PATH: String = "user://save.json.tmp"
@@ -179,6 +179,24 @@ static func migrate_save_data(raw_wrapper: Dictionary) -> Dictionary:
 		if not state.has("max_branches_unlocked_total"):
 			state["max_branches_unlocked_total"] = 1
 		ver = 3
+
+	# v3 -> v4 migration:
+	# - Initialize named staff roster ("staff_roster_levels") & iced tea bar ("tea_bar_level")
+	if ver < 4:
+		if not state.has("staff_roster_levels"):
+			state["staff_roster_levels"] = {}
+		if not state.has("tea_bar_level"):
+			state["tea_bar_level"] = 0
+		ver = 4
+
+	# v4 -> v5 migration:
+	# - Initialize Store Shelves ("store_shelf_levels", "featured_shelf_id")
+	if ver < 5:
+		if not state.has("store_shelf_levels"):
+			state["store_shelf_levels"] = {}
+		if not state.has("featured_shelf_id"):
+			state["featured_shelf_id"] = ""
+		ver = 5
 
 	data["save_version"] = ver
 	data["state"] = state

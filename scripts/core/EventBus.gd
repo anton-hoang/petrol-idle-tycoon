@@ -14,6 +14,13 @@ signal revenue_earned(amount: float, world_pos: Vector2, source: String)
 # Upgrades & Staff
 signal upgrade_purchased(upgrade_id: String, new_level: int, levels_added: int, total_cost: float)
 signal staff_updated()
+signal staff_hero_hired(hero_id: String, cost: float)
+signal staff_hero_upgraded(hero_id: String, new_level: int, cost: float)
+signal staff_tea_served(hero_id: String, fever_duration: float)
+signal staff_stamina_changed(hero_id: String, stamina_pct: float, is_thirsty: bool, fever_sec: float)
+signal tea_bar_upgraded(new_level: int, cost: float)
+signal store_shelf_updated(shelf_id: String, new_level: int)
+signal featured_shelf_changed(shelf_id: String)
 signal visual_upgrade_changed(visual_hook: String, new_level: int)
 
 # Vehicles & Pumping
@@ -26,12 +33,18 @@ signal vip_tapped(bonus_amount: float, world_pos: Vector2)
 signal store_sale_completed(amount: float, world_pos: Vector2)
 signal parking_fee_paid(slot_index: int, hours: int, amount: float, world_pos: Vector2)
 signal car_wash_completed(amount: float, world_pos: Vector2)
+signal tire_garage_completed(service_type: String, amount: float, world_pos: Vector2)
+signal ev_charge_completed(bay_index: int, amount: float, world_pos: Vector2)
 
 # Events
 signal event_started(event_id: String, duration_sec: float)
 signal event_ended(event_id: String)
 signal event_progress_updated(event_id: String, remaining_sec: float, extra_info: Dictionary)
 signal inspector_resolved(passed: bool, delta_money: float)
+signal rush_combo_changed(combo: int, target: int, rush_remaining: float, rush_duration: float)
+signal rush_hour_started(duration_sec: float)
+signal rush_hour_ended()
+signal broken_car_dragging(is_dragging: bool)
 
 # Meta: Prestige, Missions, Offline, Tutorial, City Branches
 signal prestige_completed(badges_earned: int, total_badges: int)
@@ -48,6 +61,7 @@ signal tutorial_step_changed(step_index: int)
 # Juice & FX
 signal screen_shake_requested(intensity: float, duration: float)
 signal floating_text_requested(text: String, world_pos: Vector2, color: Color)
+signal speech_bubble_requested(text: String, world_pos: Vector2, accent_color: Color)
 signal coin_burst_requested(world_pos: Vector2, count: int)
 signal day_night_updated(time_of_day: float, is_night: bool)
 

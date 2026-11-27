@@ -11,6 +11,16 @@ var skills_by_id: Dictionary = {}
 var skill_branches: Array[Dictionary] = []
 var branches_by_id: Dictionary = {}
 var branch_order: Array[String] = []
+var staff_roster_by_id: Dictionary = {}
+var staff_roster_order: Array[String] = []
+var tea_bar_config: Dictionary = {}
+var guard_patrol_config: Dictionary = {}
+var dialogue_barks: Dictionary = {}
+var shelves_by_id: Dictionary = {}
+var shelf_order: Array[String] = []
+var featured_shelf_bonus_mult: float = 1.25
+var rush_hour_config: Dictionary = {}
+var interactive_events_config: Dictionary = {}
 
 
 func _ready() -> void:
@@ -79,6 +89,37 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 				branches_by_id[bid] = bd
 				branch_order.append(bid)
 
+	staff_roster_by_id.clear()
+	staff_roster_order.clear()
+	var roster_doc: Dictionary = DataLoader.load_json("res://data/staff/roster.json")
+	tea_bar_config = roster_doc.get("tea_bar", {}) as Dictionary
+	guard_patrol_config = roster_doc.get("guard_patrol", {}) as Dictionary
+	var m_list: Array = roster_doc.get("members", []) as Array
+	for m_raw: Variant in m_list:
+		if typeof(m_raw) == TYPE_DICTIONARY:
+			var md: Dictionary = m_raw as Dictionary
+			var mid: String = str(md.get("id", ""))
+			if not mid.is_empty():
+				staff_roster_by_id[mid] = md
+				staff_roster_order.append(mid)
+
+	dialogue_barks = DataLoader.load_json("res://data/dialogue/barks.json")
+
+	shelves_by_id.clear()
+	shelf_order.clear()
+	var shelf_doc: Dictionary = DataLoader.load_json("res://data/store/shelves.json")
+	featured_shelf_bonus_mult = float(shelf_doc.get("featured_bonus_mult", 1.25))
+	rush_hour_config = shelf_doc.get("rush_hour", {}) as Dictionary
+	interactive_events_config = shelf_doc.get("interactive_events", {}) as Dictionary
+	var sh_list: Array = shelf_doc.get("shelves", []) as Array
+	for s_raw: Variant in sh_list:
+		if typeof(s_raw) == TYPE_DICTIONARY:
+			var sd: Dictionary = s_raw as Dictionary
+			var sid: String = str(sd.get("id", ""))
+			if not sid.is_empty():
+				shelves_by_id[sid] = sd
+				shelf_order.append(sid)
+
 
 func get_stage_upgrade_ids() -> Array[String]:
 	var out: Array[String] = []
@@ -118,6 +159,202 @@ func get_branch_def(branch_id: String) -> Dictionary:
 
 func get_branch_ids() -> Array[String]:
 	return branch_order.duplicate()
+
+
+func get_hero_def(hero_id: String) -> Dictionary:
+	return staff_roster_by_id.get(hero_id, {}) as Dictionary
+
+
+func get_hero_ids() -> Array[String]:
+	return staff_roster_order.duplicate()
+
+
+func get_hero_hire_cost(hero_id: String) -> float:
+	var hd: Dictionary = get_hero_def(hero_id)
+	if hd.is_empty():
+		return 0.0
+	return maxf(1.0, float(hd.get("hire_cost", 150.0)) * (1.0 - get_upgrade_discount_ratio()))
+
+
+func get_hero_upgrade_cost(hero_id: String) -> float:
+	var hd: Dictionary = get_hero_def(hero_id)
+	if hd.is_empty() or GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_hero_level(hero_id)
+	return compute_hero_upgrade_cost(
+		float(hd.get("upgrade_base_cost", 150.0)),
+		float(hd.get("upgrade_growth", 1.34)),
+		lvl,
+		get_upgrade_discount_ratio()
+	)
+
+
+func get_hero_bonus(hero_id: String) -> float:
+	var hd: Dictionary = get_hero_def(hero_id)
+	if hd.is_empty() or GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_hero_level(hero_id)
+	if lvl <= 0:
+		return 0.0
+	var fever_mult: float = float(tea_bar_config.get("fever_bonus_mult", 1.5))
+	return compute_hero_bonus(
+		float(hd.get("base_bonus", 0.25)),
+		float(hd.get("bonus_per_level", 0.12)),
+		lvl,
+		GameState.is_hero_in_fever(hero_id),
+		fever_mult
+	)
+
+
+func get_hero_speed_mult(hero_id: String) -> float:
+	if GameState == null or GameState.get_hero_level(hero_id) <= 0:
+		return 1.0
+	if GameState.is_hero_in_fever(hero_id):
+		return float(tea_bar_config.get("fever_speed_mult", 2.0))
+	if GameState.is_hero_thirsty(hero_id):
+		return 0.85
+	return 1.0
+
+
+func get_tea_bar_upgrade_cost() -> float:
+	var lvl: int = GameState.tea_bar_level if GameState != null else 0
+	return compute_tea_bar_cost(
+		float(tea_bar_config.get("base_cost", 300.0)),
+		float(tea_bar_config.get("growth_rate", 1.65)),
+		lvl,
+		get_upgrade_discount_ratio()
+	)
+
+
+func get_fever_duration_sec() -> float:
+	var lvl: int = GameState.tea_bar_level if GameState != null else 0
+	return compute_fever_duration(
+		float(tea_bar_config.get("base_fever_duration_sec", 20.0)),
+		float(tea_bar_config.get("fever_duration_per_level", 3.0)),
+		lvl
+	)
+
+
+func get_stamina_drain_per_sec() -> float:
+	var lvl: int = GameState.tea_bar_level if GameState != null else 0
+	return compute_stamina_drain_rate(
+		float(tea_bar_config.get("base_stamina_drain_per_sec", 2.1)),
+		float(tea_bar_config.get("drain_reduction_per_level", 0.10)),
+		lvl
+	)
+
+
+func get_random_bark(category: String) -> String:
+	var lang: String = Localization.current_language if Localization != null else "vi"
+	var bucket: Dictionary = dialogue_barks.get(lang, dialogue_barks.get("vi", {})) as Dictionary
+	var lines: Array = bucket.get(category, []) as Array
+	if lines.is_empty():
+		return ""
+	return str(lines[randi() % lines.size()])
+
+
+func get_shelf_ids() -> Array[String]:
+	return shelf_order.duplicate()
+
+
+func get_shelf_def(shelf_id: String) -> Dictionary:
+	return shelves_by_id.get(shelf_id, {}) as Dictionary
+
+
+func get_shelf_value(shelf_id: String) -> float:
+	var sd: Dictionary = get_shelf_def(shelf_id)
+	if sd.is_empty() or GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_shelf_level(shelf_id)
+	if lvl <= 0:
+		return 0.0
+	var is_feat: bool = (GameState.featured_shelf_id == shelf_id)
+	return compute_shelf_value(
+		float(sd.get("base_value", 8.0)),
+		float(sd.get("value_per_level", 4.0)),
+		lvl,
+		is_feat,
+		featured_shelf_bonus_mult
+	)
+
+
+func get_total_store_shelves_value() -> float:
+	var total: float = 0.0
+	for sid: String in shelf_order:
+		total += get_shelf_value(sid)
+	return total
+
+
+func get_store_shop_chance() -> float:
+	var cfg: Dictionary = economy_config.get("store_shopping", {}) as Dictionary
+	var base_ch: float = float(cfg.get("shop_chance", 0.50))
+	if GameState != null:
+		for sid: String in shelf_order:
+			if GameState.get_shelf_level(sid) >= 1:
+				var sd: Dictionary = get_shelf_def(sid)
+				base_ch += float(sd.get("shop_chance_bonus", 0.0))
+	return clampf(base_ch, 0.25, 0.90)
+
+
+func get_shelf_next_cost(shelf_id: String) -> float:
+	var sd: Dictionary = get_shelf_def(shelf_id)
+	if sd.is_empty() or GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_shelf_level(shelf_id)
+	if lvl <= 0:
+		return maxf(1.0, float(sd.get("unlock_cost", 80.0)) * (1.0 - get_upgrade_discount_ratio()))
+	return compute_shelf_upgrade_cost(
+		float(sd.get("upgrade_base_cost", 70.0)),
+		float(sd.get("upgrade_growth", 1.30)),
+		lvl,
+		get_upgrade_discount_ratio()
+	)
+
+
+func buy_or_upgrade_shelf(shelf_id: String) -> bool:
+	var sd: Dictionary = get_shelf_def(shelf_id)
+	if sd.is_empty() or GameState == null:
+		return false
+	var lvl: int = GameState.get_shelf_level(shelf_id)
+	var max_lvl: int = int(sd.get("max_level", 25))
+	if lvl >= max_lvl:
+		return false
+	var cost: float = get_shelf_next_cost(shelf_id)
+	if not GameState.spend_money(cost):
+		return false
+	var new_lvl: int = lvl + 1
+	GameState.set_shelf_level(shelf_id, new_lvl)
+	EventBus.store_shelf_updated.emit(shelf_id, new_lvl)
+	return true
+
+
+func set_featured_shelf(shelf_id: String) -> bool:
+	if GameState == null or GameState.get_shelf_level(shelf_id) <= 0:
+		return false
+	GameState.featured_shelf_id = shelf_id
+	EventBus.featured_shelf_changed.emit(shelf_id)
+	return true
+
+
+func pick_store_purchase_bark() -> String:
+	if GameState != null and not GameState.featured_shelf_id.is_empty() and GameState.get_shelf_level(GameState.featured_shelf_id) >= 1:
+		if randf() < 0.72:
+			var fdef: Dictionary = get_shelf_def(GameState.featured_shelf_id)
+			var bkey: String = str(fdef.get("bark_key", "store_shop"))
+			var txt: String = get_random_bark(bkey)
+			if not txt.is_empty():
+				return txt
+	var unlocked_keys: Array[String] = []
+	if GameState != null:
+		for sid: String in shelf_order:
+			if GameState.get_shelf_level(sid) >= 1:
+				unlocked_keys.append(str(get_shelf_def(sid).get("bark_key", "store_shop")))
+	if not unlocked_keys.is_empty():
+		var chosen: String = unlocked_keys[randi() % unlocked_keys.size()]
+		var t2: String = get_random_bark(chosen)
+		if not t2.is_empty():
+			return t2
+	return get_random_bark("store_shop")
 
 
 static func compute_branch_upgrade_cost(base_cost: float, growth_rate: float, current_level: int, discount_ratio: float = 0.0) -> float:
@@ -279,6 +516,74 @@ static func compute_car_wash_duration(base_sec: float, level: int, speed_bonus_p
 	return maxf(min_sec, base_sec / maxf(0.2, spd))
 
 
+static func compute_garage_service_fee(base_fee: float, level: int, fee_bonus_per_level: float = 0.20, global_mult: float = 1.0) -> float:
+	if level <= 0:
+		return 0.0
+	return base_fee * (1.0 + float(level - 1) * fee_bonus_per_level) * maxf(0.1, global_mult)
+
+
+static func compute_garage_service_duration(base_sec: float, level: int, speed_bonus_per_level: float = 0.09, min_sec: float = 2.0) -> float:
+	var spd: float = 1.0 + float(maxi(0, level - 1)) * speed_bonus_per_level
+	return maxf(min_sec, base_sec / maxf(0.2, spd))
+
+
+static func compute_ev_charge_fee(base_fee: float, level: int, fee_bonus_per_level: float = 0.24, global_mult: float = 1.0, branch_ev_mult: float = 1.0) -> float:
+	var eff_lvl: int = maxi(1, level)
+	return base_fee * (1.0 + float(eff_lvl - 1) * fee_bonus_per_level) * maxf(0.1, global_mult) * maxf(0.5, branch_ev_mult)
+
+
+static func compute_ev_charge_duration(base_sec: float, level: int, speed_bonus_per_level: float = 0.08, min_sec: float = 4.5, branch_ev_mult: float = 1.0) -> float:
+	var eff_lvl: int = maxi(1, level)
+	var spd: float = (1.0 + float(eff_lvl - 1) * speed_bonus_per_level) * maxf(0.5, branch_ev_mult)
+	return maxf(min_sec, base_sec / maxf(0.2, spd))
+
+
+static func compute_ev_bay_count(level: int, second_bay_level: int = 4, has_free_branch_bay: bool = false) -> int:
+	if level <= 0:
+		return 1 if has_free_branch_bay else 0
+	return 2 if (level >= second_bay_level or has_free_branch_bay) else 1
+
+
+static func compute_hero_bonus(base_bonus: float, bonus_per_level: float, level: int, is_fever: bool = false, fever_bonus_mult: float = 1.5) -> float:
+	if level <= 0:
+		return 0.0
+	var raw: float = base_bonus + float(level - 1) * bonus_per_level
+	return raw * (fever_bonus_mult if is_fever else 1.0)
+
+
+static func compute_hero_upgrade_cost(base_cost: float, growth: float, current_level: int, discount_ratio: float = 0.0) -> float:
+	var step: int = maxi(0, current_level - 1)
+	return compute_level_cost(base_cost, growth, step, discount_ratio)
+
+
+static func compute_tea_bar_cost(base_cost: float, growth: float, current_level: int, discount_ratio: float = 0.0) -> float:
+	return compute_level_cost(base_cost, growth, maxi(0, current_level), discount_ratio)
+
+
+static func compute_stamina_drain_rate(base_drain: float, drain_reduction_per_level: float, tea_bar_level: int) -> float:
+	var mult: float = maxf(0.25, 1.0 - float(maxi(0, tea_bar_level)) * drain_reduction_per_level)
+	return maxf(0.3, base_drain * mult)
+
+
+static func compute_fever_duration(base_sec: float, per_level_sec: float, tea_bar_level: int) -> float:
+	return maxf(5.0, base_sec + float(maxi(0, tea_bar_level)) * per_level_sec)
+
+
+static func compute_shelf_value(base_value: float, value_per_level: float, level: int, is_featured: bool = false, featured_mult: float = 1.25) -> float:
+	if level <= 0:
+		return 0.0
+	var raw: float = base_value + float(level - 1) * value_per_level
+	return raw * (featured_mult if is_featured else 1.0)
+
+
+static func compute_shelf_upgrade_cost(base_cost: float, growth: float, current_level: int, discount_ratio: float = 0.0) -> float:
+	return compute_level_cost(base_cost, growth, maxi(0, current_level - 1), discount_ratio)
+
+
+static func compute_convoy_chest_reward(income_per_sec: float, chest_seconds: float = 25.0, min_cash: float = 450.0) -> float:
+	return maxf(min_cash, maxf(0.0, income_per_sec) * maxf(1.0, chest_seconds))
+
+
 # ---------------------------------------------------------------------------
 # Runtime State-Aware Helpers
 # ---------------------------------------------------------------------------
@@ -401,6 +706,8 @@ func get_global_income_multiplier() -> float:
 			mult *= (1.0 + float(mgr_lvl) * float(m_def.get("effect_per_level", 0.20)))
 		if GameState.ad_boost_remaining_sec > 0.0:
 			mult *= 2.0
+		if GameState.is_rush_hour_active():
+			mult *= float(rush_hour_config.get("income_mult", 3.0))
 	return mult
 
 
@@ -425,7 +732,7 @@ func get_convenience_store_income_per_car() -> float:
 		return 0.0
 	var s_def: Dictionary = get_upgrade_def("convenience_store")
 	var per_lvl: float = float(s_def.get("effect_per_level", 12.0))
-	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult")
+	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
 	return float(store_lvl) * per_lvl * skill_mult * get_global_income_multiplier()
 
 
@@ -435,8 +742,9 @@ func get_store_customer_basket_value() -> float:
 	var base_b: float = float(cfg.get("base_basket_price", 14.0))
 	var per_lvl: float = float(cfg.get("basket_per_level", 9.0))
 	var store_lvl: int = GameState.get_upgrade_level("convenience_store") if GameState != null else 0
-	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult")
-	return (base_b + float(store_lvl) * per_lvl) * skill_mult * get_global_income_multiplier()
+	var shelves_val: float = get_total_store_shelves_value()
+	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
+	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_global_income_multiplier()
 
 
 func get_parking_slot_count() -> int:
@@ -454,7 +762,7 @@ func get_parking_hourly_rate() -> float:
 	var base_r: float = float(cfg.get("base_hourly_rate", 16.0))
 	var per_lvl: float = float(cfg.get("rate_bonus_per_level", 0.20))
 	var lvl: int = maxi(1, GameState.get_upgrade_level("parking_lot") if GameState != null else 1)
-	return base_r * (1.0 + float(lvl - 1) * per_lvl)
+	return base_r * (1.0 + float(lvl - 1) * per_lvl) * (1.0 + get_hero_bonus("staff_chu_tu"))
 
 
 func get_parking_expected_income_per_sec() -> float:
@@ -474,23 +782,26 @@ func get_store_walkin_expected_income_per_sec() -> float:
 func get_car_wash_fee() -> float:
 	var cfg: Dictionary = economy_config.get("car_wash", {}) as Dictionary
 	var lvl: int = GameState.get_upgrade_level("car_wash") if GameState != null else 1
+	var hero_mult: float = 1.0 + get_hero_bonus("staff_be_na")
 	return compute_car_wash_fee(
 		float(cfg.get("base_wash_fee", 45.0)),
 		lvl,
 		float(cfg.get("fee_bonus_per_level", 0.18)),
-		get_global_income_multiplier()
+		get_global_income_multiplier() * hero_mult
 	)
 
 
 func get_car_wash_duration_sec() -> float:
 	var cfg: Dictionary = economy_config.get("car_wash", {}) as Dictionary
 	var lvl: int = GameState.get_upgrade_level("car_wash") if GameState != null else 1
-	return compute_car_wash_duration(
+	var base_dur: float = compute_car_wash_duration(
 		float(cfg.get("base_wash_duration_sec", 5.5)),
 		lvl,
 		float(cfg.get("speed_bonus_per_level", 0.10)),
 		float(cfg.get("min_wash_duration_sec", 1.4))
 	)
+	var hero_spd: float = (1.0 + get_hero_bonus("staff_be_na") * 0.35) * get_hero_speed_mult("staff_be_na")
+	return maxf(1.0, base_dur / maxf(0.5, hero_spd))
 
 
 func get_car_wash_expected_income_per_sec() -> float:
@@ -502,6 +813,104 @@ func get_car_wash_expected_income_per_sec() -> float:
 	return get_car_wash_fee() / maxf(2.0, cycle_sec)
 
 
+func get_active_branch_def() -> Dictionary:
+	var bid: String = GameState.active_branch_id if GameState != null else "branch_village"
+	return get_branch_def(bid)
+
+
+func get_branch_vehicle_weight(vehicle_id: String) -> float:
+	var vdef: Dictionary = get_vehicle_def(vehicle_id)
+	var base_w: float = float(vdef.get("spawn_weight", 1.0))
+	var bdef: Dictionary = get_active_branch_def()
+	if not bdef.is_empty():
+		var wmap: Dictionary = bdef.get("vehicle_weights", {}) as Dictionary
+		if wmap.has(vehicle_id):
+			base_w = float(wmap[vehicle_id])
+	return maxf(0.0, base_w)
+
+
+func get_garage_service_fee() -> float:
+	var cfg: Dictionary = economy_config.get("tire_garage", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("tire_garage") if GameState != null else 0
+	var hero_mult: float = 1.0 + get_hero_bonus("staff_anh_tung") * 0.6
+	return compute_garage_service_fee(
+		float(cfg.get("base_service_fee", 75.0)),
+		lvl,
+		float(cfg.get("fee_bonus_per_level", 0.20)),
+		get_global_income_multiplier() * hero_mult
+	)
+
+
+func get_garage_service_duration_sec() -> float:
+	var cfg: Dictionary = economy_config.get("tire_garage", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("tire_garage") if GameState != null else 0
+	var base_dur: float = compute_garage_service_duration(
+		float(cfg.get("base_service_duration_sec", 7.5)),
+		lvl,
+		float(cfg.get("speed_bonus_per_level", 0.09)),
+		float(cfg.get("min_service_duration_sec", 2.0))
+	)
+	var hero_spd: float = (1.0 + get_hero_bonus("staff_anh_tung")) * get_hero_speed_mult("staff_anh_tung")
+	return maxf(1.2, base_dur / maxf(0.5, hero_spd))
+
+
+func get_garage_expected_income_per_sec() -> float:
+	var lvl: int = GameState.get_upgrade_level("tire_garage") if GameState != null else 0
+	if lvl <= 0:
+		return 0.0
+	var cfg: Dictionary = economy_config.get("tire_garage", {}) as Dictionary
+	var cycle_sec: float = get_garage_service_duration_sec() + float(cfg.get("spawn_interval_sec", 8.0)) * 0.55
+	return get_garage_service_fee() / maxf(2.5, cycle_sec)
+
+
+func get_ev_bay_count() -> int:
+	var cfg: Dictionary = economy_config.get("ev_charger", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("ev_charger") if GameState != null else 0
+	var bdef: Dictionary = get_active_branch_def()
+	var free_bay: bool = bool(bdef.get("has_free_ev_bay", false))
+	return compute_ev_bay_count(lvl, int(cfg.get("second_bay_unlock_level", 4)), free_bay)
+
+
+func get_ev_charge_fee() -> float:
+	var bays: int = get_ev_bay_count()
+	if bays <= 0:
+		return 0.0
+	var cfg: Dictionary = economy_config.get("ev_charger", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("ev_charger") if GameState != null else 0
+	var bdef: Dictionary = get_active_branch_def()
+	var ev_mult: float = float(bdef.get("ev_bonus_mult", 1.0))
+	return compute_ev_charge_fee(
+		float(cfg.get("base_charge_fee", 140.0)),
+		lvl,
+		float(cfg.get("fee_bonus_per_level", 0.24)),
+		get_global_income_multiplier(),
+		ev_mult
+	)
+
+
+func get_ev_charge_duration_sec() -> float:
+	var cfg: Dictionary = economy_config.get("ev_charger", {}) as Dictionary
+	var lvl: int = GameState.get_upgrade_level("ev_charger") if GameState != null else 0
+	var bdef: Dictionary = get_active_branch_def()
+	var ev_mult: float = float(bdef.get("ev_bonus_mult", 1.0))
+	return compute_ev_charge_duration(
+		float(cfg.get("base_charge_duration_sec", 14.0)),
+		lvl,
+		float(cfg.get("speed_bonus_per_level", 0.08)),
+		float(cfg.get("min_charge_duration_sec", 4.5)),
+		ev_mult
+	)
+
+
+func get_ev_expected_income_per_sec() -> float:
+	var bays: int = get_ev_bay_count()
+	if bays <= 0:
+		return 0.0
+	var cfg: Dictionary = economy_config.get("ev_charger", {}) as Dictionary
+	var cycle_sec: float = get_ev_charge_duration_sec() + float(cfg.get("spawn_interval_sec", 6.5)) * 0.5
+	return float(bays) * (get_ev_charge_fee() / maxf(4.0, cycle_sec))
+
+
 func get_pump_speed_multiplier(has_attendant_at_pump: bool) -> float:
 	var spd_lvl: int = GameState.get_upgrade_level("pump_speed") if GameState != null else 0
 	var spd_def: Dictionary = get_upgrade_def("pump_speed")
@@ -510,9 +919,12 @@ func get_pump_speed_multiplier(has_attendant_at_pump: bool) -> float:
 		var att_lvl: int = GameState.get_upgrade_level("attendants")
 		var att_def: Dictionary = get_upgrade_def("attendants")
 		mult *= (1.0 + float(att_lvl) * float(att_def.get("effect_per_level", 0.18)))
+	elif GameState != null and GameState.get_hero_level("staff_bac_ba") >= 1:
+		mult *= 0.85 # Bác Ba helps speed up pumps even before hiring generic attendants!
 	else:
 		var self_mult: float = float(economy_config.get("manual_self_service_speed_mult", 0.40))
 		mult *= self_mult
+	mult *= (1.0 + get_hero_bonus("staff_bac_ba")) * get_hero_speed_mult("staff_bac_ba")
 	return maxf(0.15, mult)
 
 
@@ -566,13 +978,16 @@ func get_spawn_interval_sec() -> float:
 	var sign_lvl: int = GameState.get_upgrade_level("signage_lights") if GameState != null else 0
 	var sign_def: Dictionary = get_upgrade_def("signage_lights")
 	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult") + get_branch_empire_bonus("spawn_rate_mult"))
-	return maxf(min_int, base_int / maxf(0.2, rate_mult))
+	var interval: float = maxf(min_int, base_int / maxf(0.2, rate_mult))
+	if GameState != null and GameState.is_rush_hour_active():
+		interval = maxf(0.35, interval * float(rush_hour_config.get("spawn_interval_mult", 0.45)))
+	return interval
 
 
 func get_patience_multiplier() -> float:
 	var canopy_lvl: int = GameState.get_upgrade_level("canopy") if GameState != null else 0
 	var canopy_def: Dictionary = get_upgrade_def("canopy")
-	return 1.0 + float(canopy_lvl) * float(canopy_def.get("effect_per_level", 0.15))
+	return 1.0 + float(canopy_lvl) * float(canopy_def.get("effect_per_level", 0.15)) + get_hero_bonus("staff_chu_tu")
 
 
 func get_max_queue_slots() -> int:
@@ -615,9 +1030,11 @@ func get_analytical_income_per_sec() -> float:
 
 	for vid: String in vids:
 		var vdef: Dictionary = get_vehicle_def(vid)
-		var w: float = float(vdef.get("spawn_weight", 1.0))
+		var w: float = get_branch_vehicle_weight(vid)
 		if bool(vdef.get("is_vip", false)):
 			w *= (1.0 + get_skill_effect_total("vip_weight_mult"))
+		if w <= 0.0:
+			continue
 		total_weight += w
 		weighted_income += w * calculate_vehicle_income(vid)
 		weighted_pump_time += w * get_vehicle_pump_duration(vid, has_att)
@@ -635,7 +1052,9 @@ func get_analytical_income_per_sec() -> float:
 		+ get_total_branch_passive_income_per_sec() \
 		+ get_parking_expected_income_per_sec() \
 		+ get_store_walkin_expected_income_per_sec() \
-		+ get_car_wash_expected_income_per_sec()
+		+ get_car_wash_expected_income_per_sec() \
+		+ get_garage_expected_income_per_sec() \
+		+ get_ev_expected_income_per_sec()
 
 
 func get_recommended_upgrade_id() -> String:
