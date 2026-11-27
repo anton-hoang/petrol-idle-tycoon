@@ -13,7 +13,8 @@ func _init() -> void:
 		TestStoreAndParking.new(),
 		TestEvAndGarage.new(),
 		TestStaffRoster.new(),
-		TestPack3Active.new()
+		TestPack3Active.new(),
+		TestRecommendedUpgrade.new()
 	]
 	var total_passed: int = 0
 	var total_failed: int = 0

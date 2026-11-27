@@ -1,0 +1,159 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/BottomSheet.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_drag_handle_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_pump_0.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_garage_0.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_ev_0.png" id="5"]
+
+[node name="BottomSheet" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -270.0
+offset_bottom = -58.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("1")
+
+[node name="SheetPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PanelBottomSheet"
+
+[node name="ContentVBox" type="VBoxContainer" parent="SheetPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HandleArea" type="Control" parent="SheetPanel/ContentVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+
+[node name="HandleHBox" type="HBoxContainer" parent="SheetPanel/ContentVBox/HandleArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HandlePill" type="TextureRect" parent="SheetPanel/ContentVBox/HandleArea/HandleHBox"]
+custom_minimum_size = Vector2(44, 8)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DragHintLabel" type="Label" parent="SheetPanel/ContentVBox/HandleArea/HandleHBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"LabelMuted"
+text = "▲ Kéo lên xem thêm"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ChipScroll" type="ScrollContainer" parent="SheetPanel/ContentVBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
+
+[node name="ChipHBox" type="HBoxContainer" parent="SheetPanel/ContentVBox/ChipScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ChipStation" type="Button" parent="SheetPanel/ContentVBox/ChipScroll/ChipHBox"]
+custom_minimum_size = Vector2(106, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipActive"
+text = "Trạm xăng"
+icon = ExtResource("3")
+
+[node name="ChipGarage" type="Button" parent="SheetPanel/ContentVBox/ChipScroll/ChipHBox"]
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
+text = "Gara"
+icon = ExtResource("4")
+
+[node name="ChipWashEV" type="Button" parent="SheetPanel/ContentVBox/ChipScroll/ChipHBox"]
+custom_minimum_size = Vector2(108, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
+text = "Rửa & EV"
+icon = ExtResource("5")
+
+[node name="BulkRow" type="HBoxContainer" parent="SheetPanel/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnX1" type="Button" parent="SheetPanel/ContentVBox/BulkRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipActive"
+text = "x1"
+
+[node name="BtnX10" type="Button" parent="SheetPanel/ContentVBox/BulkRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
+text = "x10"
+
+[node name="BtnX100" type="Button" parent="SheetPanel/ContentVBox/BulkRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
+text = "x100"
+
+[node name="BtnMax" type="Button" parent="SheetPanel/ContentVBox/BulkRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
+text = "MAX"
+
+[node name="ListScroll" type="ScrollContainer" parent="SheetPanel/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ScrollVBox" type="VBoxContainer" parent="SheetPanel/ContentVBox/ListScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="RecommendedSlot" type="VBoxContainer" parent="SheetPanel/ContentVBox/ListScroll/ScrollVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ListContainer" type="VBoxContainer" parent="SheetPanel/ContentVBox/ListScroll/ScrollVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

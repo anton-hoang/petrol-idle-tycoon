@@ -680,6 +680,32 @@ func buy_upgrade(upgrade_id: String, mode_count: int = 1) -> bool:
 	return true
 
 
+func grant_free_upgrade_level(upgrade_id: String, count: int = 1) -> bool:
+	## Grants upgrade level(s) without spending cash (used by Rewarded Mock Ad buy).
+	var def: Dictionary = get_upgrade_def(upgrade_id)
+	if def.is_empty() or GameState == null or count <= 0:
+		return false
+	var cur_lvl: int = GameState.get_upgrade_level(upgrade_id)
+	var max_lvl: int = int(def.get("max_level", 100))
+	if upgrade_id == "pump_count":
+		max_lvl = mini(max_lvl, int(stage_config.get("max_pumps", 4)))
+	var add_n: int = mini(count, maxi(0, max_lvl - cur_lvl))
+	if add_n <= 0:
+		return false
+	var new_lvl: int = cur_lvl + add_n
+	GameState.set_upgrade_level(upgrade_id, new_lvl)
+	GameState.upgrades_bought_run += add_n
+	var hook: String = str(def.get("visual_hook", ""))
+	if upgrade_id == "tank_capacity":
+		EventBus.fuel_changed.emit(GameState.fuel_liters, get_tank_capacity())
+	EventBus.upgrade_purchased.emit(upgrade_id, new_lvl, add_n, 0.0)
+	if not hook.is_empty():
+		EventBus.visual_upgrade_changed.emit(hook, new_lvl)
+	if upgrade_id in ["attendants", "cashier", "manager"]:
+		EventBus.staff_updated.emit()
+	return true
+
+
 func get_effective_fuel_price() -> float:
 	var base_p: float = float(stage_config.get("base_fuel_price", economy_config.get("base_fuel_price", 5.0)))
 	if GameState == null:
@@ -1057,21 +1083,119 @@ func get_analytical_income_per_sec() -> float:
 		+ get_ev_expected_income_per_sec()
 
 
-func get_recommended_upgrade_id() -> String:
-	## Highlights the best affordable upgrade (or cheapest next milestone) in UI.
-	var best_id: String = ""
-	var best_score: float = -1.0
-	for uid: String in get_stage_upgrade_ids():
+static func pick_best_upgrade_by_roi(candidates: Array[Dictionary], available_money: float) -> String:
+	## Pure deterministic selector for "NÊN MUA TIẾP" (Best Next Buy).
+	## Each candidate dict: { "id": String, "cost": float, "delta_ips": float, "is_maxed": bool }.
+	## Prefers affordable upgrades with highest benefit/cost (ROI); on equal ROI prefers lower cost.
+	## If none are affordable, chooses the unaffordable upgrade with best ROI (tie-break: lowest cost).
+	var best_aff_id: String = ""
+	var best_aff_roi: float = -1.0
+	var best_aff_cost: float = 1e30
+
+	var best_unaff_id: String = ""
+	var best_unaff_roi: float = -1.0
+	var best_unaff_cost: float = 1e30
+
+	for item: Dictionary in candidates:
+		if bool(item.get("is_maxed", false)):
+			continue
+		var uid: String = str(item.get("id", ""))
+		if uid.is_empty():
+			continue
+		var cost: float = maxf(1.0, float(item.get("cost", 1e30)))
+		var delta_ips: float = maxf(0.0001, float(item.get("delta_ips", 0.0)))
+		var roi: float = delta_ips / cost
+		var can_afford: bool = available_money + 0.0001 >= cost
+
+		if can_afford:
+			var is_better: bool = roi > best_aff_roi + 1e-9 or (absf(roi - best_aff_roi) <= 1e-9 and cost < best_aff_cost)
+			if is_better:
+				best_aff_roi = roi
+				best_aff_cost = cost
+				best_aff_id = uid
+		else:
+			var is_better_u: bool = roi > best_unaff_roi + 1e-9 or (absf(roi - best_unaff_roi) <= 1e-9 and cost < best_unaff_cost)
+			if is_better_u:
+				best_unaff_roi = roi
+				best_unaff_cost = cost
+				best_unaff_id = uid
+
+	return best_aff_id if not best_aff_id.is_empty() else best_unaff_id
+
+
+func estimate_upgrade_income_gain(upgrade_id: String) -> Dictionary:
+	## Simulates +1 level of `upgrade_id` without side effects to measure real income/sec gain.
+	if GameState == null or not upgrades_by_id.has(upgrade_id):
+		return {"delta_ips": 0.0, "income_gain_pct": 0.0}
+	var base_ips: float = maxf(0.1, get_analytical_income_per_sec())
+	var prev_lvl: int = GameState.get_upgrade_level(upgrade_id)
+	GameState.upgrade_levels[upgrade_id] = prev_lvl + 1
+	var next_ips: float = get_analytical_income_per_sec()
+	GameState.upgrade_levels[upgrade_id] = prev_lvl
+
+	var delta: float = maxf(0.0, next_ips - base_ips)
+	# Utility upgrades (tank, fuel supply, canopy) prevent downtime / angry cars rather than raising raw IPS directly.
+	if delta < 0.01:
+		match upgrade_id:
+			"tank_capacity":
+				delta = base_ips * 0.045
+			"fuel_supply":
+				delta = base_ips * 0.05
+			"canopy":
+				delta = base_ips * 0.04
+			"attendants":
+				delta = base_ips * 0.14
+			_:
+				delta = base_ips * 0.03
+	var pct: float = (delta / base_ips) * 100.0
+	return {
+		"delta_ips": delta,
+		"income_gain_pct": pct
+	}
+
+
+func get_recommended_upgrade_info(candidate_ids: Array[String] = []) -> Dictionary:
+	## Returns full recommendation payload for the "NÊN MUA TIẾP" UI card.
+	var ids: Array[String] = candidate_ids if not candidate_ids.is_empty() else get_stage_upgrade_ids()
+	var pool: Array[Dictionary] = []
+	var info_by_id: Dictionary = {}
+
+	for uid: String in ids:
 		var q: Dictionary = get_upgrade_bulk_quote(uid, 1)
 		if bool(q.get("is_maxed", true)):
 			continue
-		var cost: float = float(q.get("cost", 1e30))
-		var can_buy: bool = bool(q.get("can_afford", false))
-		var priority: float = 1.0
-		if uid in ["pump_count", "attendants", "cashier", "manager", "convenience_store"]:
-			priority = 1.8
-		var score: float = (1000.0 if can_buy else 1.0) * priority / maxf(1.0, cost)
-		if score > best_score:
-			best_score = score
-			best_id = uid
-	return best_id
+		var cost: float = maxf(1.0, float(q.get("cost", 1e30)))
+		var gain: Dictionary = estimate_upgrade_income_gain(uid)
+		var delta_ips: float = float(gain.get("delta_ips", 0.0))
+		var entry: Dictionary = {
+			"id": uid,
+			"cost": cost,
+			"delta_ips": delta_ips,
+			"income_gain_pct": float(gain.get("income_gain_pct", 0.0)),
+			"is_maxed": false
+		}
+		pool.append(entry)
+		info_by_id[uid] = entry
+
+	var money_now: float = GameState.money if GameState != null else 0.0
+	var best_id: String = pick_best_upgrade_by_roi(pool, money_now)
+	if best_id.is_empty():
+		return {}
+
+	var best: Dictionary = info_by_id[best_id] as Dictionary
+	var best_cost: float = float(best["cost"])
+	return {
+		"upgrade_id": best_id,
+		"cost": best_cost,
+		"delta_ips": float(best["delta_ips"]),
+		"income_gain_pct": float(best["income_gain_pct"]),
+		"progress_ratio": clampf(money_now / maxf(1.0, best_cost), 0.0, 1.0),
+		"can_afford": money_now + 0.0001 >= best_cost,
+		"missing_money": maxf(0.0, best_cost - money_now)
+	}
+
+
+func get_recommended_upgrade_id() -> String:
+	## Highlights the best affordable upgrade (or best ROI next milestone) in UI.
+	var info: Dictionary = get_recommended_upgrade_info()
+	return str(info.get("upgrade_id", ""))
