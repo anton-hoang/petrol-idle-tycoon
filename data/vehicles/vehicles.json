@@ -124,6 +124,102 @@
         ["#1d3a6e", "#112244"],
         ["#8f2634", "#5c1420"]
       ]
+    },
+    {
+      "id": "coach_bus",
+      "name_key": "veh_coach_bus",
+      "liters": 28.0,
+      "base_pump_time": 9.0,
+      "price_multiplier": 1.35,
+      "tip_bonus": 0.15,
+      "spawn_weight": 0.0,
+      "patience_sec": 30.0,
+      "speed_px": 54.0,
+      "sprite_prefix": "vehicle_coach",
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 88,
+      "height_px": 38,
+      "is_vip": false,
+      "color_variants": [
+        ["#e05828", "#a83818"],
+        ["#1f64c2", "#133f82"],
+        ["#2c9458", "#1a6139"],
+        ["#c74242", "#85262c"]
+      ]
+    },
+    {
+      "id": "container_truck",
+      "name_key": "veh_container_truck",
+      "liters": 40.0,
+      "base_pump_time": 11.5,
+      "price_multiplier": 1.45,
+      "tip_bonus": 0.2,
+      "spawn_weight": 0.0,
+      "patience_sec": 34.0,
+      "speed_px": 46.0,
+      "sprite_prefix": "vehicle_container",
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 92,
+      "height_px": 40,
+      "is_vip": false,
+      "color_variants": [
+        ["#2160a8", "#133a6b"],
+        ["#b83a32", "#78201c"],
+        ["#2a8668", "#195642"],
+        ["#d97a26", "#9a5014"]
+      ]
+    },
+    {
+      "id": "supercar",
+      "name_key": "veh_supercar",
+      "liters": 12.0,
+      "base_pump_time": 4.2,
+      "price_multiplier": 3.2,
+      "tip_bonus": 0.8,
+      "spawn_weight": 0.0,
+      "patience_sec": 18.0,
+      "speed_px": 92.0,
+      "sprite_prefix": "vehicle_supercar",
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 62,
+      "height_px": 26,
+      "is_vip": true,
+      "color_variants": [
+        ["#e03434", "#961b20"],
+        ["#f5c428", "#b58612"],
+        ["#26a2e0", "#16689c"],
+        ["#923ae0", "#5a1d96"]
+      ]
+    },
+    {
+      "id": "ev_car",
+      "name_key": "veh_ev_car",
+      "liters": 10.0,
+      "base_pump_time": 5.0,
+      "price_multiplier": 1.85,
+      "tip_bonus": 0.25,
+      "spawn_weight": 0.0,
+      "patience_sec": 24.0,
+      "speed_px": 76.0,
+      "sprite_prefix": "vehicle_ev",
+      "alt_sprite_prefix": "",
+      "alt_chance": 0.0,
+      "frames": 4,
+      "width_px": 56,
+      "height_px": 28,
+      "is_vip": false,
+      "color_variants": [
+        ["#e6eff5", "#b2c4d4"],
+        ["#36bfa6", "#208272"],
+        ["#4894e6", "#285ea3"],
+        ["#6cd47e", "#3c944d"]
+      ]
     }
   ]
 }

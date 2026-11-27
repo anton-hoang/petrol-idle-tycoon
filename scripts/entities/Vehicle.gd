@@ -39,7 +39,7 @@ var _tex_emote_angry: Texture2D = null
 var _tex_emote_wait: Texture2D = null
 var _tex_emote_money: Texture2D = null
 
-const EXIT_X: float = 536.0
+const EXIT_X: float = 612.0
 const EXIT_LANE_Y: float = 246.0
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -141,6 +141,10 @@ func assign_pump(pump: Pump) -> void:
 	target_pos = Vector2(pump.global_position.x, pump.global_position.y + 20.0)
 	state = State.MOVING_TO_PUMP
 	patience_bg.visible = false
+	if randf() < (0.75 if is_vip else 0.42):
+		var bark: String = EconomyManager.get_random_bark("vip_arrive" if is_vip else "fuel_arrive")
+		if not bark.is_empty():
+			EventBus.speech_bubble_requested.emit(bark, global_position + Vector2(0.0, -34.0), Color("#ffe068") if is_vip else Color.WHITE)
 
 
 func on_fueling_complete() -> float:

@@ -26,6 +26,7 @@ func initialize(container_node: Node, p_sys: PumpSystem) -> void:
 	pool.configure(veh_scene, container_node, 16, 28)
 	_spawn_timer = 0.8
 	EventBus.prestige_completed.connect(_on_prestige_completed)
+	EventBus.active_branch_changed.connect(_on_active_branch_changed)
 
 
 func _process(delta: float) -> void:
@@ -107,7 +108,7 @@ func _pick_weighted_vehicle_id() -> String:
 	var weights: Array[float] = []
 	for vid: String in vids:
 		var vdef: Dictionary = EconomyManager.get_vehicle_def(vid)
-		var w: float = float(vdef.get("spawn_weight", 1.0))
+		var w: float = EconomyManager.get_branch_vehicle_weight(vid)
 		if bool(vdef.get("is_vip", false)):
 			w *= (1.0 + EconomyManager.get_skill_effect_total("vip_weight_mult") + EconomyManager.get_branch_empire_bonus("vip_weight_mult"))
 		if weight_overrides.has(vid):
@@ -144,3 +145,9 @@ func _on_vehicle_left_early(veh: Vehicle) -> void:
 
 func _on_prestige_completed(_earned: int, _total: int) -> void:
 	clear_all_vehicles()
+
+
+func _on_active_branch_changed(_branch_id: String) -> void:
+	# Refresh traffic mix right away so players immediately see the new district's vehicles!
+	clear_all_vehicles()
+	_spawn_timer = 0.35

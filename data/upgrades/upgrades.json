@@ -167,6 +167,34 @@
       "effect_type": "car_wash_power",
       "effect_per_level": 0.18,
       "visual_hook": "car_wash"
+    },
+    {
+      "id": "tire_garage",
+      "name_key": "upg_garage_name",
+      "desc_key": "upg_garage_desc",
+      "icon": "ui_icon_garage_0",
+      "category": "station",
+      "base_cost": 620.0,
+      "growth_rate": 1.23,
+      "initial_level": 0,
+      "max_level": 50,
+      "effect_type": "tire_garage_power",
+      "effect_per_level": 0.20,
+      "visual_hook": "tire_garage"
+    },
+    {
+      "id": "ev_charger",
+      "name_key": "upg_ev_charger_name",
+      "desc_key": "upg_ev_charger_desc",
+      "icon": "ui_icon_ev_0",
+      "category": "station",
+      "base_cost": 1600.0,
+      "growth_rate": 1.26,
+      "initial_level": 0,
+      "max_level": 40,
+      "effect_type": "ev_charger_power",
+      "effect_per_level": 0.24,
+      "visual_hook": "ev_charger"
     }
   ]
 }

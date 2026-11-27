@@ -15,7 +15,11 @@
     "three_wheeler",
     "taxi",
     "small_truck",
-    "vip_car"
+    "vip_car",
+    "coach_bus",
+    "container_truck",
+    "supercar",
+    "ev_car"
   ],
   "upgrade_ids": [
     "pump_count",
@@ -29,7 +33,9 @@
     "manager",
     "convenience_store",
     "parking_lot",
-    "car_wash"
+    "car_wash",
+    "tire_garage",
+    "ev_charger"
   ],
   "event_ids": [
     "oil_crisis",

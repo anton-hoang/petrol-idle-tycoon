@@ -60,5 +60,23 @@
     "speed_bonus_per_level": 0.10,
     "min_wash_duration_sec": 1.4,
     "spawn_interval_sec": 7.0
+  },
+  "tire_garage": {
+    "base_service_fee": 75.0,
+    "fee_bonus_per_level": 0.20,
+    "base_service_duration_sec": 7.5,
+    "speed_bonus_per_level": 0.09,
+    "min_service_duration_sec": 2.0,
+    "tap_boost_ratio": 0.25,
+    "spawn_interval_sec": 8.0
+  },
+  "ev_charger": {
+    "base_charge_fee": 140.0,
+    "fee_bonus_per_level": 0.24,
+    "base_charge_duration_sec": 14.0,
+    "speed_bonus_per_level": 0.08,
+    "min_charge_duration_sec": 4.5,
+    "second_bay_unlock_level": 4,
+    "spawn_interval_sec": 6.5
   }
 }

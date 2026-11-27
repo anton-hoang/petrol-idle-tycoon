@@ -16,7 +16,24 @@
       "income_level_growth": 1.24,
       "global_bonus_type": "none",
       "global_bonus_value": 0.0,
-      "district_tint": "#ffffff"
+      "district_tint": "#ffffff",
+      "plaza_sprite": "res://assets/sprites/buildings/bg_plaza_branch_village_01.png",
+      "roof_sprite": "res://assets/sprites/buildings/bld_roof_branch_village_01.png",
+      "top_fill_color": "#265c36",
+      "bottom_fill_color": "#444652",
+      "ev_bonus_mult": 1.0,
+      "has_free_ev_bay": false,
+      "vehicle_weights": {
+        "motorbike": 52.0,
+        "three_wheeler": 26.0,
+        "taxi": 12.0,
+        "small_truck": 8.0,
+        "vip_car": 2.0,
+        "coach_bus": 0.0,
+        "container_truck": 0.0,
+        "supercar": 0.0,
+        "ev_car": 0.0
+      }
     },
     {
       "id": "branch_town",
@@ -34,7 +51,24 @@
       "income_level_growth": 1.25,
       "global_bonus_type": "global_income_mult",
       "global_bonus_value": 0.10,
-      "district_tint": "#fff6eb"
+      "district_tint": "#fff8f2",
+      "plaza_sprite": "res://assets/sprites/buildings/bg_plaza_branch_town_01.png",
+      "roof_sprite": "res://assets/sprites/buildings/bld_roof_branch_town_01.png",
+      "top_fill_color": "#2e6238",
+      "bottom_fill_color": "#42424c",
+      "ev_bonus_mult": 1.0,
+      "has_free_ev_bay": false,
+      "vehicle_weights": {
+        "motorbike": 32.0,
+        "three_wheeler": 16.0,
+        "taxi": 26.0,
+        "small_truck": 14.0,
+        "vip_car": 4.0,
+        "coach_bus": 6.0,
+        "container_truck": 0.0,
+        "supercar": 0.0,
+        "ev_car": 2.0
+      }
     },
     {
       "id": "branch_highway",
@@ -52,7 +86,24 @@
       "income_level_growth": 1.26,
       "global_bonus_type": "spawn_rate_mult",
       "global_bonus_value": 0.15,
-      "district_tint": "#f5f8ff"
+      "district_tint": "#f5f8ff",
+      "plaza_sprite": "res://assets/sprites/buildings/bg_plaza_branch_highway_01.png",
+      "roof_sprite": "res://assets/sprites/buildings/bld_roof_branch_highway_01.png",
+      "top_fill_color": "#385634",
+      "bottom_fill_color": "#3a3e48",
+      "ev_bonus_mult": 1.0,
+      "has_free_ev_bay": false,
+      "vehicle_weights": {
+        "motorbike": 6.0,
+        "three_wheeler": 4.0,
+        "taxi": 14.0,
+        "small_truck": 22.0,
+        "vip_car": 4.0,
+        "coach_bus": 26.0,
+        "container_truck": 22.0,
+        "supercar": 2.0,
+        "ev_car": 0.0
+      }
     },
     {
       "id": "branch_downtown",
@@ -70,7 +121,24 @@
       "income_level_growth": 1.28,
       "global_bonus_type": "vip_weight_mult",
       "global_bonus_value": 0.25,
-      "district_tint": "#fff3e6"
+      "district_tint": "#fff6eb",
+      "plaza_sprite": "res://assets/sprites/buildings/bg_plaza_branch_downtown_01.png",
+      "roof_sprite": "res://assets/sprites/buildings/bld_roof_branch_downtown_01.png",
+      "top_fill_color": "#24384a",
+      "bottom_fill_color": "#303442",
+      "ev_bonus_mult": 1.15,
+      "has_free_ev_bay": false,
+      "vehicle_weights": {
+        "motorbike": 10.0,
+        "three_wheeler": 0.0,
+        "taxi": 26.0,
+        "small_truck": 4.0,
+        "vip_car": 22.0,
+        "coach_bus": 4.0,
+        "container_truck": 0.0,
+        "supercar": 24.0,
+        "ev_car": 10.0
+      }
     },
     {
       "id": "branch_ecoport",
@@ -88,7 +156,24 @@
       "income_level_growth": 1.30,
       "global_bonus_type": "global_income_mult",
       "global_bonus_value": 0.25,
-      "district_tint": "#f0fff7"
+      "district_tint": "#f0fff8",
+      "plaza_sprite": "res://assets/sprites/buildings/bg_plaza_branch_ecoport_01.png",
+      "roof_sprite": "res://assets/sprites/buildings/bld_roof_branch_ecoport_01.png",
+      "top_fill_color": "#186856",
+      "bottom_fill_color": "#38444e",
+      "ev_bonus_mult": 1.5,
+      "has_free_ev_bay": true,
+      "vehicle_weights": {
+        "motorbike": 6.0,
+        "three_wheeler": 0.0,
+        "taxi": 14.0,
+        "small_truck": 4.0,
+        "vip_car": 12.0,
+        "coach_bus": 8.0,
+        "container_truck": 6.0,
+        "supercar": 14.0,
+        "ev_car": 36.0
+      }
     }
   ]
 }

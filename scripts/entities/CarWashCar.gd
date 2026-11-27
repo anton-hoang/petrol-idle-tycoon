@@ -13,10 +13,10 @@ enum State {
 	EXITING
 }
 
-const ENTRY_START: Vector2 = Vector2(502.0, 134.0)
+const ENTRY_START: Vector2 = Vector2(458.0, 212.0)
 const BAY_CENTER: Vector2 = Vector2(418.0, 146.0)
 const EXIT_TURN_PT: Vector2 = Vector2(418.0, 244.0)
-const EXIT_END: Vector2 = Vector2(532.0, 244.0)
+const EXIT_END: Vector2 = Vector2(612.0, 244.0)
 
 var state: State = State.ENTERING
 var wash_duration: float = 5.0
@@ -94,6 +94,10 @@ func _process(delta: float) -> void:
 				soap_particles.emitting = true
 				bar_bg.visible = true
 				AudioManager.play_sfx("pump", 0.14)
+				if randf() < 0.78:
+					var bark: String = EconomyManager.get_random_bark("wash_arrive")
+					if not bark.is_empty():
+						EventBus.speech_bubble_requested.emit(bark, global_position + Vector2(0.0, -36.0), Color("#88e0f8"))
 
 		State.WASHING:
 			wash_elapsed += delta
