@@ -27,6 +27,11 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var interactive_event_system: InteractiveEventSystem = $Systems/InteractiveEventSystem
 
 @onready var hud: HUD = $UILayer/HUD
+@onready var event_banner: EventBanner = $UILayer/EventBanner
+@onready var scene_quick_actions: SceneQuickActions = $UILayer/SceneQuickActions
+@onready var bottom_sheet: BottomSheet = $UILayer/BottomSheet
+@onready var tab_bar: BottomTabBar = $UILayer/TabBar
+@onready var fuel_popup: FuelPopup = $UILayer/FuelPopup
 @onready var upgrade_panel: UpgradePanel = $UILayer/UpgradePanel
 @onready var staff_panel: StaffPanel = $UILayer/StaffPanel
 @onready var store_panel: StorePanel = $UILayer/StorePanel
@@ -84,8 +89,14 @@ func _ready() -> void:
 	mission_panel.bind_system(mission_system)
 	city_map_panel.bind_system(branch_system)
 	staff_panel.bind_system(staff_roster_system)
+	fuel_popup.bind_system(pump_system)
+	_configure_non_fullscreen_sheets()
 
 	_connect_signals()
+	bottom_sheet.set_tab_bar_height(tab_bar.get_bar_height())
+	get_viewport().size_changed.connect(func() -> void:
+		bottom_sheet.set_tab_bar_height(tab_bar.get_bar_height())
+	)
 
 	# Start background chiptune music
 	AudioManager.start_bgm()
@@ -170,6 +181,47 @@ func _connect_signals() -> void:
 		if is_instance_valid(station_view.camera):
 			var is_ov: bool = station_view.camera.toggle_overview_zoom()
 			hud.set_zoom_state(is_ov)
+	)
+
+	# Unified Portrait UI EventBus navigation
+	EventBus.ui_tab_selected.connect(_on_ui_tab_selected)
+	EventBus.ui_zone_filter_selected.connect(func(zone_id: String) -> void:
+		if is_instance_valid(station_view.camera):
+			station_view.camera.focus_zone(zone_id)
+	)
+	EventBus.ui_city_map_requested.connect(func() -> void:
+		_toggle_modal(city_map_panel)
+		if city_map_panel.visible:
+			city_map_panel.refresh_all()
+	)
+	EventBus.ui_ad_boost_requested.connect(_on_ad_boost_requested)
+	EventBus.ui_fuel_popup_requested.connect(func() -> void:
+		if fuel_popup.visible:
+			fuel_popup.close_popup()
+		else:
+			_hide_all_modals()
+			fuel_popup.open_popup()
+	)
+	EventBus.ui_scene_tapped.connect(func() -> void:
+		for p: Control in _modal_panels:
+			if is_instance_valid(p) and p.visible:
+				_hide_all_modals()
+				return
+	)
+	event_banner.visibility_changed_banner.connect(func(shown: bool) -> void:
+		scene_quick_actions.set_banner_visible(shown)
+	)
+	EventBus.ui_building_tapped.connect(_on_ui_building_tapped)
+	EventBus.ui_staff_tapped.connect(func(_hero_id: String) -> void:
+		_hide_all_modals()
+		staff_panel.visible = true
+		staff_panel.refresh_all()
+		tab_bar.set_active_tab("staff")
+		_sync_camera_modal_lock()
+	)
+	EventBus.ui_event_banner_action_pressed.connect(func(action_type: String) -> void:
+		if not interactive_event_system.handle_hud_action(action_type):
+			event_system.handle_hud_action(action_type)
 	)
 
 	EventBus.money_changed.connect(func(_n: float, _d: float) -> void: _refresh_hud_badges())
@@ -284,37 +336,121 @@ func _on_reset_save() -> void:
 	_hide_all_modals()
 
 
+func _configure_non_fullscreen_sheets() -> void:
+	## Keeps secondary panels as comfortable slide-up sheets between HUD and TabBar
+	## (never covering the top HUD or full screen, letting players tap scene to close).
+	for panel: Control in [city_map_panel, prestige_panel, mission_panel, settings_panel, minigame_panel]:
+		if is_instance_valid(panel):
+			panel.anchor_left = 0.03
+			panel.anchor_right = 0.97
+			panel.anchor_top = 0.16 if panel == city_map_panel else 0.22
+			panel.anchor_bottom = 1.0
+			panel.offset_left = 0.0
+			panel.offset_right = 0.0
+			panel.offset_top = 0.0
+			panel.offset_bottom = -64.0
+
+
 func _toggle_modal(target: Control) -> void:
 	var was_open: bool = target.visible
 	_hide_all_modals()
-	target.visible = not was_open
+	if not was_open:
+		UIFeedbackHelper.animate_sheet_open(target)
 	_sync_camera_modal_lock()
+
+
+func _on_ui_building_tapped(building_id: String) -> void:
+	if building_id == "store":
+		_hide_all_modals()
+		store_panel.refresh_all()
+		UIFeedbackHelper.animate_sheet_open(store_panel)
+		_sync_camera_modal_lock()
+		return
+	# Building corresponds to a BottomSheet upgrade zone ("station" / "parking" / "car_wash")
+	_hide_all_modals()
+	bottom_sheet.select_zone(building_id, true)
+	bottom_sheet.open_sheet(true, true)
+	tab_bar.set_active_tab("upgrades")
+
+
+func _on_ui_tab_selected(tab_id: String) -> void:
+	match tab_id:
+		"upgrades":
+			if bottom_sheet.is_sheet_open():
+				bottom_sheet.close_sheet(true)
+				tab_bar.set_active_tab("")
+			else:
+				_hide_all_modals()
+				bottom_sheet.open_sheet(true, true)
+				tab_bar.set_active_tab("upgrades")
+		"staff":
+			_toggle_modal(staff_panel)
+			if staff_panel.visible:
+				staff_panel.refresh_all()
+				tab_bar.set_active_tab("staff")
+			else:
+				tab_bar.set_active_tab("")
+		"pump":
+			_toggle_modal(minigame_panel)
+			if minigame_panel.visible:
+				minigame_panel.refresh_ui()
+				tab_bar.set_active_tab("pump")
+			else:
+				tab_bar.set_active_tab("")
+		"empire":
+			_toggle_modal(prestige_panel)
+			if prestige_panel.visible:
+				prestige_panel.refresh_all()
+				tab_bar.set_active_tab("empire")
+			else:
+				tab_bar.set_active_tab("")
+		"missions":
+			_toggle_modal(mission_panel)
+			if mission_panel.visible:
+				mission_panel.refresh_all()
+				tab_bar.set_active_tab("missions")
+			else:
+				tab_bar.set_active_tab("")
 
 
 func _hide_all_modals() -> void:
 	for panel: Control in _modal_panels:
 		if is_instance_valid(panel):
 			panel.visible = false
+	if is_instance_valid(bottom_sheet) and bottom_sheet.visible:
+		bottom_sheet.close_sheet(false)
+	if is_instance_valid(fuel_popup) and fuel_popup.visible:
+		fuel_popup.visible = false
+	if is_instance_valid(tab_bar):
+		tab_bar.set_active_tab("")
 	_sync_camera_modal_lock()
 
 
 func _sync_camera_modal_lock() -> void:
 	if not is_instance_valid(station_view) or not is_instance_valid(station_view.camera):
 		return
-	var any_open: bool = offline_popup.visible or mock_ad_overlay.visible
-	if not any_open:
-		for panel: Control in _modal_panels:
-			if is_instance_valid(panel) and panel.visible:
-				any_open = true
-				break
-	station_view.camera.set_modal_open(any_open)
+	# Keep scene tap active while non-fullscreen sheets are open so tapping the visible scene closes them!
+	var hard_lock: bool = offline_popup.visible or mock_ad_overlay.visible
+	station_view.camera.set_modal_open(hard_lock)
 
 
 func _refresh_hud_badges() -> void:
-	if is_instance_valid(hud) and is_instance_valid(mission_system):
-		hud.set_claimable_missions(mission_system.count_claimable())
+	var claimable_missions: int = mission_system.count_claimable() if is_instance_valid(mission_system) else 0
+	var staff_alerts: int = GameState.count_thirsty_heroes()
+	for hid: String in EconomyManager.get_hero_ids():
+		if GameState.get_hero_level(hid) == 0 and GameState.money >= EconomyManager.get_hero_hire_cost(hid):
+			staff_alerts += 1
+	var affordable_upgrades: int = 0
+	for uid: String in EconomyManager.get_stage_upgrade_ids():
+		var q: Dictionary = EconomyManager.get_upgrade_bulk_quote(uid, 1)
+		if not bool(q.get("is_maxed", true)) and bool(q.get("can_afford", false)):
+			affordable_upgrades += 1
+	var empire_alerts: int = 1 if EconomyManager.get_pending_prestige_badges() > 0 else 0
 	if is_instance_valid(hud):
-		hud.set_thirsty_staff_count(GameState.count_thirsty_heroes())
+		hud.set_claimable_missions(claimable_missions)
+		hud.set_thirsty_staff_count(staff_alerts)
+	if is_instance_valid(tab_bar):
+		tab_bar.set_badge_counts(affordable_upgrades, staff_alerts, empire_alerts, claimable_missions)
 
 
 func _is_debug_allowed() -> bool:

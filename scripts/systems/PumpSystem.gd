@@ -62,6 +62,21 @@ func _check_auto_tanker() -> void:
 				tanker.dispatch_delivery(partial_l, partial_cost, EconomyManager.get_tanker_delivery_time())
 
 
+func dispatch_manual_tanker_order() -> bool:
+	## Player-initiated fuel restock from the HUD FuelPopup (uses exact same cost/batch math).
+	if tanker == null or tanker.is_busy():
+		return false
+	var max_cap: float = EconomyManager.get_tank_capacity()
+	var refill_l: float = minf(EconomyManager.get_tanker_refill_liters(), maxf(0.0, max_cap - GameState.fuel_liters))
+	if refill_l <= 2.0:
+		return false
+	var cost: float = EconomyManager.get_restock_cost(refill_l, false)
+	if not GameState.spend_money(cost):
+		return false
+	tanker.dispatch_delivery(refill_l, cost, EconomyManager.get_tanker_delivery_time())
+	return true
+
+
 func trigger_emergency_refill(free_from_ad: bool = false) -> bool:
 	var max_cap: float = EconomyManager.get_tank_capacity()
 	var emerg_ratio: float = float(EconomyManager.economy_config.get("emergency_refill_ratio", 0.35))

@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
@@ -34,6 +34,11 @@
 [ext_resource type="Script" path="res://scripts/systems/RushHourSystem.gd" id="32"]
 [ext_resource type="Script" path="res://scripts/systems/InteractiveEventSystem.gd" id="33"]
 [ext_resource type="PackedScene" path="res://scenes/ui/StorePanel.tscn" id="34"]
+[ext_resource type="PackedScene" path="res://scenes/ui/BottomSheet.tscn" id="35"]
+[ext_resource type="PackedScene" path="res://scenes/ui/TabBar.tscn" id="36"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SceneQuickActions.tscn" id="37"]
+[ext_resource type="PackedScene" path="res://scenes/ui/EventBanner.tscn" id="38"]
+[ext_resource type="PackedScene" path="res://scenes/ui/FuelPopup.tscn" id="39"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -102,6 +107,17 @@ script = ExtResource("33")
 [node name="UILayer" type="CanvasLayer" parent="."]
 
 [node name="HUD" parent="UILayer" instance=ExtResource("13")]
+
+[node name="EventBanner" parent="UILayer" instance=ExtResource("38")]
+
+[node name="SceneQuickActions" parent="UILayer" instance=ExtResource("37")]
+
+[node name="BottomSheet" parent="UILayer" instance=ExtResource("35")]
+
+[node name="TabBar" parent="UILayer" instance=ExtResource("36")]
+
+[node name="FuelPopup" parent="UILayer" instance=ExtResource("39")]
+visible = false
 
 [node name="TutorialOverlay" parent="UILayer" instance=ExtResource("20")]
 visible = false

@@ -1,0 +1,183 @@
+extends Node
+## Automated multi-aspect Godot UI screenshot & zero-clipping layout verifier.
+## Run via:
+##   Godot_v4.7.2-stable_win64_console.exe --path d:\petrol-idle-tycoon -- res://tools/capture_ui_ratios.tscn
+## Or via SceneTree script:
+##   Godot_v4.7.2-stable_win64_console.exe --path d:\petrol-idle-tycoon --capture-tag=u1 --capture-ratios=450x800,1080x2400,768x1024
+
+const BASE_W: float = 360.0
+const BASE_H: float = 640.0
+const ARTIFACT_DIR: String = "C:/Users/Acer/.gemini/antigravity/brain/ae85c10f-dc1a-47ff-8ae5-c4bb875d2c3d"
+
+var _tag: String = "u1"
+var _ratios: Array[Vector2i] = [
+	Vector2i(450, 800),
+	Vector2i(1080, 2400),
+	Vector2i(768, 1024)
+]
+var _expand_sheet: bool = false
+var _show_event: bool = false
+var _show_fuel_popup: bool = false
+var _show_map: bool = false
+var _seed_money: float = 1850.0
+
+
+func _ready() -> void:
+	_parse_args()
+	call_deferred("_run_captures")
+
+
+func _parse_args() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--tag="):
+			_tag = arg.substr(6)
+		elif arg.begins_with("--ratios="):
+			_ratios.clear()
+			for part: String in arg.substr(9).split(","):
+				var wh: PackedStringArray = part.split("x")
+				if wh.size() == 2:
+					_ratios.append(Vector2i(int(wh[0]), int(wh[1])))
+		elif arg.begins_with("--money="):
+			_seed_money = float(arg.substr(8))
+		elif arg == "--expand-sheet":
+			_expand_sheet = true
+		elif arg == "--show-event":
+			_show_event = true
+		elif arg == "--show-fuel-popup":
+			_show_fuel_popup = true
+		elif arg == "--show-map":
+			_show_map = true
+
+
+func _run_captures() -> void:
+	var main_packed: PackedScene = load("res://scenes/main/Main.tscn") as PackedScene
+	if main_packed == null:
+		printerr("[CAPTURE] Failed to load Main.tscn")
+		get_tree().quit(1)
+		return
+
+	var total_clips: int = 0
+	for res: Vector2i in _ratios:
+		var clips: int = await _capture_one(main_packed, res)
+		total_clips += clips
+
+	print("[CAPTURE] Done tag=%s | total_clip_warnings=%d" % [_tag, total_clips])
+	get_tree().quit(0)
+
+
+func _capture_one(main_packed: PackedScene, target_res: Vector2i) -> int:
+	var svp: SubViewport = SubViewport.new()
+	svp.size = target_res
+	var scale_f: float = minf(float(target_res.x) / BASE_W, float(target_res.y) / BASE_H)
+	var logical_w: int = int(roundf(float(target_res.x) / scale_f))
+	var logical_h: int = int(roundf(float(target_res.y) / scale_f))
+	svp.size_2d_override = Vector2i(logical_w, logical_h)
+	svp.size_2d_override_stretch = true
+	svp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svp.transparent_bg = false
+	add_child(svp)
+
+	var main_inst: Node = main_packed.instantiate()
+	svp.add_child(main_inst)
+
+	# Hide splash & tutorial so we inspect the real gameplay HUD/scene
+	var splash: Node = main_inst.get_node_or_null("UILayer/SplashOverlay")
+	if splash != null and splash is Control:
+		(splash as Control).visible = false
+	var tut: Node = main_inst.get_node_or_null("UILayer/TutorialOverlay")
+	if tut != null and tut is Control:
+		(tut as Control).visible = false
+	var off: Node = main_inst.get_node_or_null("UILayer/OfflinePopup")
+	if off != null and off is Control:
+		(off as Control).visible = false
+
+	# Seed realistic mid-game preview state
+	GameState.money = _seed_money
+	GameState.preferred_bulk_mode = 1
+	GameState.gold_badges = 12
+	GameState.set_upgrade_level("pump_count", 1)
+	GameState.set_upgrade_level("pump_speed", 2)
+	GameState.set_upgrade_level("tank_capacity", 3)
+	GameState.set_upgrade_level("tire_garage", 1)
+	GameState.set_upgrade_level("parking_lot", 2)
+	GameState.set_upgrade_level("car_wash", 1)
+	GameState.fuel_liters = 147.0
+	EventBus.money_changed.emit(GameState.money, 0.0)
+	EventBus.badges_changed.emit(GameState.gold_badges, 0)
+	EventBus.fuel_changed.emit(GameState.fuel_liters, EconomyManager.get_tank_capacity())
+	var bs_init: Node = main_inst.get_node_or_null("UILayer/BottomSheet")
+	if bs_init != null and bs_init.has_method("set_bulk_mode"):
+		bs_init.call("set_bulk_mode", 1, false)
+
+	var hud_node: Node = main_inst.get_node_or_null("UILayer/HUD")
+	if hud_node != null and hud_node.has_method("refresh_all"):
+		hud_node.call("refresh_all")
+
+	if _expand_sheet:
+		var bs: Node = main_inst.get_node_or_null("UILayer/BottomSheet")
+		if bs != null and bs.has_method("set_expanded"):
+			bs.call("set_expanded", true, false)
+
+	if _show_event:
+		EventBus.ui_event_banner_requested.emit(
+			"ui_icon_rush_0",
+			"GIỜ CAO ĐIỂM x3 (28s)",
+			"",
+			"",
+			false
+		)
+
+	if _show_fuel_popup:
+		EventBus.ui_fuel_popup_requested.emit()
+
+	if _show_map:
+		GameState.set_branch_level("branch_town", 2)
+		GameState.set_branch_level("branch_highway", 1)
+		EventBus.ui_city_map_requested.emit()
+
+	# Wait several frames so containers & camera settle
+	for _i: int in range(8):
+		await get_tree().process_frame
+
+	# Check UI clipping on visible top-level Controls
+	var clips: int = _audit_ui_clipping(main_inst.get_node_or_null("UILayer"), Vector2(float(logical_w), float(logical_h)))
+
+	var img: Image = svp.get_texture().get_image()
+	# Scale super-tall screenshots down slightly for fast artifact viewing while preserving exact aspect ratio
+	if img.get_height() > 1200:
+		var ratio: float = 1200.0 / float(img.get_height())
+		img.resize(int(roundf(float(img.get_width()) * ratio)), 1200, Image.INTERPOLATE_NEAREST)
+
+	var out_path: String = "%s/capture_%s_%dx%d.png" % [ARTIFACT_DIR, _tag, target_res.x, target_res.y]
+	img.save_png(out_path)
+	print("[CAPTURE] Saved %s (logical=%dx%d, clips=%d)" % [out_path, logical_w, logical_h, clips])
+
+	svp.queue_free()
+	await get_tree().process_frame
+	return clips
+
+
+func _audit_ui_clipping(ui_layer: Node, vp_size: Vector2) -> int:
+	if ui_layer == null:
+		return 0
+	var warnings: int = 0
+	var stack: Array[Node] = [ui_layer]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is Control:
+			var ctrl: Control = cur as Control
+			if not ctrl.visible:
+				continue
+			# Skip ScrollContainer children which intentionally scroll beyond bounds
+			if ctrl.get_parent() is ScrollContainer:
+				continue
+			if ctrl is Button or ctrl is PanelContainer:
+				var r: Rect2 = ctrl.get_global_rect()
+				if r.size.x > 1.0 and r.size.y > 1.0:
+					if r.end.x > vp_size.x + 2.0 or r.position.x < -2.0:
+						warnings += 1
+						print("[CLIP_WARN] %s rect=%s exceeds vp_w=%.1f" % [ctrl.get_path(), str(r), vp_size.x])
+		for child: Node in cur.get_children():
+			stack.append(child)
+	return warnings

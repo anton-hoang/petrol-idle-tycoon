@@ -1,0 +1,66 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/EventBanner.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_rush_0.png" id="2"]
+
+[node name="EventBanner" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 88.0
+offset_bottom = 134.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="BannerMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 2
+
+[node name="PillPanel" type="PanelContainer" parent="BannerMargin"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_type_variation = &"PillEventPurple"
+
+[node name="PillHBox" type="HBoxContainer" parent="BannerMargin/PillPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="EventIcon" type="TextureRect" parent="BannerMargin/PillPanel/PillHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EventLabel" type="Label" parent="BannerMargin/PillPanel/PillHBox"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelTitle"
+text = "GIỜ CAO ĐIỂM x3!"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="ActionBtn" type="Button" parent="BannerMargin/PillPanel/PillHBox"]
+visible = false
+custom_minimum_size = Vector2(88, 36)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"BtnDangerRed"
+text = "Xử lý!"

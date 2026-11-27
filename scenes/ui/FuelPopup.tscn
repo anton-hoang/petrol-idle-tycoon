@@ -1,0 +1,99 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/FuelPopup.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_fuel_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_ad_0.png" id="3"]
+
+[node name="FuelPopup" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 88.0
+offset_bottom = 316.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="PopupMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 4
+
+[node name="PopupPanel" type="PanelContainer" parent="PopupMargin"]
+layout_mode = 2
+theme_type_variation = &"PanelPopup"
+
+[node name="VBox" type="VBoxContainer" parent="PopupMargin/PopupPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderRow" type="HBoxContainer" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="FuelIcon" type="TextureRect" parent="PopupMargin/PopupPanel/VBox/HeaderRow"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="PopupMargin/PopupPanel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelTitle"
+text = "Kho Xăng & Giá Thị Trường"
+clip_text = true
+
+[node name="BtnClose" type="Button" parent="PopupMargin/PopupPanel/VBox/HeaderRow"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnDangerRed"
+text = "X"
+
+[node name="StockLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelBody"
+text = "Tồn kho: 147 / 305 L (48%)"
+
+[node name="StockBar" type="ProgressBar" parent="PopupMargin/PopupPanel/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+max_value = 1.0
+value = 0.5
+show_percentage = false
+
+[node name="PriceLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelGainGreen"
+text = "Giá bán hiện tại: $5.0/L"
+
+[node name="TankerLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelMuted"
+text = "Xe bồn sẵn sàng nhập thêm"
+clip_text = true
+
+[node name="BtnOrder" type="Button" parent="PopupMargin/PopupPanel/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
+text = "Nhập hàng"
+
+[node name="BtnAdRefill" type="Button" parent="PopupMargin/PopupPanel/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnGoldAd"
+text = "Nạp miễn phí (Xem QC)"
+icon = ExtResource("3")
