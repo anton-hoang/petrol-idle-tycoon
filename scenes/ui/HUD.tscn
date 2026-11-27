@@ -156,6 +156,13 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "Nâng cấp"
 
+[node name="BtnCityMap" type="Button" parent="SafeMargin/RootVBox/BottomBar"]
+custom_minimum_size = Vector2(44, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Bản đồ"
+
 [node name="BtnPrestige" type="Button" parent="SafeMargin/RootVBox/BottomBar"]
 custom_minimum_size = Vector2(44, 18)
 layout_mode = 2

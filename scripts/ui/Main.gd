@@ -16,9 +16,11 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var tutorial_system: TutorialSystem = $Systems/TutorialSystem
 @onready var ad_service: MockAdService = $Systems/MockAdService
 @onready var iap_service: MockIAPService = $Systems/MockIAPService
+@onready var branch_system: BranchSystem = $Systems/BranchSystem
 
 @onready var hud: HUD = $UILayer/HUD
 @onready var upgrade_panel: UpgradePanel = $UILayer/UpgradePanel
+@onready var city_map_panel: CityMapPanel = $UILayer/CityMapPanel
 @onready var prestige_panel: PrestigePanel = $UILayer/PrestigePanel
 @onready var mission_panel: MissionPanel = $UILayer/MissionPanel
 @onready var settings_panel: SettingsPanel = $UILayer/SettingsPanel
@@ -35,6 +37,7 @@ var _modal_panels: Array[Control] = []
 func _ready() -> void:
 	_modal_panels = [
 		upgrade_panel,
+		city_map_panel,
 		prestige_panel,
 		mission_panel,
 		settings_panel,
@@ -61,6 +64,7 @@ func _ready() -> void:
 
 	prestige_panel.bind_system(prestige_system)
 	mission_panel.bind_system(mission_system)
+	city_map_panel.bind_system(branch_system)
 
 	_connect_signals()
 
@@ -94,6 +98,11 @@ func _connect_signals() -> void:
 		if upgrade_panel.visible:
 			upgrade_panel.refresh_all()
 	)
+	hud.city_map_toggled.connect(func() -> void:
+		_toggle_modal(city_map_panel)
+		if city_map_panel.visible:
+			city_map_panel.refresh_all()
+	)
 	hud.prestige_toggled.connect(func() -> void:
 		_toggle_modal(prestige_panel)
 		if prestige_panel.visible:
@@ -122,6 +131,7 @@ func _connect_signals() -> void:
 	hud.event_action_pressed.connect(event_system.handle_hud_action)
 
 	upgrade_panel.close_requested.connect(_hide_all_modals)
+	city_map_panel.close_requested.connect(_hide_all_modals)
 	prestige_panel.close_requested.connect(_hide_all_modals)
 	mission_panel.close_requested.connect(_hide_all_modals)
 	settings_panel.close_requested.connect(_hide_all_modals)

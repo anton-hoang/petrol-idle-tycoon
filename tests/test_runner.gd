@@ -8,7 +8,8 @@ func _init() -> void:
 		TestNumberFormatter.new(),
 		TestEconomy.new(),
 		TestSaveManager.new(),
-		TestMetaSystems.new()
+		TestMetaSystems.new(),
+		TestBranches.new()
 	]
 	var total_passed: int = 0
 	var total_failed: int = 0

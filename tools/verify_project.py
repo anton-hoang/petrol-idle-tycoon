@@ -76,6 +76,13 @@ def check_json_files() -> list[str]:
             if item["name_key"] not in vi_keys:
                 errors.append(f"Mission/Ach {item['id']} missing loc key: {item['name_key']}")
 
+    # Check city branches JSON & localization keys
+    br_doc = loaded.get("data/city/branches.json", {})
+    for br in br_doc.get("branches", []):
+        for kfield in ("name_key", "district_key", "desc_key"):
+            if br[kfield] not in vi_keys:
+                errors.append(f"Branch {br['id']} missing loc key: {br[kfield]}")
+
     # Check font glyph coverage and strict BMFont syntax (no spaces after '=')
     fnt_path = ROOT / "assets/fonts/pixel_vi.fnt"
     if fnt_path.exists():

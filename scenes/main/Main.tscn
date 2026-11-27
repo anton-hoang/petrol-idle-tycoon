@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
@@ -21,6 +21,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/ManualPumpMinigame.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://scenes/ui/TutorialOverlay.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DebugPanel.tscn" id="21"]
+[ext_resource type="Script" path="res://scripts/systems/BranchSystem.gd" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/ui/CityMapPanel.tscn" id="23"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -59,6 +61,9 @@ script = ExtResource("11")
 [node name="MockIAPService" type="Node" parent="Systems"]
 script = ExtResource("12")
 
+[node name="BranchSystem" type="Node" parent="Systems"]
+script = ExtResource("22")
+
 [node name="UILayer" type="CanvasLayer" parent="."]
 
 [node name="HUD" parent="UILayer" instance=ExtResource("13")]
@@ -67,6 +72,9 @@ script = ExtResource("12")
 visible = false
 
 [node name="UpgradePanel" parent="UILayer" instance=ExtResource("14")]
+visible = false
+
+[node name="CityMapPanel" parent="UILayer" instance=ExtResource("23")]
 visible = false
 
 [node name="PrestigePanel" parent="UILayer" instance=ExtResource("15")]

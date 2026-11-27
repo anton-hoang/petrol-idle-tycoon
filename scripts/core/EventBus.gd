@@ -30,9 +30,13 @@ signal event_ended(event_id: String)
 signal event_progress_updated(event_id: String, remaining_sec: float, extra_info: Dictionary)
 signal inspector_resolved(passed: bool, delta_money: float)
 
-# Meta: Prestige, Missions, Offline, Tutorial
+# Meta: Prestige, Missions, Offline, Tutorial, City Branches
 signal prestige_completed(badges_earned: int, total_badges: int)
 signal prestige_skill_purchased(skill_id: String, new_level: int)
+signal branch_unlocked(branch_id: String, cost: float)
+signal branch_upgraded(branch_id: String, new_level: int, cost: float)
+signal active_branch_changed(branch_id: String)
+signal branch_income_tick(total_branch_income: float)
 signal mission_completed(mission_id: String)
 signal mission_claimed(mission_id: String, reward_type: String, reward_amount: float)
 signal offline_earnings_ready(away_seconds: float, base_earnings: float)

@@ -9,6 +9,8 @@ var upgrade_order: Array[String] = []
 var vehicles_by_id: Dictionary = {}
 var skills_by_id: Dictionary = {}
 var skill_branches: Array[Dictionary] = []
+var branches_by_id: Dictionary = {}
+var branch_order: Array[String] = []
 
 
 func _ready() -> void:
@@ -60,10 +62,22 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 	var dn: Dictionary = economy_config.get("day_night", {}) as Dictionary
 	if GameState != null:
 		GameState.time_manager.configure(
-			float(dn.get("cycle_duration_sec", 180.0)),
-			float(dn.get("night_start", 0.72)),
-			float(dn.get("night_end", 0.22))
+			float(dn.get("cycle_duration_sec", 240.0)),
+			float(dn.get("night_start", 0.78)),
+			float(dn.get("night_end", 0.12))
 		)
+
+	branches_by_id.clear()
+	branch_order.clear()
+	var br_doc: Dictionary = DataLoader.load_json("res://data/city/branches.json")
+	var br_list: Array = br_doc.get("branches", []) as Array
+	for b_raw: Variant in br_list:
+		if typeof(b_raw) == TYPE_DICTIONARY:
+			var bd: Dictionary = b_raw as Dictionary
+			var bid: String = str(bd.get("id", ""))
+			if not bid.is_empty():
+				branches_by_id[bid] = bd
+				branch_order.append(bid)
 
 
 func get_stage_upgrade_ids() -> Array[String]:
@@ -96,6 +110,82 @@ func get_vehicle_def(vehicle_id: String) -> Dictionary:
 
 func get_skill_def(skill_id: String) -> Dictionary:
 	return skills_by_id.get(skill_id, {}) as Dictionary
+
+
+func get_branch_def(branch_id: String) -> Dictionary:
+	return branches_by_id.get(branch_id, {}) as Dictionary
+
+
+func get_branch_ids() -> Array[String]:
+	return branch_order.duplicate()
+
+
+static func compute_branch_upgrade_cost(base_cost: float, growth_rate: float, current_level: int, discount_ratio: float = 0.0) -> float:
+	var step: int = maxi(0, current_level - 1)
+	return compute_level_cost(base_cost, growth_rate, step, discount_ratio)
+
+
+static func compute_branch_income(base_income: float, income_growth: float, level: int, global_mult: float = 1.0) -> float:
+	if level <= 0:
+		return 0.0
+	return base_income * pow(income_growth, float(level - 1)) * maxf(0.1, global_mult)
+
+
+func get_branch_empire_bonus(bonus_type: String) -> float:
+	if GameState == null or bonus_type.is_empty():
+		return 0.0
+	var total: float = 0.0
+	for bid: String in branch_order:
+		if GameState.get_branch_level(bid) >= 1:
+			var bd: Dictionary = branches_by_id[bid] as Dictionary
+			if str(bd.get("global_bonus_type", "")) == bonus_type:
+				total += float(bd.get("global_bonus_value", 0.0))
+	return total
+
+
+func get_branch_unlock_cost(branch_id: String) -> float:
+	var bd: Dictionary = get_branch_def(branch_id)
+	if bd.is_empty():
+		return 0.0
+	var raw_c: float = float(bd.get("unlock_cost", 0.0))
+	if raw_c <= 0.0:
+		return 0.0
+	return maxf(1.0, raw_c * (1.0 - get_upgrade_discount_ratio()))
+
+
+func get_branch_upgrade_cost(branch_id: String) -> float:
+	var bd: Dictionary = get_branch_def(branch_id)
+	if bd.is_empty() or GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_branch_level(branch_id)
+	return compute_branch_upgrade_cost(
+		float(bd.get("upgrade_base_cost", 200.0)),
+		float(bd.get("upgrade_growth_rate", 1.35)),
+		lvl,
+		get_upgrade_discount_ratio()
+	)
+
+
+func get_branch_income_per_sec(branch_id: String) -> float:
+	var bd: Dictionary = get_branch_def(branch_id)
+	if bd.is_empty() or GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_branch_level(branch_id)
+	if lvl <= 0:
+		return 0.0
+	return compute_branch_income(
+		float(bd.get("base_income_per_sec", 0.0)),
+		float(bd.get("income_level_growth", 1.25)),
+		lvl,
+		get_global_income_multiplier()
+	)
+
+
+func get_total_branch_passive_income_per_sec() -> float:
+	var total: float = 0.0
+	for bid: String in branch_order:
+		total += get_branch_income_per_sec(bid)
+	return total
 
 
 # ---------------------------------------------------------------------------
@@ -269,7 +359,7 @@ func get_prestige_multiplier() -> float:
 
 func get_global_income_multiplier() -> float:
 	var mult: float = get_prestige_multiplier()
-	mult *= (1.0 + get_skill_effect_total("global_income_mult"))
+	mult *= (1.0 + get_skill_effect_total("global_income_mult") + get_branch_empire_bonus("global_income_mult"))
 	if GameState != null:
 		var cashier_lvl: int = GameState.get_upgrade_level("cashier")
 		if cashier_lvl > 0:
@@ -372,7 +462,7 @@ func get_spawn_interval_sec() -> float:
 	var min_int: float = float(stage_config.get("min_spawn_interval_sec", 0.65))
 	var sign_lvl: int = GameState.get_upgrade_level("signage_lights") if GameState != null else 0
 	var sign_def: Dictionary = get_upgrade_def("signage_lights")
-	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult"))
+	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult") + get_branch_empire_bonus("spawn_rate_mult"))
 	return maxf(min_int, base_int / maxf(0.2, rate_mult))
 
 
@@ -438,7 +528,7 @@ func get_analytical_income_per_sec() -> float:
 	var pumps: float = float(maxi(1, GameState.get_upgrade_level("pump_count")))
 	var capacity_per_sec: float = pumps / (avg_pump_time + 0.8) # +0.8s drive-in/out overhead
 	var effective_cars_per_sec: float = minf(arrivals_per_sec, capacity_per_sec)
-	return effective_cars_per_sec * avg_income
+	return effective_cars_per_sec * avg_income + get_total_branch_passive_income_per_sec()
 
 
 func get_recommended_upgrade_id() -> String:

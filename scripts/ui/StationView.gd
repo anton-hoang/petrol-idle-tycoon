@@ -55,6 +55,7 @@ func _ready() -> void:
 	EventBus.coin_burst_requested.connect(_on_coin_burst_requested)
 	EventBus.event_started.connect(_on_event_started)
 	EventBus.event_ended.connect(_on_event_ended)
+	EventBus.active_branch_changed.connect(_on_active_branch_changed)
 
 	refresh_all_visual_upgrades()
 
@@ -288,3 +289,11 @@ func _on_event_started(event_id: String, _dur: float) -> void:
 func _on_event_ended(event_id: String) -> void:
 	if event_id == "rainstorm":
 		rain_particles.emitting = false
+
+
+func _on_active_branch_changed(branch_id: String) -> void:
+	var bd: Dictionary = EconomyManager.get_branch_def(branch_id)
+	if bd.is_empty():
+		return
+	var bname: String = Localization.tr_key(str(bd.get("name_key", branch_id)))
+	EventBus.floating_text_requested.emit(bname, Vector2(240.0, 96.0), Color("#ffe066"))

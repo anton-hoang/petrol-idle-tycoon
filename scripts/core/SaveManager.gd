@@ -2,7 +2,7 @@ extends Node
 ## Autoload: SaveManager
 ## Atomic JSON persistence with automatic backup fallback, versioning, migration, and 30s auto-save.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 const DEFAULT_SAVE_PATH: String = "user://save.json"
 const DEFAULT_BACKUP_PATH: String = "user://save.json.bak"
 const DEFAULT_TMP_PATH: String = "user://save.json.tmp"
@@ -168,6 +168,17 @@ static func migrate_save_data(raw_wrapper: Dictionary) -> Dictionary:
 				"language_override": ""
 			}
 		ver = 2
+
+	# v2 -> v3 migration:
+	# - Initialize multi-branch city map state ("branch_levels", "active_branch_id", "max_branches_unlocked_total")
+	if ver < 3:
+		if not state.has("branch_levels"):
+			state["branch_levels"] = {"branch_village": 1}
+		if not state.has("active_branch_id"):
+			state["active_branch_id"] = "branch_village"
+		if not state.has("max_branches_unlocked_total"):
+			state["max_branches_unlocked_total"] = 1
+		ver = 3
 
 	data["save_version"] = ver
 	data["state"] = state

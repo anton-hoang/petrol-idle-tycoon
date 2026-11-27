@@ -5,14 +5,16 @@ extends Node
 
 var time_manager: TimeManager = TimeManager.new()
 
-# Current stage
+# Current stage & city branches
 var current_stage_id: String = "stage_1"
+var active_branch_id: String = "branch_village"
 
 # Run-scoped resources (reset on Prestige)
 var money: float = 25.0
 var run_revenue: float = 0.0
 var fuel_liters: float = 80.0
 var upgrade_levels: Dictionary = {} # upgrade_id -> int
+var branch_levels: Dictionary = {"branch_village": 1} # branch_id -> int (0 = locked, >=1 = unlocked)
 var vehicles_served_run: int = 0
 var upgrades_bought_run: int = 0
 
@@ -24,6 +26,7 @@ var prestige_count: int = 0
 var lifetime_revenue: float = 0.0
 var vehicles_served_total: int = 0
 var vips_served_total: int = 0
+var max_branches_unlocked_total: int = 1
 var claimed_missions: Dictionary = {} # mission_id -> true
 var unlocked_skins: Array[String] = ["default"]
 var tutorial_step: int = 0
@@ -77,6 +80,23 @@ func set_upgrade_level(upgrade_id: String, lvl: int) -> void:
 
 func get_skill_level(skill_id: String) -> int:
 	return int(skill_levels.get(skill_id, 0))
+
+
+func get_branch_level(branch_id: String) -> int:
+	return int(branch_levels.get(branch_id, 0))
+
+
+func set_branch_level(branch_id: String, lvl: int) -> void:
+	branch_levels[branch_id] = maxi(0, lvl)
+	max_branches_unlocked_total = maxi(max_branches_unlocked_total, get_unlocked_branch_count())
+
+
+func get_unlocked_branch_count() -> int:
+	var c: int = 0
+	for k: Variant in branch_levels.keys():
+		if int(branch_levels[k]) >= 1:
+			c += 1
+	return maxi(1, c)
 
 
 func has_manager() -> bool:
@@ -224,16 +244,22 @@ func reset_for_prestige(badges_earned: int) -> void:
 	run_revenue = 0.0
 	vehicles_served_run = 0
 	upgrades_bought_run = 0
+	active_branch_id = "branch_village"
+	branch_levels = {"branch_village": 1}
 	_income_window.clear()
 	init_default_upgrades()
 	if EventBus != null:
 		EventBus.money_changed.emit(money, 0.0)
 		EventBus.fuel_changed.emit(fuel_liters, EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0)
+		EventBus.active_branch_changed.emit(active_branch_id)
 		EventBus.prestige_completed.emit(badges_earned, gold_badges)
 
 
 func reset_all() -> void:
 	current_stage_id = "stage_1"
+	active_branch_id = "branch_village"
+	branch_levels = {"branch_village": 1}
+	max_branches_unlocked_total = 1
 	gold_badges = 0
 	total_badges_earned = 0
 	skill_levels.clear()
@@ -264,10 +290,12 @@ func reset_all() -> void:
 func to_save_dict() -> Dictionary:
 	return {
 		"current_stage_id": current_stage_id,
+		"active_branch_id": active_branch_id,
 		"money": money,
 		"run_revenue": run_revenue,
 		"fuel_liters": fuel_liters,
 		"upgrade_levels": upgrade_levels.duplicate(true),
+		"branch_levels": branch_levels.duplicate(true),
 		"vehicles_served_run": vehicles_served_run,
 		"upgrades_bought_run": upgrades_bought_run,
 		"gold_badges": gold_badges,
@@ -277,6 +305,7 @@ func to_save_dict() -> Dictionary:
 		"lifetime_revenue": lifetime_revenue,
 		"vehicles_served_total": vehicles_served_total,
 		"vips_served_total": vips_served_total,
+		"max_branches_unlocked_total": max_branches_unlocked_total,
 		"claimed_missions": claimed_missions.duplicate(true),
 		"unlocked_skins": unlocked_skins.duplicate(),
 		"tutorial_step": tutorial_step,
@@ -297,11 +326,19 @@ func to_save_dict() -> Dictionary:
 func from_save_dict(data: Dictionary) -> void:
 	init_default_upgrades()
 	current_stage_id = str(data.get("current_stage_id", "stage_1"))
+	active_branch_id = str(data.get("active_branch_id", "branch_village"))
 	money = maxf(0.0, float(data.get("money", money)))
 	run_revenue = maxf(0.0, float(data.get("run_revenue", 0.0)))
 	var saved_upgrades: Dictionary = data.get("upgrade_levels", {}) as Dictionary
 	for k: Variant in saved_upgrades.keys():
 		upgrade_levels[str(k)] = maxi(0, int(saved_upgrades[k]))
+	branch_levels = {"branch_village": 1}
+	var saved_branches: Dictionary = data.get("branch_levels", {}) as Dictionary
+	for k: Variant in saved_branches.keys():
+		branch_levels[str(k)] = maxi(0, int(saved_branches[k]))
+	if int(branch_levels.get("branch_village", 0)) < 1:
+		branch_levels["branch_village"] = 1
+	max_branches_unlocked_total = maxi(get_unlocked_branch_count(), int(data.get("max_branches_unlocked_total", 1)))
 	var max_cap: float = EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0
 	fuel_liters = clampf(float(data.get("fuel_liters", max_cap)), 0.0, max_cap)
 	vehicles_served_run = maxi(0, int(data.get("vehicles_served_run", 0)))

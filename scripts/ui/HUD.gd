@@ -4,6 +4,7 @@ extends Control
 ## resource counters, event banner, and bottom navigation bar.
 
 signal upgrades_toggled()
+signal city_map_toggled()
 signal prestige_toggled()
 signal missions_toggled()
 signal minigame_toggled()
@@ -34,6 +35,7 @@ var _rate_refresh_timer: float = 0.0
 
 @onready var bottom_bar: HBoxContainer = $SafeMargin/RootVBox/BottomBar
 @onready var btn_upgrades: Button = $SafeMargin/RootVBox/BottomBar/BtnUpgrades
+@onready var btn_city_map: Button = $SafeMargin/RootVBox/BottomBar/BtnCityMap
 @onready var btn_prestige: Button = $SafeMargin/RootVBox/BottomBar/BtnPrestige
 @onready var btn_missions: Button = $SafeMargin/RootVBox/BottomBar/BtnMissions
 @onready var btn_hand_pump: Button = $SafeMargin/RootVBox/BottomBar/BtnHandPump
@@ -48,6 +50,7 @@ func _ready() -> void:
 	event_banner.visible = false
 
 	UIThemeHelper.style_button_variant(btn_upgrades, "normal")
+	UIThemeHelper.style_button_variant(btn_city_map, "gold")
 	UIThemeHelper.style_button_variant(btn_prestige, "gold")
 	UIThemeHelper.style_button_variant(btn_missions, "dark")
 	UIThemeHelper.style_button_variant(btn_hand_pump, "normal")
@@ -58,6 +61,10 @@ func _ready() -> void:
 	btn_upgrades.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
 		upgrades_toggled.emit()
+	)
+	btn_city_map.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		city_map_toggled.emit()
 	)
 	btn_prestige.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
@@ -118,6 +125,7 @@ func refresh_all() -> void:
 	_on_market_price_changed(GameState.market_multiplier, EconomyManager.get_effective_fuel_price())
 	_on_ad_boost_changed(GameState.ad_boost_remaining_sec)
 	btn_upgrades.text = Localization.tr_key("btn_upgrades")
+	btn_city_map.text = Localization.tr_key("btn_city_map")
 	btn_prestige.text = Localization.tr_key("btn_prestige")
 	btn_missions.text = Localization.tr_key("btn_missions")
 	btn_hand_pump.text = Localization.tr_key("btn_manual_pump")
