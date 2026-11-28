@@ -19,6 +19,10 @@ var _expand_sheet: bool = false
 var _show_event: bool = false
 var _show_fuel_popup: bool = false
 var _show_map: bool = false
+var _show_fame_popup: bool = false
+var _show_panel: String = ""
+var _visual_tier: String = ""
+var _fresh_start: bool = false
 var _seed_money: float = 1850.0
 
 
@@ -47,6 +51,14 @@ func _parse_args() -> void:
 			_show_fuel_popup = true
 		elif arg == "--show-map":
 			_show_map = true
+		elif arg == "--show-fame-popup":
+			_show_fame_popup = true
+		elif arg.begins_with("--show-panel="):
+			_show_panel = arg.substr(13)
+		elif arg.begins_with("--visual-tier="):
+			_visual_tier = arg.substr(14)
+		elif arg == "--fresh-start":
+			_fresh_start = true
 
 
 func _run_captures() -> void:
@@ -92,20 +104,37 @@ func _capture_one(main_packed: PackedScene, target_res: Vector2i) -> int:
 	if off != null and off is Control:
 		(off as Control).visible = false
 
-	# Seed realistic mid-game preview state
-	GameState.money = _seed_money
-	GameState.preferred_bulk_mode = 1
-	GameState.gold_badges = 12
-	GameState.set_upgrade_level("pump_count", 1)
-	GameState.set_upgrade_level("pump_speed", 2)
-	GameState.set_upgrade_level("tank_capacity", 3)
-	GameState.set_upgrade_level("tire_garage", 1)
-	GameState.set_upgrade_level("parking_lot", 2)
-	GameState.set_upgrade_level("car_wash", 1)
-	GameState.fuel_liters = 147.0
-	EventBus.money_changed.emit(GameState.money, 0.0)
-	EventBus.badges_changed.emit(GameState.gold_badges, 0)
-	EventBus.fuel_changed.emit(GameState.fuel_liters, EconomyManager.get_tank_capacity())
+	# Seed either a true Fresh Start (1 pump, all services locked, 0 Fame) or mid-game state
+	if _fresh_start:
+		GameState.reset_all()
+		var p_sys: Node = main_inst.get_node_or_null("Systems/PumpSystem")
+		if p_sys != null and p_sys.has_method("refresh_pumps"):
+			p_sys.call("refresh_pumps")
+		var s_sys: Node = main_inst.get_node_or_null("Systems/StaffSystem")
+		if s_sys != null and s_sys.has_method("rebuild_staff"):
+			s_sys.call("rebuild_staff")
+		var ped_sys: Node = main_inst.get_node_or_null("Systems/PedestrianSystem")
+		if ped_sys != null and ped_sys.has_method("rebuild_crowd"):
+			ped_sys.call("rebuild_crowd")
+		var sv: Node = main_inst.get_node_or_null("StationView")
+		if sv != null and sv.has_method("refresh_all_visual_upgrades"):
+			sv.call("refresh_all_visual_upgrades")
+		EconomyManager.notify_reputation_update(false)
+	else:
+		GameState.money = _seed_money
+		GameState.preferred_bulk_mode = 1
+		GameState.gold_badges = 12
+		GameState.set_upgrade_level("pump_count", 1)
+		GameState.set_upgrade_level("pump_speed", 2)
+		GameState.set_upgrade_level("tank_capacity", 3)
+		GameState.set_upgrade_level("tire_garage", 1)
+		GameState.set_upgrade_level("parking_lot", 2)
+		GameState.set_upgrade_level("car_wash", 1)
+		GameState.fuel_liters = 147.0
+		EventBus.money_changed.emit(GameState.money, 0.0)
+		EventBus.badges_changed.emit(GameState.gold_badges, 0)
+		EventBus.fuel_changed.emit(GameState.fuel_liters, EconomyManager.get_tank_capacity())
+		EconomyManager.notify_reputation_update(false)
 	var bs_init: Node = main_inst.get_node_or_null("UILayer/BottomSheet")
 	if bs_init != null and bs_init.has_method("set_bulk_mode"):
 		bs_init.call("set_bulk_mode", 1, false)
@@ -131,14 +160,107 @@ func _capture_one(main_packed: PackedScene, target_res: Vector2i) -> int:
 	if _show_fuel_popup:
 		EventBus.ui_fuel_popup_requested.emit()
 
+	if _show_fame_popup:
+		EventBus.ui_fame_popup_requested.emit()
+
 	if _show_map:
 		GameState.set_branch_level("branch_town", 2)
 		GameState.set_branch_level("branch_highway", 1)
 		EventBus.ui_city_map_requested.emit()
 
+	if _visual_tier != "":
+		var sv_v: Node = main_inst.get_node_or_null("StationView")
+		var ps_v: Node = main_inst.get_node_or_null("Systems/PumpSystem")
+		match _visual_tier:
+			"1":
+				GameState.set_upgrade_level("pump_count", 2)
+				GameState.set_upgrade_level("pump_speed", 2)
+				GameState.set_upgrade_level("canopy", 2)
+				GameState.set_upgrade_level("signage_lights", 2)
+				GameState.set_upgrade_level("convenience_store", 0)
+				GameState.market_multiplier = 1.0
+				GameState.time_manager.time_of_day = 0.40
+			"2":
+				GameState.set_upgrade_level("pump_count", 3)
+				GameState.set_upgrade_level("pump_speed", 10)
+				GameState.set_upgrade_level("canopy", 10)
+				GameState.set_upgrade_level("signage_lights", 10)
+				GameState.set_upgrade_level("convenience_store", 3)
+				GameState.set_upgrade_level("car_wash", 2)
+				GameState.market_multiplier = 1.32
+				GameState.time_manager.time_of_day = 0.42
+			"3", "3night":
+				GameState.set_upgrade_level("pump_count", 4)
+				GameState.set_upgrade_level("pump_speed", 20)
+				GameState.set_upgrade_level("canopy", 20)
+				GameState.set_upgrade_level("signage_lights", 20)
+				GameState.set_upgrade_level("convenience_store", 8)
+				GameState.set_upgrade_level("car_wash", 6)
+				GameState.set_upgrade_level("tire_garage", 5)
+				GameState.set_upgrade_level("ev_charger", 4)
+				GameState.market_multiplier = 0.76 if _visual_tier == "3night" else 1.45
+				GameState.time_manager.time_of_day = 0.92 if _visual_tier == "3night" else 0.44
+			"unlock":
+				GameState.set_upgrade_level("pump_count", 2)
+				GameState.set_upgrade_level("pump_speed", 7)
+				GameState.set_upgrade_level("canopy", 7)
+				GameState.set_upgrade_level("signage_lights", 7)
+				GameState.set_upgrade_level("convenience_store", 0)
+				GameState.set_upgrade_level("car_wash", 0)
+				GameState.time_manager.time_of_day = 0.42
+		if ps_v != null and ps_v.has_method("refresh_pumps"):
+			ps_v.call("refresh_pumps")
+		if sv_v != null and sv_v.has_method("refresh_all_visual_upgrades"):
+			sv_v.call("refresh_all_visual_upgrades")
+		EventBus.market_price_changed.emit(GameState.market_multiplier, EconomyManager.get_effective_fuel_price())
+		if _visual_tier == "unlock" and sv_v != null and sv_v.has_method("trigger_building_unlock_fx"):
+			GameState.set_upgrade_level("convenience_store", 1)
+			GameState.set_upgrade_level("car_wash", 1)
+			sv_v.call("trigger_building_unlock_fx", "store")
+			sv_v.call("trigger_building_unlock_fx", "car_wash")
+
+	if _show_panel != "":
+		match _show_panel:
+			"staff":
+				GameState.set_hero_level("bac_ba", 2)
+				GameState.staff_stamina["bac_ba"] = 62.0
+				GameState.set_hero_level("chi_lan", 1)
+				GameState.staff_stamina["chi_lan"] = 12.0
+				EventBus.ui_tab_selected.emit("staff")
+			"store":
+				GameState.set_upgrade_level("convenience_store", 2)
+				GameState.set_shelf_level("energy_drink", 3)
+				GameState.set_shelf_level("iced_coffee", 1)
+				EventBus.ui_building_tapped.emit("store")
+			"prestige":
+				GameState.run_revenue = 1850000.0
+				GameState.lifetime_revenue = 1850000.0
+				EventBus.ui_tab_selected.emit("empire")
+			"mission":
+				GameState.vehicles_served_run = 4
+				GameState.vehicles_served_total = 4
+				GameState.upgrades_bought_run = 2
+				EventBus.ui_tab_selected.emit("missions")
+			"settings":
+				if hud_node != null:
+					hud_node.emit_signal("settings_toggled")
+			"pump", "pump_active":
+				EventBus.ui_tab_selected.emit("pump")
+
 	# Wait several frames so containers & camera settle
-	for _i: int in range(8):
+	for _i: int in range(10):
 		await get_tree().process_frame
+
+	if _show_panel == "pump_active":
+		var mg: Node = main_inst.get_node_or_null("UILayer/ManualPumpMinigame")
+		if mg != null:
+			mg.set("_is_holding", true)
+			mg.set("_fill_value", 0.72)
+			mg.call("_update_gauge_visual")
+			for _j: int in range(3):
+				await get_tree().process_frame
+				mg.set("_fill_value", 0.75)
+				mg.call("_update_gauge_visual")
 
 	# Check UI clipping on visible top-level Controls
 	var clips: int = _audit_ui_clipping(main_inst.get_node_or_null("UILayer"), Vector2(float(logical_w), float(logical_h)))

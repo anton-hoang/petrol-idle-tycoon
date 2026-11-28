@@ -23,6 +23,7 @@ var _tex_active: Texture2D = null
 var _tex_lamp: Texture2D = null
 var _tex_cash_bag: Texture2D = null
 var _tex_drop: Texture2D = null
+var _current_tier: int = 1
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var lamp_glow: Sprite2D = $LampGlow
@@ -55,20 +56,29 @@ func _ready() -> void:
 
 	EventBus.day_night_updated.connect(_on_day_night_updated)
 	EventBus.upgrade_purchased.connect(_on_upgrade_changed)
+	EventBus.game_loaded.connect(func(_ok: bool) -> void: _load_tier_textures(false))
+	EventBus.prestige_completed.connect(func(_e: int, _t: int) -> void: _load_tier_textures(false))
 
 
-func _load_tier_textures() -> void:
+func _load_tier_textures(animate_bounce: bool = false) -> void:
 	var spd_lvl: int = GameState.get_upgrade_level("pump_speed") if GameState != null else 0
-	var tier: int = 3 if spd_lvl >= 12 else (2 if spd_lvl >= 3 else 1)
+	var tier: int = EconomyManager.get_visual_tier(spd_lvl) if EconomyManager != null else (3 if spd_lvl >= 16 else (2 if spd_lvl >= 6 else 1))
+	var evolved: bool = animate_bounce and tier > _current_tier and is_unlocked
+	_current_tier = tier
 	_tex_idle = load("res://assets/sprites/buildings/bld_td_pump_lv%d_idle_01.png" % tier) as Texture2D
 	_tex_active = load("res://assets/sprites/buildings/bld_td_pump_lv%d_active_01.png" % tier) as Texture2D
 	if sprite != null:
 		sprite.texture = _tex_active if is_pumping else _tex_idle
+		if evolved:
+			var tw: Tween = create_tween()
+			sprite.scale = Vector2(1.25, 0.78)
+			tw.tween_property(sprite, "scale", Vector2(0.92, 1.15), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(sprite, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func _on_upgrade_changed(uid: String, _lvl: int, _added: int, _cost: float) -> void:
 	if uid == "pump_speed":
-		_load_tier_textures()
+		_load_tier_textures(true)
 
 
 func set_unlocked(unlocked: bool) -> void:
@@ -214,4 +224,5 @@ func _on_day_night_updated(_time_of_day: float, _is_night: bool) -> void:
 		return
 	var nf: float = GameState.time_manager.get_night_factor()
 	lamp_glow.visible = nf > 0.15
-	lamp_glow.modulate.a = nf * 0.9
+	var tier_boost: float = 1.18 if _current_tier >= 3 else 0.90
+	lamp_glow.modulate.a = clampf(nf * tier_boost, 0.0, 1.0)

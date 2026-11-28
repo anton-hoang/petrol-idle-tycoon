@@ -22,9 +22,19 @@ var _bubble_cooldown: float = 0.0
 var _neon_nodes: Array[Sprite2D] = []
 var _garage_drop_highlight: ColorRect = null
 var _alert_bubbles: Dictionary = {} # building_key -> UpgradeAlertBubble
+var _lock_overlays: Dictionary = {} # building_key -> LockedBuildingOverlay
+var _lock_rects: Dictionary = {} # building_key -> Rect2
+var _unlocking_buildings: Dictionary = {} # building_key -> true while ConstructionUnlockFX plays
 var _hud_money_screen_pos: Vector2 = Vector2(180.0, 28.0)
+var _ground_tier_overlay: StationGroundTierOverlay = null
+var _canopy_led_strip: CanopyLedStrip = null
+var _price_totem_display: PriceTotemDisplay = null
+var _canopy_tier: int = 1
+var _active_branch_roof_path: String = "res://assets/sprites/buildings/bld_roof_branch_village_01.png"
 
 @onready var camera: StationCamera = $StationCamera
+@onready var ground_layer: Node2D = $GroundLayer
+@onready var canopy_overlay: Node2D = $CanopyOverlay
 @onready var top_forest_fill: ColorRect = $GroundLayer/TopForestFill
 @onready var bottom_road_fill: ColorRect = $GroundLayer/BottomRoadFill
 @onready var plaza_bg: Sprite2D = $GroundLayer/PlazaBg
@@ -32,6 +42,7 @@ var _hud_money_screen_pos: Vector2 = Vector2(180.0, 28.0)
 @onready var garage_sprite: Sprite2D = $GroundLayer/GarageBuilding
 @onready var ev_station_sprite: Sprite2D = $GroundLayer/EVStationBuilding
 @onready var ysort_world: Node2D = $YSortWorld
+@onready var store_counter_sprite: Sprite2D = $YSortWorld/StoreCounter
 @onready var totem_sprite: Sprite2D = $YSortWorld/PriceTotem
 @onready var tank_node: Tank = $YSortWorld/Tank
 @onready var pumps_container: Node2D = $YSortWorld/Pumps
@@ -70,13 +81,20 @@ func _ready() -> void:
 	EventBus.active_branch_changed.connect(_on_active_branch_changed)
 	EventBus.broken_car_dragging.connect(_on_broken_car_dragging)
 	EventBus.money_changed.connect(func(_n: float, _d: float) -> void: _refresh_upgrade_alert_bubbles())
-	EventBus.upgrade_purchased.connect(func(_id: String, _l: int, _a: int, _c: float) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.upgrade_purchased.connect(_on_upgrade_purchased_visuals)
 	EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.language_changed.connect(func(_l: String) -> void:
+		for ov: Variant in _lock_overlays.values():
+			if ov is LockedBuildingOverlay:
+				(ov as LockedBuildingOverlay).refresh_text()
+	)
 	EventBus.ui_money_target_updated.connect(func(sp: Vector2) -> void: _hud_money_screen_pos = sp)
 	if is_instance_valid(camera):
 		camera.world_tapped.connect(_on_world_tapped)
 
+	_build_visual_progression_layers()
 	_build_rush_neon_and_drop_zone()
+	_build_lock_overlays()
 	_build_upgrade_alert_bubbles()
 	apply_branch_theme(GameState.active_branch_id)
 	refresh_all_visual_upgrades()
@@ -103,8 +121,8 @@ func apply_branch_theme(branch_id: String) -> void:
 		plaza_bg.texture = load(plaza_path) as Texture2D
 
 	var roof_path: String = str(bd.get("roof_sprite", "res://assets/sprites/buildings/bld_roof_branch_village_01.png"))
-	if ResourceLoader.exists(roof_path):
-		canopy_sprite.texture = load(roof_path) as Texture2D
+	_active_branch_roof_path = roof_path
+	_update_canopy_visual(GameState.get_upgrade_level("canopy"), false)
 
 	top_forest_fill.color = Color(str(bd.get("top_fill_color", "#265c36")))
 	bottom_road_fill.color = Color(str(bd.get("bottom_fill_color", "#444652")))
@@ -162,14 +180,190 @@ func _setup_fx_pools() -> void:
 
 
 func refresh_all_visual_upgrades() -> void:
+	_unlocking_buildings.clear()
 	_update_store_visual(GameState.get_upgrade_level("convenience_store"))
 	_update_garage_visual(GameState.get_upgrade_level("tire_garage"))
 	_update_ev_station_visual()
+	_update_canopy_visual(GameState.get_upgrade_level("canopy"), false)
+	_update_ground_visual()
+	if is_instance_valid(_price_totem_display):
+		_price_totem_display.refresh_all()
+	for p: Pump in get_pump_nodes():
+		p._load_tier_textures(false)
+	_refresh_lock_overlays()
+
+
+func _build_visual_progression_layers() -> void:
+	# 1. Ground surface progression layer (cracks/patches -> crisp lanes -> luxury LEDs)
+	_ground_tier_overlay = StationGroundTierOverlay.new()
+	ground_layer.add_child(_ground_tier_overlay)
+	ground_layer.move_child(_ground_tier_overlay, plaza_bg.get_index() + 1)
+
+	# 2. Tier 3 Canopy chasing LED perimeter strip + night signage bloom
+	_canopy_led_strip = CanopyLedStrip.new()
+	canopy_overlay.add_child(_canopy_led_strip)
+
+	# 3. Live dynamic LED fuel price & 3-tier sprite controller on PriceTotem
+	if is_instance_valid(totem_sprite):
+		_price_totem_display = PriceTotemDisplay.new()
+		totem_sprite.add_child(_price_totem_display)
+
+
+func _update_canopy_visual(canopy_lvl: int, animate_bounce: bool = false) -> void:
+	var new_tier: int = EconomyManager.get_visual_tier(canopy_lvl)
+	var evolved: bool = animate_bounce and new_tier > _canopy_tier
+	_canopy_tier = new_tier
+
+	var roof_path: String = _active_branch_roof_path
+	if new_tier == 1:
+		roof_path = "res://assets/sprites/buildings/bld_roof_tier1_rustic_01.png"
+	elif new_tier >= 3:
+		roof_path = "res://assets/sprites/buildings/bld_roof_tier3_luxury_01.png"
+
+	if ResourceLoader.exists(roof_path):
+		canopy_sprite.texture = load(roof_path) as Texture2D
+
+	if is_instance_valid(_canopy_led_strip):
+		_canopy_led_strip.set_tier(new_tier)
+
+	if evolved:
+		_bounce_node(canopy_sprite, Vector2(1.06, 0.94))
+		EventBus.floating_text_requested.emit(Localization.tr_key("fx_tier_evolved"), Vector2(342.0, 62.0), Color("#ffe066"))
+		EventBus.screen_shake_requested.emit(2.0, 0.18)
+
+
+func _update_ground_visual() -> void:
+	if is_instance_valid(_ground_tier_overlay):
+		_ground_tier_overlay.set_tier(EconomyManager.get_station_ground_tier())
+
+
+func _bounce_node(node: Node2D, squash: Vector2 = Vector2(1.16, 0.84)) -> void:
+	if not is_instance_valid(node):
+		return
+	var tw: Tween = create_tween()
+	node.scale = squash
+	tw.tween_property(node, "scale", Vector2(2.0 - squash.x, 2.0 - squash.y), 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func trigger_building_unlock_fx(bkey: String) -> void:
+	var rect_val: Variant = _lock_rects.get(bkey, null)
+	if rect_val == null:
+		return
+	var area: Rect2 = rect_val as Rect2
+	_unlocking_buildings[bkey] = true
+
+	var ov: LockedBuildingOverlay = _lock_overlays.get(bkey, null) as LockedBuildingOverlay
+	if ov != null:
+		ov.visible = true
+		var shake_tw: Tween = create_tween()
+		var base_p: Vector2 = area.position
+		for _k: int in range(6):
+			shake_tw.tween_property(ov, "position", base_p + Vector2(2.0, -1.0), 0.04)
+			shake_tw.tween_property(ov, "position", base_p + Vector2(-2.0, 1.0), 0.04)
+		shake_tw.tween_property(ov, "position", base_p, 0.04)
+
+	var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
+	fx_container.add_child(fx)
+	fx.launch(area, func() -> void:
+		_unlocking_buildings.erase(bkey)
+		_apply_building_visual_after_unlock(bkey)
+		_refresh_lock_overlays()
+	)
+
+
+func _apply_building_visual_after_unlock(bkey: String) -> void:
+	match bkey:
+		"store":
+			_update_store_visual(GameState.get_upgrade_level("convenience_store"))
+			_bounce_node(facade_sprite, Vector2(1.06, 0.94))
+			_bounce_node(store_counter_sprite, Vector2(1.22, 0.78))
+		"garage":
+			_update_garage_visual(GameState.get_upgrade_level("tire_garage"))
+			_bounce_node(garage_sprite, Vector2(1.14, 0.86))
+		"ev":
+			_update_ev_station_visual()
+			_bounce_node(ev_station_sprite, Vector2(1.12, 0.88))
+		"car_wash":
+			_bounce_node(facade_sprite, Vector2(1.05, 0.95))
+		"parking":
+			_update_ground_visual()
+
+
+func _on_upgrade_purchased_visuals(uid: String, new_level: int, levels_added: int, _cost: float) -> void:
+	_refresh_upgrade_alert_bubbles()
+
+	var unlock_map: Dictionary = {
+		"convenience_store": "store",
+		"parking_lot": "parking",
+		"car_wash": "car_wash",
+		"tire_garage": "garage",
+		"ev_charger": "ev"
+	}
+	if unlock_map.has(uid) and new_level - levels_added <= 0 and new_level >= 1:
+		trigger_building_unlock_fx(str(unlock_map[uid]))
+		return
+
+	if uid == "canopy":
+		_update_canopy_visual(new_level, true)
+		_update_ground_visual()
+	elif uid == "pump_speed":
+		var prev_t: int = EconomyManager.get_visual_tier(new_level - levels_added)
+		var cur_t: int = EconomyManager.get_visual_tier(new_level)
+		_update_ground_visual()
+		if cur_t > prev_t:
+			EventBus.floating_text_requested.emit(Localization.tr_key("fx_tier_evolved"), Vector2(346.0, 146.0), Color("#ffe066"))
+			EventBus.screen_shake_requested.emit(1.8, 0.16)
+	elif uid == "signage_lights":
+		var prev_t: int = EconomyManager.get_visual_tier(new_level - levels_added)
+		var cur_t: int = EconomyManager.get_visual_tier(new_level)
+		if cur_t > prev_t:
+			_bounce_node(totem_sprite, Vector2(1.16, 0.86))
+			EventBus.floating_text_requested.emit(Localization.tr_key("fx_tier_evolved"), Vector2(236.0, 128.0), Color("#ffe066"))
+
+	_refresh_lock_overlays()
 
 
 func _update_store_visual(lvl: int) -> void:
 	var tier: int = 2 if lvl >= 1 else 1
 	facade_sprite.texture = load("res://assets/sprites/buildings/bld_topdown_facade_lv%d_01.png" % tier) as Texture2D
+	if is_instance_valid(store_counter_sprite):
+		store_counter_sprite.visible = lvl >= 1
+	_refresh_lock_overlays()
+
+
+func _build_lock_overlays() -> void:
+	_lock_rects = {
+		"store": Rect2(246.0, 108.0, 56.0, 44.0),
+		"parking": Rect2(10.0, 152.0, 102.0, 114.0),
+		"garage": Rect2(125.0, 114.0, 54.0, 58.0),
+		"car_wash": Rect2(398.0, 114.0, 52.0, 46.0),
+		"ev": Rect2(464.0, 62.0, 86.0, 94.0)
+	}
+	for k: Variant in _lock_rects.keys():
+		var ov: LockedBuildingOverlay = LockedBuildingOverlay.new()
+		ov.setup(_lock_rects[k] as Rect2)
+		add_child(ov)
+		_lock_overlays[str(k)] = ov
+
+
+func _refresh_lock_overlays() -> void:
+	if _lock_overlays.is_empty():
+		return
+	var states: Dictionary = {
+		"store": GameState.get_upgrade_level("convenience_store") <= 0,
+		"parking": GameState.get_upgrade_level("parking_lot") <= 0,
+		"garage": GameState.get_upgrade_level("tire_garage") <= 0,
+		"car_wash": GameState.get_upgrade_level("car_wash") <= 0,
+		"ev": EconomyManager.get_ev_bay_count() <= 0
+	}
+	for k: Variant in states.keys():
+		var key_s: String = str(k)
+		if _unlocking_buildings.has(key_s):
+			continue
+		var ov: LockedBuildingOverlay = _lock_overlays.get(key_s, null) as LockedBuildingOverlay
+		if ov != null:
+			ov.visible = bool(states[k])
 
 
 func _update_garage_visual(lvl: int) -> void:
@@ -190,7 +384,8 @@ func _process(delta: float) -> void:
 	EventBus.day_night_updated.emit(tod, GameState.time_manager.is_night())
 
 	lighting_overlay.visible = nf > 0.12
-	lighting_overlay.modulate.a = clampf(nf * 0.85, 0.0, 0.85)
+	var tier3_night_boost: float = 1.15 if (_canopy_tier >= 3 or EconomyManager.get_visual_tier(GameState.get_upgrade_level("signage_lights")) >= 3) else 0.85
+	lighting_overlay.modulate.a = clampf(nf * tier3_night_boost, 0.0, 1.0)
 
 	var ambient_day: Color = _branch_tint
 	var ambient_dusk: Color = Color(0.95, 0.82, 0.72, 1.0)
@@ -231,11 +426,20 @@ func _process(delta: float) -> void:
 func _on_visual_upgrade_changed(hook: String, new_level: int) -> void:
 	match hook:
 		"store":
-			_update_store_visual(new_level)
+			if not _unlocking_buildings.has("store"):
+				_update_store_visual(new_level)
 		"tire_garage":
-			_update_garage_visual(new_level)
+			if not _unlocking_buildings.has("garage"):
+				_update_garage_visual(new_level)
 		"ev_charger":
-			_update_ev_station_visual()
+			if not _unlocking_buildings.has("ev"):
+				_update_ev_station_visual()
+		"canopy":
+			_update_canopy_visual(new_level, false)
+			_update_ground_visual()
+		"signage":
+			if is_instance_valid(_price_totem_display):
+				_price_totem_display.set_visual_tier(EconomyManager.get_visual_tier(new_level))
 
 
 func _on_prestige_completed(_earned: int, _total: int) -> void:
