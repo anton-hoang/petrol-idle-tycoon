@@ -126,11 +126,16 @@ layout_mode = 2
 focus_mode = 0
 flat = true
 
-[node name="FuelBarWrap" type="Control" parent="TopBarPanel/SafeMargin/HudVBox"]
+[node name="StatusRow" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FuelBarWrap" type="Control" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow"]
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="FuelTrack" type="PanelContainer" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap"]
+[node name="FuelTrack" type="PanelContainer" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -140,11 +145,11 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"FuelTrack"
 
-[node name="FillHost" type="Control" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack"]
+[node name="FillHost" type="Control" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="FuelFill" type="ColorRect" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FillHost"]
+[node name="FuelFill" type="ColorRect" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack/FillHost"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -154,13 +159,13 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.427451, 0.631373, 0.278431, 1)
 
-[node name="FuelOverlay" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack"]
+[node name="FuelOverlay" type="HBoxContainer" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 5
 alignment = 1
 
-[node name="FuelIcon" type="TextureRect" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FuelOverlay"]
+[node name="FuelIcon" type="TextureRect" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack/FuelOverlay"]
 custom_minimum_size = Vector2(13, 13)
 layout_mode = 2
 size_flags_vertical = 4
@@ -169,14 +174,62 @@ texture = ExtResource("5")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="FuelLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FuelOverlay"]
+[node name="FuelLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack/FuelOverlay"]
 layout_mode = 2
 theme_type_variation = &"LabelBody"
 text = "80/80L"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BtnFuelTap" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/FuelBarWrap"]
+[node name="BtnFuelTap" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -6.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+flat = true
+
+[node name="FamePillWrap" type="Control" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow"]
+custom_minimum_size = Vector2(132, 22)
+layout_mode = 2
+
+[node name="FameTrack" type="PanelContainer" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"FuelTrack"
+
+[node name="FameFillHost" type="Control" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FameFill" type="ColorRect" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack/FameFillHost"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 0.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.568627, 0.282353, 0.619608, 0.92)
+
+[node name="FameLabel" type="Label" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack"]
+layout_mode = 2
+theme_type_variation = &"LabelBody"
+text = "★ 0 Vắng Khách"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="BtnFameTap" type="Button" parent="TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

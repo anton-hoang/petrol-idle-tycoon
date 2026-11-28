@@ -135,8 +135,9 @@ func _on_reached_target() -> void:
 func _on_pause_finished() -> void:
 	match mode:
 		Mode.ROAMING:
-			var shop_chance: float = EconomyManager.get_store_shop_chance()
-			if randf() < shop_chance:
+			var store_unlocked: bool = GameState.get_upgrade_level("convenience_store") >= 1
+			var shop_chance: float = EconomyManager.get_store_shop_chance() if store_unlocked else 0.0
+			if store_unlocked and randf() < shop_chance:
 				mode = Mode.ENTERING_STORE
 				target_pos = STORE_DOOR_OUT
 			else:

@@ -42,10 +42,13 @@ var _last_money: float = -1.0
 @onready var badge_pill: PanelContainer = $TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill
 @onready var badge_label: Label = $TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill/BadgeHBox/BadgeLabel
 @onready var btn_badges: Button = $TopBarPanel/SafeMargin/HudVBox/TopRow/BadgePill/BtnBadges
-@onready var fill_host: Control = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FillHost
-@onready var fuel_fill: ColorRect = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FillHost/FuelFill
-@onready var fuel_label: Label = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/FuelTrack/FuelOverlay/FuelLabel
-@onready var btn_fuel_tap: Button = $TopBarPanel/SafeMargin/HudVBox/FuelBarWrap/BtnFuelTap
+@onready var fill_host: Control = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack/FillHost
+@onready var fuel_fill: ColorRect = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack/FillHost/FuelFill
+@onready var fuel_label: Label = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/FuelTrack/FuelOverlay/FuelLabel
+@onready var btn_fuel_tap: Button = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FuelBarWrap/BtnFuelTap
+@onready var fame_fill: ColorRect = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack/FameFillHost/FameFill
+@onready var fame_label: Label = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack/FameLabel
+@onready var btn_fame_tap: Button = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/BtnFameTap
 
 
 func _ready() -> void:
@@ -69,11 +72,17 @@ func _ready() -> void:
 		UIFeedbackHelper.trigger_haptic(10)
 		EventBus.ui_fuel_popup_requested.emit()
 	)
+	btn_fame_tap.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(10)
+		EventBus.ui_fame_popup_requested.emit()
+	)
 	rate_button.pressed.connect(_on_secret_debug_tap)
 
 	EventBus.money_changed.connect(_on_money_changed)
 	EventBus.fuel_changed.connect(_on_fuel_changed)
 	EventBus.badges_changed.connect(_on_badges_changed)
+	EventBus.reputation_changed.connect(_on_reputation_changed)
 	EventBus.language_changed.connect(_on_language_changed)
 	EventBus.game_loaded.connect(_on_game_loaded)
 
@@ -119,6 +128,7 @@ func refresh_all() -> void:
 	_refresh_income_rate()
 	_on_fuel_changed(GameState.fuel_liters, EconomyManager.get_tank_capacity())
 	_on_badges_changed(GameState.gold_badges, 0)
+	_refresh_reputation_pill(false)
 
 
 func set_zoom_state(_is_overview: bool) -> void:
@@ -195,6 +205,21 @@ func _on_badges_changed(new_badges: int, delta: int) -> void:
 	badge_label.text = str(new_badges)
 	if delta != 0:
 		UIFeedbackHelper.pop_label(badge_label, Color("#ffe066"))
+
+
+func _on_reputation_changed(_score: int, _tier_idx: int, leveled_up: bool) -> void:
+	_refresh_reputation_pill(leveled_up)
+
+
+func _refresh_reputation_pill(pop_anim: bool) -> void:
+	var info: Dictionary = EconomyManager.get_reputation_info()
+	var score: int = int(info.get("score", 0))
+	var tname: String = Localization.tr_key(str(info.get("name_key", "fame_tier_0")))
+	fame_label.text = Localization.tr_key("fame_hud_pill", {"score": score, "tier": tname})
+	fame_fill.anchor_right = float(info.get("progress_ratio", 0.0))
+	fame_fill.offset_right = 0.0
+	if pop_anim:
+		UIFeedbackHelper.pop_label(fame_label, Color("#ffe066"))
 
 
 func _on_language_changed(_lang: String) -> void:

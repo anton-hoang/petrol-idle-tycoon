@@ -2,7 +2,18 @@ extends Node
 ## Autoload: EconomyManager
 ## Loads balancing JSON files and performs all economic, upgrade, income, offline, and prestige math.
 
+const REPUTATION_TIERS: Array[Dictionary] = [
+	{"min_score": 0, "stars": 1, "name_key": "fame_tier_0", "spawn_mult": 0.42, "pedestrians": 2, "vip_mult": 0.30, "tip_bonus": 0.00},
+	{"min_score": 20, "stars": 2, "name_key": "fame_tier_1", "spawn_mult": 0.68, "pedestrians": 4, "vip_mult": 0.65, "tip_bonus": 0.05},
+	{"min_score": 50, "stars": 3, "name_key": "fame_tier_2", "spawn_mult": 1.00, "pedestrians": 6, "vip_mult": 1.00, "tip_bonus": 0.12},
+	{"min_score": 100, "stars": 4, "name_key": "fame_tier_3", "spawn_mult": 1.28, "pedestrians": 9, "vip_mult": 1.35, "tip_bonus": 0.20},
+	{"min_score": 180, "stars": 5, "name_key": "fame_tier_4", "spawn_mult": 1.55, "pedestrians": 11, "vip_mult": 1.70, "tip_bonus": 0.30},
+	{"min_score": 300, "stars": 5, "name_key": "fame_tier_5", "spawn_mult": 1.85, "pedestrians": 12, "vip_mult": 2.10, "tip_bonus": 0.45}
+]
+
 var economy_config: Dictionary = {}
+var _last_reputation_tier: int = 0
+var _last_reputation_score: int = -1
 var stage_config: Dictionary = {}
 var upgrades_by_id: Dictionary = {}
 var upgrade_order: Array[String] = []
@@ -25,6 +36,22 @@ var interactive_events_config: Dictionary = {}
 
 func _ready() -> void:
 	reload_all_data("stage_1")
+	if EventBus != null:
+		EventBus.upgrade_purchased.connect(func(_id: String, _l: int, _a: int, _c: float) -> void: notify_reputation_update(true))
+		EventBus.staff_hero_hired.connect(func(_h: String, _c: float) -> void: notify_reputation_update(true))
+		EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: notify_reputation_update(true))
+		EventBus.branch_unlocked.connect(func(_b: String, _c: float) -> void: notify_reputation_update(true))
+		EventBus.vehicle_served.connect(func(_v: String, _l: float, _e: float, _vip: bool, _p: Vector2) -> void: notify_reputation_update(true))
+		EventBus.prestige_completed.connect(func(_e: int, _t: int) -> void:
+			_last_reputation_tier = 0
+			_last_reputation_score = -1
+			notify_reputation_update(false)
+		)
+		EventBus.game_loaded.connect(func(_ok: bool) -> void:
+			_last_reputation_tier = int(get_reputation_info().get("tier_index", 0))
+			_last_reputation_score = -1
+			notify_reputation_update(false)
+		)
 
 
 func reload_all_data(stage_id: String = "stage_1") -> void:
@@ -286,6 +313,8 @@ func get_total_store_shelves_value() -> float:
 
 
 func get_store_shop_chance() -> float:
+	if GameState != null and GameState.get_upgrade_level("convenience_store") <= 0:
+		return 0.0
 	var cfg: Dictionary = economy_config.get("store_shopping", {}) as Dictionary
 	var base_ch: float = float(cfg.get("shop_chance", 0.50))
 	if GameState != null:
@@ -313,7 +342,7 @@ func get_shelf_next_cost(shelf_id: String) -> float:
 
 func buy_or_upgrade_shelf(shelf_id: String) -> bool:
 	var sd: Dictionary = get_shelf_def(shelf_id)
-	if sd.is_empty() or GameState == null:
+	if sd.is_empty() or GameState == null or GameState.get_upgrade_level("convenience_store") <= 0:
 		return false
 	var lvl: int = GameState.get_shelf_level(shelf_id)
 	var max_lvl: int = int(sd.get("max_level", 25))
@@ -584,6 +613,116 @@ static func compute_convoy_chest_reward(income_per_sec: float, chest_seconds: fl
 	return maxf(min_cash, maxf(0.0, income_per_sec) * maxf(1.0, chest_seconds))
 
 
+static func compute_reputation_tier(score: int) -> Dictionary:
+	## Pure reputation tier lookup: converts fame points into customer spawn speed,
+	## pedestrian crowd size, VIP chance, and tip bonus.
+	var safe_score: int = maxi(0, score)
+	var tier_idx: int = 0
+	for i: int in range(REPUTATION_TIERS.size()):
+		if safe_score >= int(REPUTATION_TIERS[i]["min_score"]):
+			tier_idx = i
+	var cur: Dictionary = REPUTATION_TIERS[tier_idx]
+	var cur_min: int = int(cur["min_score"])
+	var is_max: bool = (tier_idx >= REPUTATION_TIERS.size() - 1)
+	var next_min: int = cur_min if is_max else int(REPUTATION_TIERS[tier_idx + 1]["min_score"])
+	var prog: float = 1.0 if is_max else clampf(float(safe_score - cur_min) / float(maxi(1, next_min - cur_min)), 0.0, 1.0)
+	return {
+		"score": safe_score,
+		"tier_index": tier_idx,
+		"stars": int(cur["stars"]),
+		"name_key": str(cur["name_key"]),
+		"spawn_mult": float(cur["spawn_mult"]),
+		"pedestrians": int(cur["pedestrians"]),
+		"vip_mult": float(cur["vip_mult"]),
+		"tip_bonus": float(cur["tip_bonus"]),
+		"current_min": cur_min,
+		"next_min": next_min,
+		"progress_ratio": prog,
+		"is_max_tier": is_max
+	}
+
+
+func get_reputation_score() -> int:
+	if GameState == null:
+		return 0
+	var score: int = 0
+	score += maxi(0, GameState.get_upgrade_level("pump_count") - 1) * 15
+	score += GameState.get_upgrade_level("pump_speed") * 2
+	score += GameState.get_upgrade_level("canopy") * 4
+	score += GameState.get_upgrade_level("signage_lights") * 6
+	score += GameState.get_upgrade_level("tank_capacity") * 2
+	score += maxi(0, GameState.get_upgrade_level("fuel_supply") - 1) * 2
+	score += (GameState.get_upgrade_level("attendants") + GameState.get_upgrade_level("cashier") + GameState.get_upgrade_level("manager")) * 5
+
+	var store_l: int = GameState.get_upgrade_level("convenience_store")
+	if store_l >= 1:
+		score += 18 + (store_l - 1) * 3
+	var park_l: int = GameState.get_upgrade_level("parking_lot")
+	if park_l >= 1:
+		score += 15 + (park_l - 1) * 2
+	var wash_l: int = GameState.get_upgrade_level("car_wash")
+	if wash_l >= 1:
+		score += 18 + (wash_l - 1) * 2
+	var gar_l: int = GameState.get_upgrade_level("tire_garage")
+	if gar_l >= 1:
+		score += 20 + (gar_l - 1) * 3
+	var ev_l: int = GameState.get_upgrade_level("ev_charger")
+	if ev_l >= 1:
+		score += 25 + (ev_l - 1) * 3
+
+	for hid: String in staff_roster_order:
+		var hl: int = GameState.get_hero_level(hid)
+		if hl >= 1:
+			score += 12 + (hl - 1) * 2
+	for sid: String in shelf_order:
+		if GameState.get_shelf_level(sid) >= 1:
+			score += 6
+	score += maxi(0, GameState.get_unlocked_branch_count() - 1) * 20
+	score += mini(30, int(GameState.vehicles_served_run / 15))
+	return score
+
+
+func get_reputation_info() -> Dictionary:
+	return compute_reputation_tier(get_reputation_score())
+
+
+func get_fame_spawn_multiplier() -> float:
+	return float(get_reputation_info().get("spawn_mult", 0.42))
+
+
+func get_fame_vip_multiplier() -> float:
+	return float(get_reputation_info().get("vip_mult", 0.30))
+
+
+func get_fame_tip_bonus() -> float:
+	return float(get_reputation_info().get("tip_bonus", 0.0))
+
+
+func get_fame_pedestrian_target() -> int:
+	return int(get_reputation_info().get("pedestrians", 2))
+
+
+func notify_reputation_update(allow_toast: bool = true) -> void:
+	var info: Dictionary = get_reputation_info()
+	var score: int = int(info.get("score", 0))
+	var tier_idx: int = int(info.get("tier_index", 0))
+	var leveled_up: bool = allow_toast and (_last_reputation_score >= 0) and (tier_idx > _last_reputation_tier)
+	if score == _last_reputation_score and tier_idx == _last_reputation_tier:
+		return
+	_last_reputation_score = score
+	_last_reputation_tier = tier_idx
+	if EventBus != null:
+		EventBus.reputation_changed.emit(score, tier_idx, leveled_up)
+		if leveled_up:
+			var tname: String = Localization.tr_key(str(info.get("name_key", "fame_tier_1")))
+			EventBus.floating_text_requested.emit(
+				Localization.tr_key("fame_levelup_fx", {"tier": tname}),
+				Vector2(310.0, 120.0),
+				Color("#ffe066")
+			)
+			AudioManager.play_sfx("prestige", 0.06)
+
+
 # ---------------------------------------------------------------------------
 # Runtime State-Aware Helpers
 # ---------------------------------------------------------------------------
@@ -743,7 +882,7 @@ func calculate_vehicle_income(vehicle_id: String) -> float:
 		return 0.0
 	var liters: float = float(vdef.get("liters", 2.0))
 	var v_mult: float = float(vdef.get("price_multiplier", 1.0))
-	var tip_bonus: float = float(vdef.get("tip_bonus", 0.0))
+	var tip_bonus: float = float(vdef.get("tip_bonus", 0.0)) + get_fame_tip_bonus()
 	var tip_skill_mult: float = 1.0 + get_skill_effect_total("tip_mult")
 	var base_fuel_income: float = liters * get_effective_fuel_price() * (v_mult + tip_bonus * tip_skill_mult) * get_global_income_multiplier()
 	var store_bonus: float = get_convenience_store_income_per_car()
@@ -802,6 +941,8 @@ func get_parking_expected_income_per_sec() -> float:
 
 
 func get_store_walkin_expected_income_per_sec() -> float:
+	if GameState == null or GameState.get_upgrade_level("convenience_store") <= 0:
+		return 0.0
 	return get_store_customer_basket_value() / 9.5
 
 
@@ -1003,8 +1144,9 @@ func get_spawn_interval_sec() -> float:
 	var min_int: float = float(stage_config.get("min_spawn_interval_sec", 0.65))
 	var sign_lvl: int = GameState.get_upgrade_level("signage_lights") if GameState != null else 0
 	var sign_def: Dictionary = get_upgrade_def("signage_lights")
-	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult") + get_branch_empire_bonus("spawn_rate_mult"))
-	var interval: float = maxf(min_int, base_int / maxf(0.2, rate_mult))
+	var fame_mult: float = get_fame_spawn_multiplier()
+	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult") + get_branch_empire_bonus("spawn_rate_mult")) * fame_mult
+	var interval: float = clampf(base_int / maxf(0.15, rate_mult), min_int, 10.5)
 	if GameState != null and GameState.is_rush_hour_active():
 		interval = maxf(0.35, interval * float(rush_hour_config.get("spawn_interval_mult", 0.45)))
 	return interval
@@ -1199,3 +1341,25 @@ func get_recommended_upgrade_id() -> String:
 	## Highlights the best affordable upgrade (or best ROI next milestone) in UI.
 	var info: Dictionary = get_recommended_upgrade_info()
 	return str(info.get("upgrade_id", ""))
+
+
+static func get_visual_tier(level: int) -> int:
+	## 3-stage Visual Progression milestones:
+	##   Tier 1 (Lv.0-5):  Khởi nghiệp (startup)
+	##   Tier 2 (Lv.6-15): Khá giả (mid-tier)
+	##   Tier 3 (Lv.16+):  Đại gia (tycoon)
+	if level >= 16:
+		return 3
+	if level >= 6:
+		return 2
+	return 1
+
+
+func get_station_ground_tier() -> int:
+	if GameState == null:
+		return 1
+	var best_lvl: int = maxi(
+		GameState.get_upgrade_level("canopy"),
+		GameState.get_upgrade_level("pump_speed")
+	)
+	return get_visual_tier(best_lvl)

@@ -73,8 +73,9 @@ func rebuild_staff() -> void:
 			hw.setup_hero(hid, hdef, _roster_system, pump_ref)
 			_named_heroes[hid] = hw
 
-	# Default Cashier behind Tạp Hóa counter (upgraded automatically to Chị Lan once hired!)
-	if not _named_heroes.has("staff_chi_lan"):
+	# Default Cashier behind Tạp Hóa counter (only after Store or Cashier is unlocked; replaced by Chị Lan once hired!)
+	var store_open: bool = GameState.get_upgrade_level("convenience_store") >= 1 or GameState.get_upgrade_level("cashier") >= 1
+	if store_open and not _named_heroes.has("staff_chi_lan"):
 		_cashier = _worker_scene.instantiate() as Worker
 		_staff_container.add_child(_cashier)
 		_cashier.setup("cashier", Vector2(280.0, 120.0), null, 1)
@@ -107,7 +108,7 @@ func _on_staff_tea_served(hero_id: String, _dur: float) -> void:
 
 
 func _on_upgrade_purchased(upgrade_id: String, _lvl: int, _added: int, _cost: float) -> void:
-	if upgrade_id in ["pump_count", "attendants", "cashier", "manager", "canopy"]:
+	if upgrade_id in ["pump_count", "attendants", "cashier", "manager", "canopy", "convenience_store"]:
 		rebuild_staff()
 	celebrate_all()
 

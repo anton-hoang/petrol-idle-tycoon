@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/SceneQuickActions.tscn" id="37"]
 [ext_resource type="PackedScene" path="res://scenes/ui/EventBanner.tscn" id="38"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FuelPopup.tscn" id="39"]
+[ext_resource type="PackedScene" path="res://scenes/ui/FamePopup.tscn" id="40"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -117,6 +118,9 @@ script = ExtResource("33")
 [node name="TabBar" parent="UILayer" instance=ExtResource("36")]
 
 [node name="FuelPopup" parent="UILayer" instance=ExtResource("39")]
+visible = false
+
+[node name="FamePopup" parent="UILayer" instance=ExtResource("40")]
 visible = false
 
 [node name="TutorialOverlay" parent="UILayer" instance=ExtResource("20")]

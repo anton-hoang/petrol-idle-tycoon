@@ -1,0 +1,92 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/FamePopup.gd" id="1"]
+
+[node name="FamePopup" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 88.0
+offset_bottom = 326.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="PopupMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 4
+
+[node name="PopupPanel" type="PanelContainer" parent="PopupMargin"]
+layout_mode = 2
+theme_type_variation = &"PanelPopup"
+
+[node name="VBox" type="VBoxContainer" parent="PopupMargin/PopupPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderRow" type="HBoxContainer" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="StarLabel" type="Label" parent="PopupMargin/PopupPanel/VBox/HeaderRow"]
+layout_mode = 2
+theme_type_variation = &"LabelGoldValue"
+text = "★"
+
+[node name="TitleLabel" type="Label" parent="PopupMargin/PopupPanel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelTitle"
+text = "Độ Nổi Tiếng Trạm Xăng"
+clip_text = true
+
+[node name="BtnClose" type="Button" parent="PopupMargin/PopupPanel/VBox/HeaderRow"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnDangerRed"
+text = "X"
+
+[node name="RankLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelGoldValue"
+text = "★☆☆☆☆  Vắng Khách (0 điểm)"
+
+[node name="NextLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelBody"
+text = "Lên hạng Quen Mặt: 0/20 điểm"
+
+[node name="ProgressBar" type="ProgressBar" parent="PopupMargin/PopupPanel/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+max_value = 1.0
+value = 0.0
+show_percentage = false
+
+[node name="StatsLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelGainGreen"
+text = "Xe ghé: x0.42 • Khách sân: 2 • VIP: x0.30 • Tip +0%"
+autowrap_mode = 2
+
+[node name="TipLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelMuted"
+text = "Mẹo: Mở khóa Tạp hóa, Bãi đỗ, Rửa xe, Gara, EV và nâng Biển hiệu để hút thêm khách!"
+autowrap_mode = 2
+
+[node name="BtnOpenUpgrades" type="Button" parent="PopupMargin/PopupPanel/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnNavBlue"
+text = "Mở Nâng Cấp Ngay"

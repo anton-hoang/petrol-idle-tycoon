@@ -15,19 +15,21 @@ func initialize(container: Node2D) -> void:
 	_container = container
 	_ped_scene = load(PED_SCENE_PATH) as PackedScene
 	EventBus.upgrade_purchased.connect(_on_upgrade_purchased)
+	EventBus.reputation_changed.connect(func(_s: int, _t: int, _lu: bool) -> void: rebuild_crowd())
 	EventBus.prestige_completed.connect(_on_prestige_completed)
+	EventBus.game_loaded.connect(func(_ok: bool) -> void: rebuild_crowd())
 	rebuild_crowd()
 
 
 func rebuild_crowd() -> void:
 	if _container == null or _ped_scene == null:
 		return
-	# Start lively with 8 guests, scale up to all 12 as signage/store grows!
-	var desired: int = clampi(
-		8 + GameState.get_upgrade_level("signage_lights") / 2 + GameState.get_upgrade_level("convenience_store"),
-		8,
-		MAX_GUESTS
-	)
+	# Start quiet with 2 pedestrians at Fame Lv0, scaling up to 12 as station Reputation grows!
+	var desired: int = clampi(EconomyManager.get_fame_pedestrian_target(), 1, MAX_GUESTS)
+	while _guests.size() > desired:
+		var extra: Pedestrian = _guests.pop_back() as Pedestrian
+		if is_instance_valid(extra):
+			extra.queue_free()
 	while _guests.size() < desired:
 		var idx: int = (_guests.size() % MAX_GUESTS) + 1
 		var p: Pedestrian = _ped_scene.instantiate() as Pedestrian

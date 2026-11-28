@@ -110,7 +110,7 @@ func _pick_weighted_vehicle_id() -> String:
 		var vdef: Dictionary = EconomyManager.get_vehicle_def(vid)
 		var w: float = EconomyManager.get_branch_vehicle_weight(vid)
 		if bool(vdef.get("is_vip", false)):
-			w *= (1.0 + EconomyManager.get_skill_effect_total("vip_weight_mult") + EconomyManager.get_branch_empire_bonus("vip_weight_mult"))
+			w *= (1.0 + EconomyManager.get_skill_effect_total("vip_weight_mult") + EconomyManager.get_branch_empire_bonus("vip_weight_mult")) * EconomyManager.get_fame_vip_multiplier()
 		if weight_overrides.has(vid):
 			w *= float(weight_overrides[vid])
 		weights.append(w)
