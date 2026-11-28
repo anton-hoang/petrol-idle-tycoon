@@ -20,6 +20,7 @@ var _tex_pin_locked: Texture2D = null
 var _tex_pin_owned: Texture2D = null
 var _tex_pin_active: Texture2D = null
 
+@onready var handle_area: Control = $VBox/HandleArea
 @onready var title_label: Label = $VBox/HeaderRow/TitleCol/TitleLabel
 @onready var summary_label: Label = $VBox/HeaderRow/TitleCol/SummaryLabel
 @onready var btn_close: Button = $VBox/HeaderRow/BtnClose
@@ -32,6 +33,9 @@ var _tex_pin_active: Texture2D = null
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
 	UIFeedbackHelper.wire_tactile_button(btn_close, 10)
+	UIFeedbackHelper.wire_swipe_to_close(handle_area, self, func() -> void:
+		close_requested.emit()
+	)
 
 	_tex_pin_locked = load("res://assets/sprites/ui/ui_map_pin_locked_01.png") as Texture2D
 	_tex_pin_owned = load("res://assets/sprites/ui/ui_map_pin_owned_01.png") as Texture2D

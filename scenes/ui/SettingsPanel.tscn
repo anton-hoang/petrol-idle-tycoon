@@ -1,52 +1,94 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/SettingsPanel.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_drag_handle_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_settings_0.png" id="3"]
 
 [node name="SettingsPanel" type="PanelContainer"]
 anchors_preset = -1
-anchor_left = 0.04
-anchor_top = 0.24
-anchor_right = 0.96
-anchor_bottom = 0.72
+anchor_left = 0.03
+anchor_top = 0.22
+anchor_right = 0.97
+anchor_bottom = 1.0
+offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"PanelBottomSheet"
 script = ExtResource("1")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 8
 
-[node name="HeaderRibbon" type="PanelContainer" parent="VBox"]
+[node name="HandleArea" type="CenterContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 
-[node name="Header" type="HBoxContainer" parent="VBox/HeaderRibbon"]
+[node name="HandlePill" type="TextureRect" parent="VBox/HandleArea"]
+custom_minimum_size = Vector2(44, 8)
 layout_mode = 2
-theme_override_constants/separation = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="TitleLabel" type="Label" parent="VBox/HeaderRibbon/Header"]
+[node name="HeaderRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="VBox/HeaderRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
+theme_type_variation = &"LabelTitle"
 text = "Cài Đặt"
-horizontal_alignment = 1
-
-[node name="BtnClose" type="Button" parent="VBox/HeaderRibbon/Header"]
-custom_minimum_size = Vector2(24, 22)
-layout_mode = 2
-focus_mode = 0
-text = "X"
-
-[node name="SfxRow" type="HBoxContainer" parent="VBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="SfxLabel" type="Label" parent="VBox/SfxRow"]
-custom_minimum_size = Vector2(68, 0)
-layout_mode = 2
-text = "SFX"
 clip_text = true
 
-[node name="SfxSlider" type="HSlider" parent="VBox/SfxRow"]
+[node name="BtnClose" type="Button" parent="VBox/HeaderRow"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnDangerRed"
+text = "X"
+
+[node name="Scroll" type="ScrollContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="AudioCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_type_variation = &"CardUpgrade"
+
+[node name="AudioVBox" type="VBoxContainer" parent="VBox/Scroll/ContentVBox/AudioCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SfxRow" type="HBoxContainer" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SfxLabel" type="Label" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox/SfxRow"]
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_type_variation = &"LabelBody"
+text = "Âm thanh"
+
+[node name="SfxSlider" type="HSlider" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox/SfxRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -54,23 +96,25 @@ max_value = 1.0
 step = 0.05
 value = 0.85
 
-[node name="SfxMuteBtn" type="Button" parent="VBox/SfxRow"]
-custom_minimum_size = Vector2(36, 22)
+[node name="SfxMuteBtn" type="Button" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox/SfxRow"]
+custom_minimum_size = Vector2(56, 44)
 layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
 text = "ON"
 
-[node name="MusicRow" type="HBoxContainer" parent="VBox"]
+[node name="MusicRow" type="HBoxContainer" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="MusicLabel" type="Label" parent="VBox/MusicRow"]
-custom_minimum_size = Vector2(68, 0)
+[node name="MusicLabel" type="Label" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox/MusicRow"]
+custom_minimum_size = Vector2(74, 0)
 layout_mode = 2
-text = "Music"
-clip_text = true
+theme_type_variation = &"LabelBody"
+text = "Nhạc nền"
 
-[node name="MusicSlider" type="HSlider" parent="VBox/MusicRow"]
+[node name="MusicSlider" type="HSlider" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox/MusicRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -78,61 +122,72 @@ max_value = 1.0
 step = 0.05
 value = 0.65
 
-[node name="MusicMuteBtn" type="Button" parent="VBox/MusicRow"]
-custom_minimum_size = Vector2(36, 22)
+[node name="MusicMuteBtn" type="Button" parent="VBox/Scroll/ContentVBox/AudioCard/AudioVBox/MusicRow"]
+custom_minimum_size = Vector2(56, 44)
 layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
 text = "ON"
 
-[node name="LangRow" type="HBoxContainer" parent="VBox"]
+[node name="LangCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_type_variation = &"CardUpgrade"
 
-[node name="LangLabel" type="Label" parent="VBox/LangRow"]
-custom_minimum_size = Vector2(68, 0)
+[node name="LangRow" type="HBoxContainer" parent="VBox/Scroll/ContentVBox/LangCard"]
 layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="LangLabel" type="Label" parent="VBox/Scroll/ContentVBox/LangCard/LangRow"]
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_type_variation = &"LabelBody"
 text = "Ngôn ngữ"
-clip_text = true
 
-[node name="BtnVi" type="Button" parent="VBox/LangRow"]
-custom_minimum_size = Vector2(0, 24)
+[node name="BtnVi" type="Button" parent="VBox/Scroll/ContentVBox/LangCard/LangRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+theme_type_variation = &"BtnChipActive"
 text = "Tiếng Việt"
 
-[node name="BtnEn" type="Button" parent="VBox/LangRow"]
-custom_minimum_size = Vector2(0, 24)
+[node name="BtnEn" type="Button" parent="VBox/Scroll/ContentVBox/LangCard/LangRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
 text = "English"
 
-[node name="BtnIap" type="Button" parent="VBox"]
-custom_minimum_size = Vector2(0, 26)
+[node name="BtnIap" type="Button" parent="VBox/Scroll/ContentVBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 focus_mode = 0
-text = "Gói Khởi Nghiệp (Mock IAP)"
+theme_type_variation = &"BtnGoldAd"
+text = "Gói Khởi Nghiệp (Mock)"
 
-[node name="ActionsRow" type="HBoxContainer" parent="VBox"]
+[node name="ActionsRow" type="HBoxContainer" parent="VBox/Scroll/ContentVBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
-[node name="BtnSave" type="Button" parent="VBox/ActionsRow"]
-custom_minimum_size = Vector2(0, 24)
+[node name="BtnSave" type="Button" parent="VBox/Scroll/ContentVBox/ActionsRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-text = "Lưu ngay"
+theme_type_variation = &"BtnBuyGreen"
+text = "Lưu Ngay"
 
-[node name="BtnReset" type="Button" parent="VBox/ActionsRow"]
-custom_minimum_size = Vector2(0, 24)
+[node name="BtnReset" type="Button" parent="VBox/Scroll/ContentVBox/ActionsRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-text = "Xóa dữ liệu"
+theme_type_variation = &"BtnDangerRed"
+text = "Đặt Lại"
 
-[node name="StatusLabel" type="Label" parent="VBox"]
+[node name="StatusLabel" type="Label" parent="VBox/Scroll/ContentVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.92, 0.66, 1)
+theme_type_variation = &"LabelGainGreen"
 horizontal_alignment = 1

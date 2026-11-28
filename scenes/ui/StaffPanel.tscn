@@ -1,194 +1,158 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/StaffPanel.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_awning_blue_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_drag_handle_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_staff_roster_0.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_tea_0.png" id="4"]
 
-[node name="StaffPanel" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
+[node name="StaffPanel" type="PanelContainer"]
+anchors_preset = -1
+anchor_left = 0.03
+anchor_top = 0.16
+anchor_right = 0.97
 anchor_bottom = 1.0
+offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"PanelBottomSheet"
 script = ExtResource("1")
 
-[node name="DimBackdrop" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-focus_mode = 0
-flat = true
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="DimColor" type="ColorRect" parent="DimBackdrop"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="HandleArea" type="CenterContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+
+[node name="HandlePill" type="TextureRect" parent="VBox/HandleArea"]
+custom_minimum_size = Vector2(44, 8)
+layout_mode = 2
 mouse_filter = 2
-color = Color(0.08, 0.06, 0.05, 0.64)
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="ModalWrapper" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.04
-anchor_top = 0.12
-anchor_right = 0.96
-anchor_bottom = 0.82
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="BodyPanel" type="PanelContainer" parent="ModalWrapper"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 42.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="BodyVBox" type="VBoxContainer" parent="ModalWrapper/BodyPanel"]
+[node name="HeaderRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="BtnServeAll" type="Button" parent="ModalWrapper/BodyPanel/BodyVBox"]
-custom_minimum_size = Vector2(0, 22)
+[node name="TitleIcon" type="TextureRect" parent="VBox/HeaderRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelTitle"
+text = "Đội Ngũ Nhân Sự"
+clip_text = true
+
+[node name="BtnClose" type="Button" parent="VBox/HeaderRow"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
-text = "Mời trà đá cả đội!"
+theme_type_variation = &"BtnDangerRed"
+text = "X"
 
-[node name="Scroll" type="ScrollContainer" parent="ModalWrapper/BodyPanel/BodyVBox"]
+[node name="TabsRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabTeam" type="Button" parent="VBox/TabsRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipActive"
+text = "Đội ngũ"
+
+[node name="TabTeaBar" type="Button" parent="VBox/TabsRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipInactive"
+text = "Quầy trà đá"
+icon = ExtResource("4")
+
+[node name="BtnServeAll" type="Button" parent="VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnNavBlue"
+text = "Mời trà đá cả đội (Fever 200%)"
+icon = ExtResource("4")
+
+[node name="Scroll" type="ScrollContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ListContainer" type="VBoxContainer" parent="ModalWrapper/BodyPanel/BodyVBox/Scroll"]
+[node name="ListContainer" type="VBoxContainer" parent="VBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 8
 
-[node name="TeaBarBox" type="VBoxContainer" parent="ModalWrapper/BodyPanel/BodyVBox"]
+[node name="TeaBarBox" type="VBoxContainer" parent="VBox"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="TeaBarCard" type="PanelContainer" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox"]
+[node name="TeaBarCard" type="PanelContainer" parent="VBox/TeaBarBox"]
 layout_mode = 2
+theme_type_variation = &"CardRecommended"
 
-[node name="TeaCardVBox" type="VBoxContainer" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard"]
+[node name="TeaCardVBox" type="VBoxContainer" parent="VBox/TeaBarBox/TeaBarCard"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
-[node name="TeaTitleRow" type="HBoxContainer" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
+[node name="TeaTitleRow" type="HBoxContainer" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="TeaIcon" type="TextureRect" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox/TeaTitleRow"]
-custom_minimum_size = Vector2(20, 20)
+[node name="TeaIcon" type="TextureRect" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox/TeaTitleRow"]
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TeaTitleLabel" type="Label" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox/TeaTitleRow"]
+[node name="TeaTitleLabel" type="Label" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox/TeaTitleRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.22, 0.13, 0.09, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
-text = "Quầy Giải Khát"
+theme_type_variation = &"LabelTitle"
+text = "Quầy Trà Đá & Phòng Nghỉ"
+clip_text = true
 
-[node name="TeaLvlLabel" type="Label" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox/TeaTitleRow"]
+[node name="TeaLvlLabel" type="Label" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox/TeaTitleRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.38, 0.12, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
-text = "Cấp 0"
+theme_type_variation = &"LabelGoldValue"
+text = "Lv.0"
 
-[node name="TeaDescLabel" type="Label" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
+[node name="TeaDescLabel" type="Label" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.2, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+theme_type_variation = &"LabelBody"
+text = "Giảm hao thể lực & kéo dài Fever 200%."
 autowrap_mode = 2
 
-[node name="TeaAutoLabel" type="Label" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
+[node name="TeaAutoLabel" type="Label" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.14, 0.48, 0.24, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+theme_type_variation = &"LabelGainGreen"
+text = "Tự rót trà: Cấp 2"
 autowrap_mode = 2
 
-[node name="BtnUpgradeTeaBar" type="Button" parent="ModalWrapper/BodyPanel/BodyVBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
-custom_minimum_size = Vector2(0, 26)
+[node name="BtnUpgradeTeaBar" type="Button" parent="VBox/TeaBarBox/TeaBarCard/TeaCardVBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
 text = "Nâng cấp"
-
-[node name="TabsRow" type="HBoxContainer" parent="ModalWrapper"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 6.0
-offset_top = 24.0
-offset_right = -6.0
-offset_bottom = 44.0
-grow_horizontal = 2
-theme_override_constants/separation = 3
-
-[node name="TabTeam" type="Button" parent="ModalWrapper/TabsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Đội ngũ"
-
-[node name="TabTeaBar" type="Button" parent="ModalWrapper/TabsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Quầy trà đá"
-
-[node name="AwningTop" type="TextureRect" parent="ModalWrapper"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 2.0
-offset_bottom = 28.0
-grow_horizontal = 2
-mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 0
-
-[node name="TitleBadge" type="PanelContainer" parent="ModalWrapper"]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -58.0
-offset_top = -8.0
-offset_right = 58.0
-offset_bottom = 16.0
-grow_horizontal = 2
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="ModalWrapper/TitleBadge"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
-text = "Đội Ngũ Nhân Sự"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="TapToCloseLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.04
-anchor_top = 0.83
-anchor_right = 0.96
-anchor_bottom = 0.87
-grow_horizontal = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.92, 0.86, 0.92)
-text = "Chạm để đóng"
-horizontal_alignment = 1
-vertical_alignment = 1

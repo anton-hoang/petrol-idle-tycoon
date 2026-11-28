@@ -96,3 +96,57 @@ static func animate_sheet_close(panel: Control, on_done: Callable = Callable()) 
 		if on_done.is_valid():
 			on_done.call()
 	)
+
+
+static func wire_swipe_to_close(handle: Control, sheet: Control, on_close: Callable) -> void:
+	## Lets players drag a sheet's top handle downward (>36px) to dismiss it smoothly.
+	if handle == null or sheet == null or handle.has_meta("_swipe_wired"):
+		return
+	handle.set_meta("_swipe_wired", true)
+	var state: Dictionary = {"dragging": false, "drag_dy": 0.0, "base_top": 0.0, "base_bot": 0.0}
+	handle.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			var st: InputEventScreenTouch = event as InputEventScreenTouch
+			if st.index == 0:
+				if st.pressed:
+					state["dragging"] = true
+					state["drag_dy"] = 0.0
+					state["base_top"] = float(sheet.get_meta("_base_offset_top", sheet.offset_top))
+					state["base_bot"] = float(sheet.get_meta("_base_offset_bottom", sheet.offset_bottom))
+				elif bool(state["dragging"]):
+					_finish_swipe(sheet, state, on_close)
+		elif event is InputEventScreenDrag and bool(state["dragging"]):
+			var sd: InputEventScreenDrag = event as InputEventScreenDrag
+			if sd.index == 0:
+				state["drag_dy"] = maxf(0.0, float(state["drag_dy"]) + sd.relative.y)
+				sheet.offset_top = float(state["base_top"]) + float(state["drag_dy"])
+				sheet.offset_bottom = float(state["base_bot"]) + float(state["drag_dy"])
+		elif event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					state["dragging"] = true
+					state["drag_dy"] = 0.0
+					state["base_top"] = float(sheet.get_meta("_base_offset_top", sheet.offset_top))
+					state["base_bot"] = float(sheet.get_meta("_base_offset_bottom", sheet.offset_bottom))
+				elif bool(state["dragging"]):
+					_finish_swipe(sheet, state, on_close)
+		elif event is InputEventMouseMotion and bool(state["dragging"]):
+			var mm: InputEventMouseMotion = event as InputEventMouseMotion
+			state["drag_dy"] = maxf(0.0, float(state["drag_dy"]) + mm.relative.y)
+			sheet.offset_top = float(state["base_top"]) + float(state["drag_dy"])
+			sheet.offset_bottom = float(state["base_bot"]) + float(state["drag_dy"])
+	)
+
+
+static func _finish_swipe(sheet: Control, state: Dictionary, on_close: Callable) -> void:
+	state["dragging"] = false
+	var dy: float = float(state["drag_dy"])
+	var bt: float = float(state["base_top"])
+	var bb: float = float(state["base_bot"])
+	if dy >= 36.0:
+		animate_sheet_close(sheet, on_close)
+	else:
+		var tw: Tween = sheet.create_tween().set_parallel(true)
+		tw.tween_property(sheet, "offset_top", bt, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sheet, "offset_bottom", bb, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

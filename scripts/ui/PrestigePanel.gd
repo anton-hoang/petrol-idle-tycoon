@@ -1,30 +1,33 @@
 class_name PrestigePanel
 extends PanelContainer
-## Mobile-portrait Prestige ("Brand Expansion") screen with red-ribbon header,
-## before/after preview, confirmation modal, and cream-card Brand Skill Tree.
+## Unified Art Bible "Đế Chế / Mở Rộng Thương Hiệu" slide-up sheet:
+## Gold-orange strictly for Gold Badge prestige & badge skill buttons, >=44px touch targets,
+## dark burgundy skill cards, swipe-down & tap-scene dismiss.
 
 signal close_requested()
 
 var prestige_system: PrestigeSystem = null
 var _confirming: bool = false
 
-@onready var header_ribbon: PanelContainer = $VBox/HeaderRibbon
-@onready var title_label: Label = $VBox/HeaderRibbon/Header/TitleLabel
-@onready var btn_close: Button = $VBox/HeaderRibbon/Header/BtnClose
-@onready var summary_label: Label = $VBox/Scroll/ContentVBox/SummaryLabel
-@onready var warn_label: Label = $VBox/Scroll/ContentVBox/WarnLabel
-@onready var btn_prestige: Button = $VBox/Scroll/ContentVBox/PrestigeBtnRow/BtnPrestige
-@onready var btn_cancel_confirm: Button = $VBox/Scroll/ContentVBox/PrestigeBtnRow/BtnCancelConfirm
+@onready var handle_area: Control = $VBox/HandleArea
+@onready var title_label: Label = $VBox/HeaderRow/TitleLabel
+@onready var btn_close: Button = $VBox/HeaderRow/BtnClose
+@onready var summary_label: Label = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/SummaryLabel
+@onready var warn_label: Label = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/WarnLabel
+@onready var btn_prestige: Button = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/PrestigeBtnRow/BtnPrestige
+@onready var btn_cancel_confirm: Button = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/PrestigeBtnRow/BtnCancelConfirm
 @onready var skills_header: Label = $VBox/Scroll/ContentVBox/SkillsHeader
 @onready var branches_container: VBoxContainer = $VBox/Scroll/ContentVBox/BranchesContainer
 
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
-	UIThemeHelper.style_ribbon_header(header_ribbon)
-	UIThemeHelper.style_button_variant(btn_close, "red")
-	UIThemeHelper.style_button_variant(btn_prestige, "gold")
-	UIThemeHelper.style_button_variant(btn_cancel_confirm, "dark")
+	for b: Button in [btn_close, btn_prestige, btn_cancel_confirm]:
+		UIFeedbackHelper.wire_tactile_button(b, 12)
+	UIFeedbackHelper.wire_swipe_to_close(handle_area, self, func() -> void:
+		_confirming = false
+		close_requested.emit()
+	)
 
 	btn_close.pressed.connect(func() -> void:
 		_confirming = false
@@ -34,6 +37,7 @@ func _ready() -> void:
 	btn_prestige.pressed.connect(_on_prestige_pressed)
 	btn_cancel_confirm.pressed.connect(func() -> void:
 		_confirming = false
+		AudioManager.play_sfx("click", 0.05)
 		refresh_all()
 	)
 
@@ -63,7 +67,7 @@ func bind_system(ps: PrestigeSystem) -> void:
 func refresh_all() -> void:
 	if prestige_system == null:
 		return
-	title_label.text = Localization.tr_key("prestige_title") + " (%d)" % GameState.gold_badges
+	title_label.text = "%s (%d HH)" % [Localization.tr_key("prestige_title"), GameState.gold_badges]
 	warn_label.text = Localization.tr_key("prestige_warn")
 	skills_header.text = Localization.tr_key("prestige_skills_title")
 
@@ -79,10 +83,11 @@ func refresh_all() -> void:
 			"cur": NumberFormatter.format_currency(float(preview.get("run_revenue", 0.0)))
 		}) + "\n" + Localization.tr_key("prestige_bonus_now", {"now": cur_pct})
 		btn_prestige.disabled = true
+		btn_prestige.theme_type_variation = &"BtnBuyGray"
 		btn_prestige.text = Localization.tr_key("prestige_btn")
 		btn_cancel_confirm.visible = false
 	else:
-		summary_label.text = "%s\n%s -> %s" % [
+		summary_label.text = "%s\n%s → %s" % [
 			Localization.tr_key("prestige_will_earn", {"badges": badges_earn}),
 			Localization.tr_key("prestige_bonus_now", {"now": cur_pct}),
 			Localization.tr_key("prestige_bonus_after", {"after": after_pct})
@@ -90,12 +95,12 @@ func refresh_all() -> void:
 		btn_prestige.disabled = false
 		if _confirming:
 			btn_prestige.text = Localization.tr_key("btn_confirm")
-			UIThemeHelper.style_button_variant(btn_prestige, "red")
+			btn_prestige.theme_type_variation = &"BtnDangerRed"
 			btn_cancel_confirm.text = Localization.tr_key("btn_cancel")
 			btn_cancel_confirm.visible = true
 		else:
 			btn_prestige.text = Localization.tr_key("prestige_btn")
-			UIThemeHelper.style_button_variant(btn_prestige, "gold")
+			btn_prestige.theme_type_variation = &"BtnGoldAd"
 			btn_cancel_confirm.visible = false
 
 	_rebuild_skill_tree()
@@ -107,12 +112,12 @@ func _rebuild_skill_tree() -> void:
 
 	for br: Dictionary in EconomyManager.skill_branches:
 		var br_box: VBoxContainer = VBoxContainer.new()
-		br_box.add_theme_constant_override("separation", 3)
+		br_box.add_theme_constant_override("separation", 6)
 		branches_container.add_child(br_box)
 
 		var br_title: Label = Label.new()
-		br_title.text = "== %s ==" % Localization.tr_key(str(br.get("name_key", br.get("id", ""))))
-		br_title.add_theme_color_override("font_color", Color("#ffe068"))
+		br_title.text = "• %s" % Localization.tr_key(str(br.get("name_key", br.get("id", ""))))
+		br_title.theme_type_variation = &"LabelGoldValue"
 		br_box.add_child(br_title)
 
 		var nodes: Array = br.get("nodes", []) as Array
@@ -125,47 +130,50 @@ func _rebuild_skill_tree() -> void:
 			var max_lvl: int = int(nd.get("max_level", 1))
 			var check: Dictionary = prestige_system.can_buy_skill(sid)
 			var cost: int = prestige_system.get_skill_cost(sid)
+			var can_buy: bool = bool(check.get("ok", false))
 
 			var card: PanelContainer = PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			UIThemeHelper.style_card_cream(card)
+			card.theme_type_variation = &"CardRecommended" if can_buy else &"CardUpgrade"
 			br_box.add_child(card)
 
 			var row: HBoxContainer = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 4)
+			row.add_theme_constant_override("separation", 8)
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
 			card.add_child(row)
 
 			var info: VBoxContainer = VBoxContainer.new()
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			info.add_theme_constant_override("separation", 0)
+			info.add_theme_constant_override("separation", 2)
 			row.add_child(info)
 
 			var n_lbl: Label = Label.new()
 			n_lbl.text = "%s (%d/%d)" % [Localization.tr_key(str(nd.get("name_key", sid))), cur_lvl, max_lvl]
 			n_lbl.clip_text = true
-			n_lbl.add_theme_color_override("font_color", Color("#24171d"))
-			n_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+			n_lbl.theme_type_variation = &"LabelTitle"
 			info.add_child(n_lbl)
 
 			var d_lbl: Label = Label.new()
 			d_lbl.text = Localization.tr_key(str(nd.get("desc_key", "")))
-			d_lbl.add_theme_color_override("font_color", Color("#5e402b"))
-			d_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+			d_lbl.theme_type_variation = &"LabelMuted"
 			d_lbl.clip_text = true
 			info.add_child(d_lbl)
 
 			var btn: Button = Button.new()
-			btn.custom_minimum_size = Vector2(58, 24)
+			btn.custom_minimum_size = Vector2(78, 44)
 			btn.focus_mode = Control.FOCUS_NONE
-			UIThemeHelper.style_button_variant(btn, "gold")
+			UIFeedbackHelper.wire_tactile_button(btn, 12)
 			if cur_lvl >= max_lvl:
 				btn.text = Localization.tr_key("btn_maxed")
+				btn.theme_type_variation = &"BtnBuyGray"
 				btn.disabled = true
 			else:
 				btn.text = "%d HH" % cost
-				btn.disabled = not bool(check.get("ok", false))
+				btn.disabled = not can_buy
+				btn.theme_type_variation = &"BtnGoldAd" if can_buy else &"BtnBuyGray"
 				btn.pressed.connect(func() -> void:
 					if prestige_system.buy_skill(sid):
+						AudioManager.play_sfx("upgrade", 0.06)
 						refresh_all()
 				)
 			row.add_child(btn)

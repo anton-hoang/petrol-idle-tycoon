@@ -1,37 +1,36 @@
 class_name SettingsPanel
 extends PanelContainer
-## Mobile-portrait Settings modal: SFX/Music volume & mute, language switcher (vi/en),
-## manual save, mock IAP starter pack, and reset save.
+## Unified Art Bible Settings slide-up sheet:
+## SFX/Music volume & mute, Blue/Dark language switcher (vi/en), manual save,
+## mock starter pack, reset save, >=44px touch targets, swipe-down & tap-scene dismiss.
 
 signal close_requested()
 signal mock_iap_requested(sku: String)
 signal reset_save_requested()
 
-@onready var header_ribbon: PanelContainer = $VBox/HeaderRibbon
-@onready var title_label: Label = $VBox/HeaderRibbon/Header/TitleLabel
-@onready var btn_close: Button = $VBox/HeaderRibbon/Header/BtnClose
-@onready var sfx_label: Label = $VBox/SfxRow/SfxLabel
-@onready var sfx_slider: HSlider = $VBox/SfxRow/SfxSlider
-@onready var sfx_mute_btn: Button = $VBox/SfxRow/SfxMuteBtn
-@onready var music_label: Label = $VBox/MusicRow/MusicLabel
-@onready var music_slider: HSlider = $VBox/MusicRow/MusicSlider
-@onready var music_mute_btn: Button = $VBox/MusicRow/MusicMuteBtn
-@onready var lang_label: Label = $VBox/LangRow/LangLabel
-@onready var btn_vi: Button = $VBox/LangRow/BtnVi
-@onready var btn_en: Button = $VBox/LangRow/BtnEn
-@onready var btn_iap: Button = $VBox/BtnIap
-@onready var btn_save: Button = $VBox/ActionsRow/BtnSave
-@onready var btn_reset: Button = $VBox/ActionsRow/BtnReset
-@onready var status_label: Label = $VBox/StatusLabel
+@onready var handle_area: Control = $VBox/HandleArea
+@onready var title_label: Label = $VBox/HeaderRow/TitleLabel
+@onready var btn_close: Button = $VBox/HeaderRow/BtnClose
+@onready var sfx_label: Label = $VBox/Scroll/ContentVBox/AudioCard/AudioVBox/SfxRow/SfxLabel
+@onready var sfx_slider: HSlider = $VBox/Scroll/ContentVBox/AudioCard/AudioVBox/SfxRow/SfxSlider
+@onready var sfx_mute_btn: Button = $VBox/Scroll/ContentVBox/AudioCard/AudioVBox/SfxRow/SfxMuteBtn
+@onready var music_label: Label = $VBox/Scroll/ContentVBox/AudioCard/AudioVBox/MusicRow/MusicLabel
+@onready var music_slider: HSlider = $VBox/Scroll/ContentVBox/AudioCard/AudioVBox/MusicRow/MusicSlider
+@onready var music_mute_btn: Button = $VBox/Scroll/ContentVBox/AudioCard/AudioVBox/MusicRow/MusicMuteBtn
+@onready var lang_label: Label = $VBox/Scroll/ContentVBox/LangCard/LangRow/LangLabel
+@onready var btn_vi: Button = $VBox/Scroll/ContentVBox/LangCard/LangRow/BtnVi
+@onready var btn_en: Button = $VBox/Scroll/ContentVBox/LangCard/LangRow/BtnEn
+@onready var btn_iap: Button = $VBox/Scroll/ContentVBox/BtnIap
+@onready var btn_save: Button = $VBox/Scroll/ContentVBox/ActionsRow/BtnSave
+@onready var btn_reset: Button = $VBox/Scroll/ContentVBox/ActionsRow/BtnReset
+@onready var status_label: Label = $VBox/Scroll/ContentVBox/StatusLabel
 
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
-	UIThemeHelper.style_ribbon_header(header_ribbon)
-	UIThemeHelper.style_button_variant(btn_close, "red")
-	UIThemeHelper.style_button_variant(btn_iap, "gold")
-	UIThemeHelper.style_button_variant(btn_save, "green")
-	UIThemeHelper.style_button_variant(btn_reset, "red")
+	for b: Button in [btn_close, sfx_mute_btn, music_mute_btn, btn_vi, btn_en, btn_iap, btn_save, btn_reset]:
+		UIFeedbackHelper.wire_tactile_button(b, 12)
+	UIFeedbackHelper.wire_swipe_to_close(handle_area, self, func() -> void: close_requested.emit())
 
 	btn_close.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
@@ -92,8 +91,8 @@ func refresh_ui() -> void:
 	music_slider.set_value_no_signal(GameState.music_volume)
 	sfx_mute_btn.text = "OFF" if GameState.sfx_muted else "ON"
 	music_mute_btn.text = "OFF" if GameState.music_muted else "ON"
-	UIThemeHelper.style_button_variant(sfx_mute_btn, "dark" if GameState.sfx_muted else "green")
-	UIThemeHelper.style_button_variant(music_mute_btn, "dark" if GameState.music_muted else "green")
+	sfx_mute_btn.theme_type_variation = &"BtnBuyGray" if GameState.sfx_muted else &"BtnBuyGreen"
+	music_mute_btn.theme_type_variation = &"BtnBuyGray" if GameState.music_muted else &"BtnBuyGreen"
 
-	UIThemeHelper.style_button_variant(btn_vi, "gold" if Localization.current_language == "vi" else "dark")
-	UIThemeHelper.style_button_variant(btn_en, "gold" if Localization.current_language == "en" else "dark")
+	btn_vi.theme_type_variation = &"BtnChipActive" if Localization.current_language == "vi" else &"BtnChipInactive"
+	btn_en.theme_type_variation = &"BtnChipActive" if Localization.current_language == "en" else &"BtnChipInactive"

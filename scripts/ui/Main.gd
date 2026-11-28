@@ -32,6 +32,7 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var bottom_sheet: BottomSheet = $UILayer/BottomSheet
 @onready var tab_bar: BottomTabBar = $UILayer/TabBar
 @onready var fuel_popup: FuelPopup = $UILayer/FuelPopup
+@onready var fame_popup: FamePopup = $UILayer/FamePopup
 @onready var upgrade_panel: UpgradePanel = $UILayer/UpgradePanel
 @onready var staff_panel: StaffPanel = $UILayer/StaffPanel
 @onready var store_panel: StorePanel = $UILayer/StorePanel
@@ -202,6 +203,13 @@ func _connect_signals() -> void:
 			_hide_all_modals()
 			fuel_popup.open_popup()
 	)
+	EventBus.ui_fame_popup_requested.connect(func() -> void:
+		if fame_popup.visible:
+			fame_popup.close_popup()
+		else:
+			_hide_all_modals()
+			fame_popup.open_popup()
+	)
 	EventBus.ui_scene_tapped.connect(func() -> void:
 		for p: Control in _modal_panels:
 			if is_instance_valid(p) and p.visible:
@@ -214,8 +222,8 @@ func _connect_signals() -> void:
 	EventBus.ui_building_tapped.connect(_on_ui_building_tapped)
 	EventBus.ui_staff_tapped.connect(func(_hero_id: String) -> void:
 		_hide_all_modals()
-		staff_panel.visible = true
 		staff_panel.refresh_all()
+		UIFeedbackHelper.animate_sheet_open(staff_panel)
 		tab_bar.set_active_tab("staff")
 		_sync_camera_modal_lock()
 	)
@@ -330,6 +338,8 @@ func _on_reset_save() -> void:
 	GameState.reset_all()
 	pump_system.refresh_pumps()
 	staff_system.rebuild_staff()
+	pedestrian_system.rebuild_crowd()
+	EconomyManager.notify_reputation_update(false)
 	station_view.refresh_all_visual_upgrades()
 	tutorial_system.refresh_tutorial()
 	hud.refresh_all()
@@ -337,18 +347,25 @@ func _on_reset_save() -> void:
 
 
 func _configure_non_fullscreen_sheets() -> void:
-	## Keeps secondary panels as comfortable slide-up sheets between HUD and TabBar
-	## (never covering the top HUD or full screen, letting players tap scene to close).
-	for panel: Control in [city_map_panel, prestige_panel, mission_panel, settings_panel, minigame_panel]:
+	## Keeps ALL secondary panels as comfortable Art Bible slide-up sheets between HUD and TabBar
+	## (never covering the top HUD or full screen, letting players swipe down or tap scene to close).
+	for panel: Control in [staff_panel, store_panel, city_map_panel, prestige_panel, mission_panel, settings_panel, minigame_panel]:
 		if is_instance_valid(panel):
 			panel.anchor_left = 0.03
 			panel.anchor_right = 0.97
-			panel.anchor_top = 0.16 if panel == city_map_panel else 0.22
+			if panel == minigame_panel:
+				panel.anchor_top = 0.28
+			elif panel in [city_map_panel, staff_panel, prestige_panel, mission_panel]:
+				panel.anchor_top = 0.16
+			else:
+				panel.anchor_top = 0.22
 			panel.anchor_bottom = 1.0
 			panel.offset_left = 0.0
 			panel.offset_right = 0.0
 			panel.offset_top = 0.0
 			panel.offset_bottom = -64.0
+			panel.set_meta("_base_offset_top", 0.0)
+			panel.set_meta("_base_offset_bottom", -64.0)
 
 
 func _toggle_modal(target: Control) -> void:
@@ -361,6 +378,17 @@ func _toggle_modal(target: Control) -> void:
 
 func _on_ui_building_tapped(building_id: String) -> void:
 	if building_id == "store":
+		if GameState.get_upgrade_level("convenience_store") <= 0:
+			EventBus.floating_text_requested.emit(
+				Localization.tr_key("store_locked_toast"),
+				Vector2(274.0, 100.0),
+				Color("#ff9a85")
+			)
+			_hide_all_modals()
+			bottom_sheet.select_zone("station", true)
+			bottom_sheet.open_sheet(true, true)
+			tab_bar.set_active_tab("upgrades")
+			return
 		_hide_all_modals()
 		store_panel.refresh_all()
 		UIFeedbackHelper.animate_sheet_open(store_panel)
@@ -421,6 +449,8 @@ func _hide_all_modals() -> void:
 		bottom_sheet.close_sheet(false)
 	if is_instance_valid(fuel_popup) and fuel_popup.visible:
 		fuel_popup.visible = false
+	if is_instance_valid(fame_popup) and fame_popup.visible:
+		fame_popup.visible = false
 	if is_instance_valid(tab_bar):
 		tab_bar.set_active_tab("")
 	_sync_camera_modal_lock()

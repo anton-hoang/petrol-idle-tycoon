@@ -1,28 +1,25 @@
 class_name StorePanel
-extends Control
-## Cozy "Kệ Hàng Tạp Hóa" modal allowing players to unlock, upgrade, and select a
-## Featured (+25%) shelf from 4 Vietnamese convenience store products:
-## Nước tăng lực -> Cà phê phin -> Bánh mì nóng -> Phụ kiện ô tô!
+extends PanelContainer
+## Unified Art Bible "Kệ Hàng Tạp Hóa" (Mini-Mart Shelves) slide-up sheet:
+## Dark burgundy cards, >=44px buy/feature buttons, swipe-down & tap-scene close.
 
 signal close_requested()
 
 var _widgets: Dictionary = {} # shelf_id -> Dictionary
 
-@onready var dim_backdrop: Button = $DimBackdrop
-@onready var body_panel: PanelContainer = $ModalWrapper/BodyPanel
-@onready var title_badge: PanelContainer = $ModalWrapper/TitleBadge
-@onready var title_label: Label = $ModalWrapper/TitleBadge/TitleLabel
-@onready var summary_label: Label = $ModalWrapper/BodyPanel/BodyVBox/SummaryLabel
-@onready var list_container: VBoxContainer = $ModalWrapper/BodyPanel/BodyVBox/Scroll/ListContainer
-@onready var tap_to_close_label: Label = $TapToCloseLabel
+@onready var handle_area: Control = $VBox/HandleArea
+@onready var title_label: Label = $VBox/HeaderRow/TitleCol/TitleLabel
+@onready var summary_label: Label = $VBox/HeaderRow/TitleCol/SummaryLabel
+@onready var btn_close: Button = $VBox/HeaderRow/BtnClose
+@onready var list_container: VBoxContainer = $VBox/Scroll/ListContainer
 
 
 func _ready() -> void:
 	theme = UIThemeHelper.get_pixel_theme()
-	UIThemeHelper.style_parchment_modal(body_panel)
-	UIThemeHelper.style_title_badge_red(title_badge)
+	UIFeedbackHelper.wire_tactile_button(btn_close, 10)
+	UIFeedbackHelper.wire_swipe_to_close(handle_area, self, func() -> void: close_requested.emit())
 
-	dim_backdrop.pressed.connect(func() -> void:
+	btn_close.pressed.connect(func() -> void:
 		AudioManager.play_sfx("click", 0.05)
 		close_requested.emit()
 	)
@@ -54,60 +51,62 @@ func _build_shelf_cards() -> void:
 		var sd: Dictionary = EconomyManager.get_shelf_def(sid)
 		var card: PanelContainer = PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIThemeHelper.style_card_cream(card)
+		card.theme_type_variation = &"CardUpgrade"
 		list_container.add_child(card)
 
 		var root_v: VBoxContainer = VBoxContainer.new()
-		root_v.add_theme_constant_override("separation", 3)
+		root_v.add_theme_constant_override("separation", 6)
 		card.add_child(root_v)
 
 		var top_h: HBoxContainer = HBoxContainer.new()
-		top_h.add_theme_constant_override("separation", 6)
+		top_h.add_theme_constant_override("separation", 8)
+		top_h.alignment = BoxContainer.ALIGNMENT_CENTER
 		root_v.add_child(top_h)
 
 		var icon_rect: TextureRect = TextureRect.new()
-		icon_rect.custom_minimum_size = Vector2(24, 24)
+		icon_rect.custom_minimum_size = Vector2(34, 34)
 		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var ic_name: String = str(sd.get("icon", "ui_icon_store_0"))
-		icon_rect.texture = load("res://assets/sprites/ui/%s.png" % ic_name) as Texture2D
+		var ic_path: String = "res://assets/sprites/ui/%s.png" % ic_name
+		if ResourceLoader.exists(ic_path):
+			icon_rect.texture = load(ic_path) as Texture2D
 		top_h.add_child(icon_rect)
 
 		var info_v: VBoxContainer = VBoxContainer.new()
 		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info_v.add_theme_constant_override("separation", 0)
+		info_v.add_theme_constant_override("separation", 2)
 		top_h.add_child(info_v)
 
 		var name_row: HBoxContainer = HBoxContainer.new()
-		name_row.add_theme_constant_override("separation", 4)
+		name_row.add_theme_constant_override("separation", 6)
 		info_v.add_child(name_row)
 
 		var name_lbl: Label = Label.new()
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.clip_text = true
-		name_lbl.add_theme_color_override("font_color", Color("#2a1812"))
-		name_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+		name_lbl.theme_type_variation = &"LabelTitle"
 		name_row.add_child(name_lbl)
 
 		var lvl_lbl: Label = Label.new()
-		lvl_lbl.add_theme_color_override("font_color", Color("#b8601c"))
-		lvl_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+		lvl_lbl.theme_type_variation = &"LabelGoldValue"
 		name_row.add_child(lvl_lbl)
 
 		var desc_lbl: Label = Label.new()
-		desc_lbl.clip_text = true
-		desc_lbl.add_theme_color_override("font_color", Color("#5e402b"))
-		desc_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.theme_type_variation = &"LabelMuted"
 		info_v.add_child(desc_lbl)
 
 		var btn_row: HBoxContainer = HBoxContainer.new()
-		btn_row.add_theme_constant_override("separation", 4)
+		btn_row.add_theme_constant_override("separation", 8)
 		root_v.add_child(btn_row)
 
 		var btn_buy: Button = Button.new()
-		btn_buy.custom_minimum_size = Vector2(0, 22)
+		btn_buy.custom_minimum_size = Vector2(0, 44)
 		btn_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_buy.focus_mode = Control.FOCUS_NONE
+		btn_buy.theme_type_variation = &"BtnBuyGreen"
+		UIFeedbackHelper.wire_tactile_button(btn_buy, 12)
 		btn_buy.pressed.connect(func() -> void:
 			if EconomyManager.buy_or_upgrade_shelf(sid):
 				AudioManager.play_sfx("upgrade", 0.06)
@@ -117,8 +116,10 @@ func _build_shelf_cards() -> void:
 		btn_row.add_child(btn_buy)
 
 		var btn_feat: Button = Button.new()
-		btn_feat.custom_minimum_size = Vector2(86, 22)
+		btn_feat.custom_minimum_size = Vector2(114, 44)
 		btn_feat.focus_mode = Control.FOCUS_NONE
+		btn_feat.theme_type_variation = &"BtnNavBlue"
+		UIFeedbackHelper.wire_tactile_button(btn_feat, 12)
 		btn_feat.pressed.connect(func() -> void:
 			if EconomyManager.set_featured_shelf(sid):
 				AudioManager.play_sfx("click", 0.06)
@@ -128,6 +129,7 @@ func _build_shelf_cards() -> void:
 		btn_row.add_child(btn_feat)
 
 		_widgets[sid] = {
+			"card": card,
 			"name_lbl": name_lbl,
 			"lvl_lbl": lvl_lbl,
 			"desc_lbl": desc_lbl,
@@ -138,13 +140,19 @@ func _build_shelf_cards() -> void:
 
 func refresh_all() -> void:
 	title_label.text = Localization.tr_key("store_panel_title")
-	tap_to_close_label.text = Localization.tr_key("tap_to_close")
-	var basket_v: float = EconomyManager.get_store_customer_basket_value()
-	summary_label.text = Localization.tr_key("store_panel_summary", {"val": NumberFormatter.format_currency(basket_v)})
+	var store_unlocked: bool = GameState.get_upgrade_level("convenience_store") >= 1
+	if not store_unlocked:
+		summary_label.text = Localization.tr_key("store_locked_notice")
+		summary_label.theme_type_variation = &"LabelMuted"
+	else:
+		var basket_v: float = EconomyManager.get_store_customer_basket_value()
+		summary_label.text = Localization.tr_key("store_panel_summary", {"val": NumberFormatter.format_currency(basket_v)})
+		summary_label.theme_type_variation = &"LabelGainGreen"
 
 	for sid: String in _widgets.keys():
 		var sd: Dictionary = EconomyManager.get_shelf_def(sid)
 		var w: Dictionary = _widgets[sid] as Dictionary
+		var card: PanelContainer = w["card"] as PanelContainer
 		var name_lbl: Label = w["name_lbl"] as Label
 		var lvl_lbl: Label = w["lvl_lbl"] as Label
 		var desc_lbl: Label = w["desc_lbl"] as Label
@@ -156,32 +164,45 @@ func refresh_all() -> void:
 		var is_feat: bool = (GameState.featured_shelf_id == sid) and lvl >= 1
 		var preview_val: float = EconomyManager.get_shelf_value(sid) if lvl >= 1 else float(sd.get("base_value", 8.0))
 
+		card.theme_type_variation = &"CardRecommended" if is_feat else &"CardUpgrade"
 		name_lbl.text = Localization.tr_key(str(sd.get("name_key", sid)))
 		desc_lbl.text = Localization.tr_key(str(sd.get("desc_key", "")), {"val": "%.0f" % preview_val})
 
 		if lvl <= 0:
 			lvl_lbl.text = Localization.tr_key("map_branch_locked")
 			var u_cost: float = EconomyManager.get_shelf_next_cost(sid)
-			btn_buy.text = Localization.tr_key("store_btn_unlock", {"cost": NumberFormatter.format_currency(u_cost)})
-			btn_buy.disabled = GameState.money + 0.0001 < u_cost
-			UIThemeHelper.style_button_variant(btn_buy, "gold")
+			var can_unlock: bool = store_unlocked and (GameState.money + 0.0001 >= u_cost)
+			if can_unlock:
+				btn_buy.text = Localization.tr_key("store_btn_unlock", {"cost": NumberFormatter.format_currency(u_cost)})
+				btn_buy.theme_type_variation = &"BtnBuyGreen"
+				btn_buy.disabled = false
+			else:
+				btn_buy.text = Localization.tr_key("card_missing_btn", {"cost": NumberFormatter.format_currency(maxf(1.0, u_cost - GameState.money))}).replace("\n", " ")
+				btn_buy.theme_type_variation = &"BtnBuyGray"
+				btn_buy.disabled = true
 			btn_feat.visible = false
 		else:
-			lvl_lbl.text = Localization.tr_key("lvl_short", {"lvl": lvl})
+			lvl_lbl.text = "Lv.%d" % lvl
 			if lvl >= max_lvl:
 				btn_buy.text = Localization.tr_key("btn_maxed")
+				btn_buy.theme_type_variation = &"BtnBuyGray"
 				btn_buy.disabled = true
 			else:
 				var upg_cost: float = EconomyManager.get_shelf_next_cost(sid)
-				btn_buy.text = Localization.tr_key("store_btn_upgrade", {"cost": NumberFormatter.format_currency(upg_cost)})
-				btn_buy.disabled = GameState.money + 0.0001 < upg_cost
-				UIThemeHelper.style_button_variant(btn_buy, "green")
+				if GameState.money + 0.0001 >= upg_cost:
+					btn_buy.text = Localization.tr_key("store_btn_upgrade", {"cost": NumberFormatter.format_currency(upg_cost)})
+					btn_buy.theme_type_variation = &"BtnBuyGreen"
+					btn_buy.disabled = false
+				else:
+					btn_buy.text = Localization.tr_key("card_missing_btn", {"cost": NumberFormatter.format_currency(upg_cost - GameState.money)}).replace("\n", " ")
+					btn_buy.theme_type_variation = &"BtnBuyGray"
+					btn_buy.disabled = true
 			btn_feat.visible = true
 			if is_feat:
 				btn_feat.text = Localization.tr_key("store_btn_featured")
-				UIThemeHelper.style_button_variant(btn_feat, "gold")
+				btn_feat.theme_type_variation = &"BtnBuyGray"
 				btn_feat.disabled = true
 			else:
 				btn_feat.text = Localization.tr_key("store_btn_feature")
-				UIThemeHelper.style_button_variant(btn_feat, "dark")
+				btn_feat.theme_type_variation = &"BtnNavBlue"
 				btn_feat.disabled = false
