@@ -12,21 +12,23 @@ const WORLD_MIN_X: float = -120.0
 const WORLD_MAX_X: float = 680.0
 const WORLD_MIN_Y: float = -260.0
 const WORLD_MAX_Y: float = 700.0
-const STATION_ANCHOR_Y: float = 166.0
-const DEFAULT_ZOOM: float = 1.12
+const STATION_ANCHOR_X: float = 336.0
+const STATION_ANCHOR_Y: float = 228.0
+const TARGET_VISIBLE_WORLD_W: float = 408.0
+const DEFAULT_ZOOM: float = 0.88
 const MIN_ZOOM: float = 0.62
 const MAX_ZOOM: float = 2.25
 const TAP_SLOP_PX: float = 10.0
 
 const ZONE_POS: Dictionary = {
-	"parking": Vector2(140.0, 166.0),
-	"station": Vector2(310.0, 166.0),
-	"car_wash": Vector2(445.0, 166.0),
-	"rival": Vector2(334.0, 388.0)
+	"parking": Vector2(140.0, 200.0),
+	"station": Vector2(336.0, 228.0),
+	"car_wash": Vector2(445.0, 200.0),
+	"rival": Vector2(336.0, 388.0)
 }
 
 var is_overview_zoom: bool = false
-var _target_pos: Vector2 = Vector2(310.0, 166.0)
+var _target_pos: Vector2 = Vector2(336.0, 228.0)
 var _target_zoom: float = DEFAULT_ZOOM
 var _modal_blocking: bool = false
 
@@ -44,14 +46,21 @@ var _pinch_prev_dist: float = 0.0
 
 func _ready() -> void:
 	enabled = true
-	_target_zoom = DEFAULT_ZOOM
+	_target_zoom = _get_responsive_default_zoom()
 	zoom = Vector2(_target_zoom, _target_zoom)
-	_target_pos = Vector2(float((ZONE_POS["station"] as Vector2).x), _compute_centered_world_y())
+	_target_pos = Vector2(STATION_ANCHOR_X, _compute_centered_world_y())
 	_clamp_camera_target()
 	position = _target_pos
 
 	EventBus.ui_bottom_sheet_height_changed.connect(_on_bottom_sheet_height_changed)
 	get_viewport().size_changed.connect(_on_viewport_resized)
+
+
+func _get_responsive_default_zoom() -> float:
+	## Keeps Player Station (~224px) AND Rival Station (~224px) 100% unclipped horizontally
+	## across every portrait aspect ratio from 9:16 (360x640) to 9:20 (360x800).
+	var vp_w: float = maxf(320.0, get_viewport_rect().size.x)
+	return clampf(vp_w / TARGET_VISIBLE_WORLD_W, maxf(MIN_ZOOM, 0.78), 1.05)
 
 
 func set_modal_open(open: bool) -> void:
@@ -92,8 +101,8 @@ func toggle_overview_zoom() -> bool:
 		_target_zoom = safe_min
 		_target_pos = Vector2((WORLD_MIN_X + WORLD_MAX_X) * 0.5, 220.0)
 	else:
-		_target_zoom = DEFAULT_ZOOM
-		_target_pos = Vector2(float((ZONE_POS["station"] as Vector2).x), _compute_centered_world_y())
+		_target_zoom = _get_responsive_default_zoom()
+		_target_pos = Vector2(STATION_ANCHOR_X, _compute_centered_world_y())
 	_clamp_camera_target()
 	return is_overview_zoom
 

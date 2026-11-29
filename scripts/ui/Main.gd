@@ -39,6 +39,7 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var store_panel: StorePanel = $UILayer/StorePanel
 @onready var city_map_panel: CityMapPanel = $UILayer/CityMapPanel
 @onready var rival_panel: RivalPanel = $UILayer/RivalPanel
+@onready var finance_report_panel: FinanceReportPanel = $UILayer/FinanceReportPanel
 @onready var prestige_panel: PrestigePanel = $UILayer/PrestigePanel
 @onready var mission_panel: MissionPanel = $UILayer/MissionPanel
 @onready var settings_panel: SettingsPanel = $UILayer/SettingsPanel
@@ -59,6 +60,7 @@ func _ready() -> void:
 		store_panel,
 		city_map_panel,
 		rival_panel,
+		finance_report_panel,
 		prestige_panel,
 		mission_panel,
 		settings_panel,
@@ -206,6 +208,15 @@ func _connect_signals() -> void:
 		if rival_panel.visible:
 			rival_panel.refresh_all()
 	)
+	EventBus.ui_finance_report_requested.connect(func(initial_tab: String) -> void:
+		if finance_report_panel.visible and finance_report_panel._active_tab == initial_tab:
+			_hide_all_modals()
+			return
+		_hide_all_modals()
+		finance_report_panel.set_tab(initial_tab)
+		UIFeedbackHelper.animate_sheet_open(finance_report_panel)
+		_sync_camera_modal_lock()
+	)
 	EventBus.ui_ad_boost_requested.connect(_on_ad_boost_requested)
 	EventBus.ui_fuel_popup_requested.connect(func() -> void:
 		if fuel_popup.visible:
@@ -254,6 +265,11 @@ func _connect_signals() -> void:
 	EventBus.staff_stamina_changed.connect(func(_h: String, _s: float, _th: bool, _f: float) -> void: _refresh_hud_badges())
 	EventBus.staff_tea_served.connect(func(_h: String, _d: float) -> void: _refresh_hud_badges())
 	EventBus.staff_updated.connect(func() -> void: _refresh_hud_badges())
+	EventBus.store_land_expanded.connect(func(_l: int, _c: float) -> void: _refresh_hud_badges())
+	EventBus.map_land_upgraded.connect(func(_p: String, _l: int, _c: float) -> void: _refresh_hud_badges())
+	EventBus.fuel_type_unlocked.connect(func(_f: String, _c: float) -> void: _refresh_hud_badges())
+	EventBus.reputation_changed.connect(func(_s: int, _t: int, _u: bool) -> void: _refresh_hud_badges())
+	EventBus.rival_bought_out.connect(func(_b: String, _n: String) -> void: _refresh_hud_badges())
 	_refresh_hud_badges()
 
 	upgrade_panel.close_requested.connect(_hide_all_modals)
@@ -261,6 +277,7 @@ func _connect_signals() -> void:
 	store_panel.close_requested.connect(_hide_all_modals)
 	city_map_panel.close_requested.connect(_hide_all_modals)
 	rival_panel.close_requested.connect(_hide_all_modals)
+	finance_report_panel.close_requested.connect(_hide_all_modals)
 	rival_panel.open_upgrades_requested.connect(func() -> void:
 		_hide_all_modals()
 		bottom_sheet.open_sheet(true, true)

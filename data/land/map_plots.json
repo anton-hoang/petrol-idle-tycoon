@@ -1,0 +1,97 @@
+{
+  "plots": [
+    {
+      "id": "land_billboard",
+      "name_key": "land_billboard_name",
+      "desc_key": "land_billboard_desc",
+      "world_rect": [-102, 326, 108, 78],
+      "sprite_vacant": "res://assets/sprites/buildings/bld_land_billboard_vacant_01.png",
+      "sprite_lv1": "res://assets/sprites/buildings/bld_land_billboard_lv1_01.png",
+      "sprite_lv2": "res://assets/sprites/buildings/bld_land_billboard_lv2_01.png",
+      "levels": [
+        {
+          "level": 1,
+          "cost": 550.0,
+          "fame_bonus": 22,
+          "brand_bonus": 0.25,
+          "passive_income_per_sec": 4.0,
+          "patience_bonus": 0.0,
+          "tip_bonus": 0.0,
+          "truck_weight_mult": 1.0
+        },
+        {
+          "level": 2,
+          "cost": 2400.0,
+          "fame_bonus": 50,
+          "brand_bonus": 0.55,
+          "passive_income_per_sec": 12.0,
+          "patience_bonus": 0.0,
+          "tip_bonus": 0.0,
+          "truck_weight_mult": 1.0
+        }
+      ]
+    },
+    {
+      "id": "land_truck_park",
+      "name_key": "land_truck_park_name",
+      "desc_key": "land_truck_park_desc",
+      "world_rect": [-112, 112, 104, 114],
+      "sprite_vacant": "res://assets/sprites/buildings/bld_land_truck_vacant_01.png",
+      "sprite_lv1": "res://assets/sprites/buildings/bld_land_truck_lv1_01.png",
+      "sprite_lv2": "res://assets/sprites/buildings/bld_land_truck_lv2_01.png",
+      "levels": [
+        {
+          "level": 1,
+          "cost": 1200.0,
+          "fame_bonus": 20,
+          "brand_bonus": 0.10,
+          "passive_income_per_sec": 18.0,
+          "patience_bonus": 0.0,
+          "tip_bonus": 0.0,
+          "truck_weight_mult": 1.45
+        },
+        {
+          "level": 2,
+          "cost": 4800.0,
+          "fame_bonus": 45,
+          "brand_bonus": 0.20,
+          "passive_income_per_sec": 52.0,
+          "patience_bonus": 0.0,
+          "tip_bonus": 0.0,
+          "truck_weight_mult": 2.0
+        }
+      ]
+    },
+    {
+      "id": "land_rest_stop",
+      "name_key": "land_rest_stop_name",
+      "desc_key": "land_rest_stop_desc",
+      "world_rect": [456, -28, 132, 76],
+      "sprite_vacant": "res://assets/sprites/buildings/bld_land_rest_vacant_01.png",
+      "sprite_lv1": "res://assets/sprites/buildings/bld_land_rest_lv1_01.png",
+      "sprite_lv2": "res://assets/sprites/buildings/bld_land_rest_lv2_01.png",
+      "levels": [
+        {
+          "level": 1,
+          "cost": 1800.0,
+          "fame_bonus": 24,
+          "brand_bonus": 0.15,
+          "passive_income_per_sec": 24.0,
+          "patience_bonus": 0.20,
+          "tip_bonus": 0.10,
+          "truck_weight_mult": 1.0
+        },
+        {
+          "level": 2,
+          "cost": 6500.0,
+          "fame_bonus": 55,
+          "brand_bonus": 0.35,
+          "passive_income_per_sec": 68.0,
+          "patience_bonus": 0.45,
+          "tip_bonus": 0.22,
+          "truck_weight_mult": 1.0
+        }
+      ]
+    }
+  ]
+}

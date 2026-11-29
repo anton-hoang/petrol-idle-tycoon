@@ -77,7 +77,11 @@ func _ready() -> void:
 		UIFeedbackHelper.trigger_haptic(10)
 		EventBus.ui_fame_popup_requested.emit()
 	)
-	rate_button.pressed.connect(_on_secret_debug_tap)
+	rate_button.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(10)
+		EventBus.ui_finance_report_requested.emit("finance")
+	)
 
 	EventBus.money_changed.connect(_on_money_changed)
 	EventBus.fuel_changed.connect(_on_fuel_changed)

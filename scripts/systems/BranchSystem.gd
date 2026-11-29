@@ -17,6 +17,9 @@ func _process(delta: float) -> void:
 			var earned: float = branch_rate * elapsed
 			GameState.add_money(earned, Vector2(240.0, 56.0), "city_branches", true)
 			EventBus.branch_income_tick.emit(earned)
+		var land_rate: float = EconomyManager.get_map_land_passive_income_per_sec()
+		if land_rate > 0.01:
+			GameState.add_money(land_rate * elapsed, Vector2(280.0, 48.0), "map_land", true)
 
 
 func unlock_branch(branch_id: String) -> bool:

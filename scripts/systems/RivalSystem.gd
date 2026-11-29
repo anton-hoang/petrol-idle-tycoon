@@ -132,6 +132,12 @@ func set_player_price_offset(offset: float) -> float:
 	if EventBus != null:
 		EventBus.market_price_changed.emit(GameState.market_multiplier, EconomyManager.get_effective_fuel_price())
 	_emit_share_changed()
+	# If player undercuts rival price noticeably, trigger an immediate visible U-turn poach!
+	if EconomyManager.is_rival_active_in_branch():
+		var snap: Dictionary = EconomyManager.get_competition_snapshot()
+		if float(snap.get("player_price", 5.0)) < float(snap.get("rival_price", 5.0)) - 0.15:
+			if EventBus != null:
+				EventBus.rival_promo_poach_requested.emit("lower_price")
 	return GameState.player_price_offset
 
 
@@ -156,6 +162,9 @@ func activate_promotion(promo_id: String) -> bool:
 	if EventBus != null:
 		EventBus.market_price_changed.emit(GameState.market_multiplier, EconomyManager.get_effective_fuel_price())
 	_emit_share_changed()
+	# Instant emotional feedback: rival customer sees the sale and U-turns over to us!
+	if EconomyManager.is_rival_active_in_branch() and EventBus != null:
+		EventBus.rival_promo_poach_requested.emit("promo")
 	if SaveManager != null:
 		SaveManager.save_game()
 	return true

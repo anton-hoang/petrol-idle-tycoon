@@ -14,8 +14,13 @@ const SFX_PATHS: Dictionary = {
 	"event": "res://assets/audio/sfx/sfx_event.wav",
 	"click": "res://assets/audio/sfx/sfx_click.wav",
 	"angry": "res://assets/audio/sfx/sfx_angry.wav",
-	"prestige": "res://assets/audio/sfx/sfx_prestige.wav"
+	"prestige": "res://assets/audio/sfx/sfx_prestige.wav",
+	"wash_spray": "res://assets/audio/sfx/sfx_wash_spray.wav",
+	"wrench": "res://assets/audio/sfx/sfx_wrench.wav",
+	"door_chime": "res://assets/audio/sfx/sfx_door_chime.wav",
+	"hammer": "res://assets/audio/sfx/sfx_hammer.wav"
 }
+const RAIN_AMBIENCE_PATH: String = "res://assets/audio/sfx/sfx_rain_ambience.wav"
 const BGM_PATHS: Dictionary = {
 	"main": "res://assets/audio/music/bgm_main.mp3",
 	"rain": "res://assets/audio/music/bgm_rain.mp3",
@@ -26,6 +31,10 @@ const BGM_CROSSFADE_SEC: float = 1.8
 const SUNSET_NIGHT_FACTOR_THRESHOLD: float = 0.18
 
 var _sfx_players: Array[AudioStreamPlayer] = []
+var _rain_ambience_player: AudioStreamPlayer = null
+var _rain_ambience_active: bool = false
+var _rain_tween: Tween = null
+var _sfx_last_played_ms: Dictionary = {} # sfx_name -> int msec
 var _bgm_channels: Array[AudioStreamPlayer] = []
 var _active_bgm_idx: int = 0
 var _current_bgm_key: String = ""
@@ -54,6 +63,14 @@ func _ready() -> void:
 		add_child(bgm_p)
 		bgm_p.finished.connect(_on_bgm_channel_finished.bind(ch))
 		_bgm_channels.append(bgm_p)
+
+	_rain_ambience_player = AudioStreamPlayer.new()
+	_rain_ambience_player.name = "RainAmbiencePlayer"
+	_rain_ambience_player.finished.connect(func() -> void:
+		if _rain_ambience_active and not _sfx_muted and _sfx_volume > 0.001:
+			_rain_ambience_player.play()
+	)
+	add_child(_rain_ambience_player)
 
 	if EventBus != null:
 		EventBus.event_started.connect(_on_event_started)
@@ -135,6 +152,45 @@ func play_sfx(sfx_name: String, pitch_variation: float = 0.06) -> void:
 	player.play()
 
 
+func play_sfx_throttled(sfx_name: String, min_interval_sec: float = 1.5, pitch_variation: float = 0.05) -> void:
+	var now_ms: int = Time.get_ticks_msec()
+	var last_ms: int = int(_sfx_last_played_ms.get(sfx_name, -999999))
+	if float(now_ms - last_ms) < min_interval_sec * 1000.0:
+		return
+	_sfx_last_played_ms[sfx_name] = now_ms
+	play_sfx(sfx_name, pitch_variation)
+
+
+func set_rain_ambience(active: bool) -> void:
+	_rain_ambience_active = active
+	if _rain_ambience_player == null:
+		return
+	if _rain_tween != null and _rain_tween.is_valid():
+		_rain_tween.kill()
+	if not active or _sfx_muted or _sfx_volume <= 0.001:
+		if _rain_ambience_player.playing:
+			_rain_tween = create_tween()
+			_rain_tween.tween_property(_rain_ambience_player, "volume_db", -46.0, 1.0)
+			_rain_tween.tween_callback(func() -> void:
+				if is_instance_valid(_rain_ambience_player) and not _rain_ambience_active:
+					_rain_ambience_player.stop()
+			)
+		return
+	if _rain_ambience_player.stream == null and ResourceLoader.exists(RAIN_AMBIENCE_PATH):
+		var rs: AudioStream = load(RAIN_AMBIENCE_PATH) as AudioStream
+		if rs is AudioStreamWAV:
+			(rs as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		_rain_ambience_player.stream = rs
+	if _rain_ambience_player.stream == null:
+		return
+	var target_db: float = linear_to_db(maxf(0.0001, _sfx_volume * 0.42))
+	if not _rain_ambience_player.playing:
+		_rain_ambience_player.volume_db = -42.0
+		_rain_ambience_player.play()
+	_rain_tween = create_tween()
+	_rain_tween.tween_property(_rain_ambience_player, "volume_db", target_db, 1.2)
+
+
 func start_bgm() -> void:
 	if _bgm_channels.is_empty():
 		return
@@ -211,13 +267,17 @@ func _sync_dynamic_bgm(crossfade: bool) -> void:
 
 
 func _on_event_started(event_id: String, _dur: float) -> void:
-	if _bgm_started and event_id == "rainstorm":
-		switch_bgm("rain", true)
+	if event_id == "rainstorm":
+		set_rain_ambience(true)
+		if _bgm_started:
+			switch_bgm("rain", true)
 
 
 func _on_event_ended(event_id: String) -> void:
-	if _bgm_started and event_id == "rainstorm":
-		_sync_dynamic_bgm(true)
+	if event_id == "rainstorm":
+		set_rain_ambience(false)
+		if _bgm_started:
+			_sync_dynamic_bgm(true)
 
 
 func _on_day_night_updated(_tod: float, _is_night: bool) -> void:
@@ -285,6 +345,13 @@ func _update_volumes() -> void:
 	var sfx_db: float = -80.0 if (_sfx_muted or _sfx_volume <= 0.001) else linear_to_db(_sfx_volume)
 	for p: AudioStreamPlayer in _sfx_players:
 		p.volume_db = sfx_db
+	if _rain_ambience_player != null:
+		if _sfx_muted or _sfx_volume <= 0.001:
+			_rain_ambience_player.stop()
+		elif _rain_ambience_active:
+			_rain_ambience_player.volume_db = linear_to_db(maxf(0.0001, _sfx_volume * 0.42))
+			if not _rain_ambience_player.playing and _rain_ambience_player.stream != null:
+				_rain_ambience_player.play()
 
 	if _bgm_channels.is_empty():
 		return

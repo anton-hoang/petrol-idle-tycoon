@@ -22,15 +22,20 @@ var _bubble_cooldown: float = 0.0
 var _neon_nodes: Array[Sprite2D] = []
 var _garage_drop_highlight: ColorRect = null
 var _alert_bubbles: Dictionary = {} # building_key -> UpgradeAlertBubble
-var _lock_overlays: Dictionary = {} # building_key -> LockedBuildingOverlay
+var _lock_overlays: Dictionary = {} # building_key -> ConstructionSiteView
 var _lock_rects: Dictionary = {} # building_key -> Rect2
-var _unlocking_buildings: Dictionary = {} # building_key -> true while ConstructionUnlockFX plays
+var _unlocking_buildings: Dictionary = {} # building_key -> true while ConstructionSiteView builds
 var _hud_money_screen_pos: Vector2 = Vector2(180.0, 28.0)
 var _ground_tier_overlay: StationGroundTierOverlay = null
+var _world_builder: WorldBackgroundBuilder = null
 var _canopy_led_strip: CanopyLedStrip = null
 var _price_totem_display: PriceTotemDisplay = null
 var _rival_station_view: RivalStationView = null
 var _store_expansion_plot: StoreExpansionPlot = null
+var _map_land_plots: Dictionary = {} # plot_id -> MapLandPlotView
+var _ambient_traffic: AmbientBoulevardTraffic = null
+var _ambient_trees: AmbientSwayTrees = null
+var _truck_park_traffic: TruckParkTraffic = null
 var _canopy_tier: int = 1
 var _active_branch_roof_path: String = "res://assets/sprites/buildings/bld_roof_branch_village_01.png"
 
@@ -39,6 +44,8 @@ var _active_branch_roof_path: String = "res://assets/sprites/buildings/bld_roof_
 @onready var canopy_overlay: Node2D = $CanopyOverlay
 @onready var top_forest_fill: ColorRect = $GroundLayer/TopForestFill
 @onready var bottom_road_fill: ColorRect = $GroundLayer/BottomRoadFill
+@onready var ground_terrain_layer: TileMapLayer = $GroundLayer/GroundTerrainLayer
+@onready var ground_decal_layer: TileMapLayer = $GroundLayer/GroundDecalLayer
 @onready var plaza_bg: Sprite2D = $GroundLayer/PlazaBg
 @onready var facade_sprite: Sprite2D = $GroundLayer/StationFacade
 @onready var garage_sprite: Sprite2D = $GroundLayer/GarageBuilding
@@ -82,14 +89,23 @@ func _ready() -> void:
 	EventBus.event_ended.connect(_on_event_ended)
 	EventBus.active_branch_changed.connect(_on_active_branch_changed)
 	EventBus.broken_car_dragging.connect(_on_broken_car_dragging)
-	EventBus.money_changed.connect(func(_n: float, _d: float) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.money_changed.connect(func(_n: float, _d: float) -> void:
+		_refresh_lock_overlays()
+		_refresh_upgrade_alert_bubbles()
+	)
 	EventBus.upgrade_purchased.connect(_on_upgrade_purchased_visuals)
 	EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: _refresh_upgrade_alert_bubbles())
 	EventBus.store_land_expanded.connect(_on_store_land_expanded)
+	EventBus.store_seating_upgraded.connect(func(_l: int, _c: float) -> void:
+		if is_instance_valid(_store_expansion_plot):
+			_store_expansion_plot.refresh_visual()
+		_refresh_upgrade_alert_bubbles()
+	)
+	EventBus.map_land_upgraded.connect(_on_map_land_upgraded)
 	EventBus.language_changed.connect(func(_l: String) -> void:
 		for ov: Variant in _lock_overlays.values():
-			if ov is LockedBuildingOverlay:
-				(ov as LockedBuildingOverlay).refresh_text()
+			if ov is ConstructionSiteView:
+				(ov as ConstructionSiteView).refresh_text()
 	)
 	EventBus.ui_money_target_updated.connect(func(sp: Vector2) -> void: _hud_money_screen_pos = sp)
 	if is_instance_valid(camera):
@@ -116,6 +132,14 @@ func get_rival_station_view() -> RivalStationView:
 	return _rival_station_view
 
 
+func get_truck_park_traffic() -> TruckParkTraffic:
+	return _truck_park_traffic
+
+
+func get_store_expansion_plot() -> StoreExpansionPlot:
+	return _store_expansion_plot
+
+
 func apply_branch_theme(branch_id: String) -> void:
 	var bd: Dictionary = EconomyManager.get_branch_def(branch_id)
 	if bd.is_empty():
@@ -131,9 +155,11 @@ func apply_branch_theme(branch_id: String) -> void:
 	_active_branch_roof_path = roof_path
 	_update_canopy_visual(GameState.get_upgrade_level("canopy"), false)
 
-	top_forest_fill.color = Color(str(bd.get("top_fill_color", "#265c36")))
-	bottom_road_fill.color = Color(str(bd.get("bottom_fill_color", "#444652")))
+	top_forest_fill.color = Color("#95bed9")
+	bottom_road_fill.color = Color("#6d9073")
 	_branch_tint = Color(str(bd.get("district_tint", "#ffffff")))
+	if is_instance_valid(_world_builder):
+		_world_builder.apply_branch_style(branch_id)
 	_update_ev_station_visual()
 
 
@@ -199,12 +225,22 @@ func refresh_all_visual_upgrades() -> void:
 		_rival_station_view.refresh_visual()
 	if is_instance_valid(_store_expansion_plot):
 		_store_expansion_plot.refresh_visual()
+	for mp: Variant in _map_land_plots.values():
+		if is_instance_valid(mp) and mp is MapLandPlotView:
+			(mp as MapLandPlotView).refresh_visual()
+	if is_instance_valid(_truck_park_traffic):
+		_truck_park_traffic.refresh_bays()
 	for p: Pump in get_pump_nodes():
 		p._load_tier_textures(false)
 	_refresh_lock_overlays()
 
 
 func _build_visual_progression_layers() -> void:
+	# 0. Redesigned 7-Band Vertical World (TileMapLayer terrain + decals + sky/village/street/shadows)
+	_world_builder = WorldBackgroundBuilder.new()
+	ground_layer.add_child(_world_builder)
+	_world_builder.initialize(ground_terrain_layer, ground_decal_layer)
+
 	# 1. Ground surface progression layer (cracks/patches -> crisp lanes -> luxury LEDs)
 	_ground_tier_overlay = StationGroundTierOverlay.new()
 	ground_layer.add_child(_ground_tier_overlay)
@@ -226,6 +262,22 @@ func _build_visual_progression_layers() -> void:
 	# 5. Expandable adjacent land plot for Convenience Store ("Mua Đất Mở Rộng Tạp Hóa")
 	_store_expansion_plot = StoreExpansionPlot.new()
 	ground_layer.add_child(_store_expansion_plot)
+
+	# 6. Expandable Map Landmarks around 800x960 map (Billboard / Truck Park / Rest Stop)
+	_map_land_plots.clear()
+	for pid: String in EconomyManager.get_map_plot_ids():
+		var plot_v: MapLandPlotView = MapLandPlotView.new()
+		ground_layer.add_child(plot_v)
+		plot_v.setup(pid)
+		_map_land_plots[pid] = plot_v
+
+	# 7. Living Environment: Gentle swaying trees + two-way boulevard traffic + heavy-truck-only park
+	_ambient_trees = AmbientSwayTrees.new()
+	ground_layer.add_child(_ambient_trees)
+	_ambient_traffic = AmbientBoulevardTraffic.new()
+	ysort_world.add_child(_ambient_traffic)
+	_truck_park_traffic = TruckParkTraffic.new()
+	ysort_world.add_child(_truck_park_traffic)
 	EventBus.rival_bought_out.connect(func(_bid: String, _rname: String) -> void:
 		if is_instance_valid(_rival_station_view):
 			var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
@@ -281,23 +333,26 @@ func trigger_building_unlock_fx(bkey: String) -> void:
 	var area: Rect2 = rect_val as Rect2
 	_unlocking_buildings[bkey] = true
 
-	var ov: LockedBuildingOverlay = _lock_overlays.get(bkey, null) as LockedBuildingOverlay
-	if ov != null:
-		ov.visible = true
-		var shake_tw: Tween = create_tween()
-		var base_p: Vector2 = area.position
-		for _k: int in range(6):
-			shake_tw.tween_property(ov, "position", base_p + Vector2(2.0, -1.0), 0.04)
-			shake_tw.tween_property(ov, "position", base_p + Vector2(-2.0, 1.0), 0.04)
-		shake_tw.tween_property(ov, "position", base_p, 0.04)
-
-	var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
-	fx_container.add_child(fx)
-	fx.launch(area, func() -> void:
-		_unlocking_buildings.erase(bkey)
-		_apply_building_visual_after_unlock(bkey)
-		_refresh_lock_overlays()
-	)
+	var site: ConstructionSiteView = _lock_overlays.get(bkey, null) as ConstructionSiteView
+	if is_instance_valid(site):
+		# State 3 (BUILDING): Scaffolding + animated hammering builder + hammer SFX + progress bar -> State 4 (COMPLETE) confetti!
+		site.start_building_sequence(func() -> void:
+			var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
+			fx_container.add_child(fx)
+			fx.launch(area, func() -> void:
+				_unlocking_buildings.erase(bkey)
+				_apply_building_visual_after_unlock(bkey)
+				_refresh_lock_overlays()
+			)
+		)
+	else:
+		var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
+		fx_container.add_child(fx)
+		fx.launch(area, func() -> void:
+			_unlocking_buildings.erase(bkey)
+			_apply_building_visual_after_unlock(bkey)
+			_refresh_lock_overlays()
+		)
 
 
 func _apply_building_visual_after_unlock(bkey: String) -> void:
@@ -374,38 +429,52 @@ func _on_store_land_expanded(_new_level: int, _cost: float) -> void:
 		)
 
 
+func _on_map_land_upgraded(plot_id: String, _new_level: int, _cost: float) -> void:
+	_refresh_upgrade_alert_bubbles()
+	var plot_v: MapLandPlotView = _map_land_plots.get(plot_id, null) as MapLandPlotView
+	if is_instance_valid(plot_v):
+		var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
+		fx_container.add_child(fx)
+		fx.launch(plot_v.get_world_rect(), func() -> void:
+			if is_instance_valid(plot_v):
+				plot_v.refresh_visual()
+				_bounce_node(plot_v, Vector2(1.07, 0.93))
+		)
+
+
 func _build_lock_overlays() -> void:
 	_lock_rects = {
 		"store": Rect2(246.0, 108.0, 56.0, 44.0),
-		"parking": Rect2(10.0, 152.0, 102.0, 114.0),
+		"parking": Rect2(4.0, 106.0, 112.0, 122.0),
 		"garage": Rect2(125.0, 114.0, 54.0, 58.0),
 		"car_wash": Rect2(398.0, 114.0, 52.0, 46.0),
 		"ev": Rect2(464.0, 62.0, 86.0, 94.0)
 	}
+	var upg_map: Dictionary = {
+		"store": "convenience_store",
+		"parking": "parking_lot",
+		"garage": "tire_garage",
+		"car_wash": "car_wash",
+		"ev": "ev_charger"
+	}
 	for k: Variant in _lock_rects.keys():
-		var ov: LockedBuildingOverlay = LockedBuildingOverlay.new()
-		ov.setup(_lock_rects[k] as Rect2)
-		add_child(ov)
-		_lock_overlays[str(k)] = ov
+		var ks: String = str(k)
+		var site: ConstructionSiteView = ConstructionSiteView.new()
+		site.setup(ks, str(upg_map[ks]), _lock_rects[k] as Rect2)
+		add_child(site)
+		_lock_overlays[ks] = site
 
 
 func _refresh_lock_overlays() -> void:
 	if _lock_overlays.is_empty():
 		return
-	var states: Dictionary = {
-		"store": GameState.get_upgrade_level("convenience_store") <= 0,
-		"parking": GameState.get_upgrade_level("parking_lot") <= 0,
-		"garage": GameState.get_upgrade_level("tire_garage") <= 0,
-		"car_wash": GameState.get_upgrade_level("car_wash") <= 0,
-		"ev": EconomyManager.get_ev_bay_count() <= 0
-	}
-	for k: Variant in states.keys():
+	for k: Variant in _lock_overlays.keys():
 		var key_s: String = str(k)
 		if _unlocking_buildings.has(key_s):
 			continue
-		var ov: LockedBuildingOverlay = _lock_overlays.get(key_s, null) as LockedBuildingOverlay
-		if ov != null:
-			ov.visible = bool(states[k])
+		var site: ConstructionSiteView = _lock_overlays.get(key_s, null) as ConstructionSiteView
+		if is_instance_valid(site):
+			site.refresh_state()
 
 
 func _update_garage_visual(lvl: int) -> void:
@@ -625,17 +694,18 @@ func _on_active_branch_changed(branch_id: String) -> void:
 
 
 func _build_upgrade_alert_bubbles() -> void:
+	# Corner-mounted low-noise pulse dots (NEVER covering roofs or primary sprites!)
 	var defs: Array[Dictionary] = [
-		{"key": "pumps", "pos": Vector2(346.0, 128.0), "phase": 0.0},
-		{"key": "tank", "pos": Vector2(210.0, 88.0), "phase": 1.1},
-		{"key": "store", "pos": Vector2(276.0, 92.0), "phase": 2.2},
-		{"key": "garage", "pos": Vector2(152.0, 98.0), "phase": 3.3},
-		{"key": "car_wash", "pos": Vector2(416.0, 94.0), "phase": 4.4},
-		{"key": "ev", "pos": Vector2(506.0, 52.0), "phase": 5.5}
+		{"key": "pumps", "pos": Vector2(394.0, 154.0), "phase": 0.0, "color": Color("#58cf7a")},
+		{"key": "tank", "pos": Vector2(232.0, 94.0), "phase": 1.1, "color": Color("#58cf7a")},
+		{"key": "store", "pos": Vector2(304.0, 108.0), "phase": 2.2, "color": Color("#ffba38")},
+		{"key": "garage", "pos": Vector2(178.0, 114.0), "phase": 3.3, "color": Color("#54d8f2")},
+		{"key": "car_wash", "pos": Vector2(450.0, 114.0), "phase": 4.4, "color": Color("#54d8f2")},
+		{"key": "ev", "pos": Vector2(548.0, 64.0), "phase": 5.5, "color": Color("#54d8f2")}
 	]
 	for item: Dictionary in defs:
 		var b: UpgradeAlertBubble = UpgradeAlertBubble.new()
-		b.setup(item["pos"] as Vector2, float(item["phase"]))
+		b.setup(item["pos"] as Vector2, float(item["phase"]), item["color"] as Color)
 		add_child(b)
 		_alert_bubbles[str(item["key"])] = b
 
@@ -651,28 +721,50 @@ func _refresh_upgrade_alert_bubbles() -> void:
 		"car_wash": ["car_wash"],
 		"ev": ["ev_charger"]
 	}
+	# Score each affordable group by ROI so we show AT MOST 2 corner pulse dots at once!
+	var scored: Array[Dictionary] = []
 	for k: Variant in groups.keys():
 		var key_s: String = str(k)
-		var bubble: UpgradeAlertBubble = _alert_bubbles.get(key_s, null) as UpgradeAlertBubble
-		if bubble == null:
-			continue
-		var can_upg: bool = false
+		var best_roi: float = -1.0
+		var is_unlock_priority: bool = false
 		for uid_raw: Variant in (groups[k] as Array):
-			var q: Dictionary = EconomyManager.get_upgrade_bulk_quote(str(uid_raw), 1)
+			var uid: String = str(uid_raw)
+			var q: Dictionary = EconomyManager.get_upgrade_bulk_quote(uid, 1)
 			if not bool(q.get("is_maxed", true)) and bool(q.get("can_afford", false)):
-				can_upg = true
-				break
-		if key_s == "store" and not can_upg:
-			if EconomyManager.can_expand_store_land():
-				can_upg = true
-		if key_s == "store" and not can_upg:
-			for sid: String in EconomyManager.get_shelf_ids():
-				var sd: Dictionary = EconomyManager.get_shelf_def(sid)
-				var lvl: int = GameState.get_shelf_level(sid)
-				if lvl < int(sd.get("max_level", 25)) and GameState.money >= EconomyManager.get_shelf_next_cost(sid):
-					can_upg = true
-					break
-		bubble.visible = can_upg
+				var cost: float = maxf(1.0, float(q.get("cost", 1.0)))
+				var gain: Dictionary = EconomyManager.estimate_upgrade_income_gain(uid)
+				var roi: float = float(gain.get("delta_ips", 0.01)) / cost
+				if GameState.get_upgrade_level(uid) <= 0:
+					roi *= 3.0 # Prioritize unlocking new construction sites with Ghost Blueprint!
+					is_unlock_priority = true
+				best_roi = maxf(best_roi, roi)
+		if key_s == "store" and best_roi < 0.0:
+			if EconomyManager.can_expand_store_land() or EconomyManager.can_upgrade_store_seating():
+				best_roi = 0.05
+			else:
+				for sid: String in EconomyManager.get_shelf_ids():
+					var sd: Dictionary = EconomyManager.get_shelf_def(sid)
+					if GameState.get_shelf_level(sid) < int(sd.get("max_level", 25)) and GameState.money >= EconomyManager.get_shelf_next_cost(sid):
+						best_roi = 0.02
+						break
+		if best_roi >= 0.0:
+			scored.append({"key": key_s, "roi": best_roi, "unlock": is_unlock_priority})
+
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["roi"]) > float(b["roi"])
+	)
+
+	var allowed: Dictionary = {}
+	for i: int in range(mini(2, scored.size())):
+		allowed[str(scored[i]["key"])] = bool(scored[i]["unlock"])
+
+	for k: Variant in _alert_bubbles.keys():
+		var key_s: String = str(k)
+		var bubble: UpgradeAlertBubble = _alert_bubbles[key_s] as UpgradeAlertBubble
+		if bubble != null:
+			bubble.visible = allowed.has(key_s)
+			if bubble.visible:
+				bubble.set_accent(Color("#54d8f2") if bool(allowed[key_s]) else Color("#58cf7a"))
 
 
 func _on_world_tapped(world_pos: Vector2) -> void:
@@ -709,7 +801,7 @@ func _on_world_tapped(world_pos: Vector2) -> void:
 		UIFeedbackHelper.trigger_haptic(12)
 		EventBus.ui_building_tapped.emit("station")
 		return
-	if Rect2(20.0, 94.0, 172.0, 114.0).has_point(world_pos):
+	if Rect2(4.0, 102.0, 184.0, 128.0).has_point(world_pos):
 		AudioManager.play_sfx("click", 0.05)
 		UIFeedbackHelper.trigger_haptic(12)
 		EventBus.ui_building_tapped.emit("parking")
@@ -727,6 +819,16 @@ func _on_world_tapped(world_pos: Vector2) -> void:
 			UIFeedbackHelper.trigger_haptic(12)
 			EventBus.ui_rival_panel_requested.emit()
 			return
+
+	# 2c. Check 3 expandable Map Landmarks (Billboard / Truck Park / Driver Rest Stop)
+	for pid: Variant in _map_land_plots.keys():
+		var plot_v: MapLandPlotView = _map_land_plots[pid] as MapLandPlotView
+		if is_instance_valid(plot_v) and plot_v.visible:
+			if plot_v.get_world_rect().grow(8.0).has_point(world_pos):
+				AudioManager.play_sfx("click", 0.05)
+				UIFeedbackHelper.trigger_haptic(12)
+				EventBus.ui_finance_report_requested.emit("land")
+				return
 
 	# 3. Tap open ground -> collapse BottomSheet or close popups
 	EventBus.ui_scene_tapped.emit()

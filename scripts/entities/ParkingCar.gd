@@ -16,9 +16,9 @@ enum State {
 const SPAWN_POS: Vector2 = Vector2(-168.0, 274.0)
 const ROAD_Y: float = 274.0
 const WEST_ENTRANCE_X: float = -6.0
-const EAST_EXIT_X: float = 116.0
+const EAST_EXIT_X: float = 118.0
 const EXIT_END_X: float = 736.0
-const AISLE_Y: float = 222.0
+const AISLE_Y: float = 186.0
 
 var bay_index: int = 0
 var bay_pos: Vector2 = Vector2.ZERO

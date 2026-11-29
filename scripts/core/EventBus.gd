@@ -21,6 +21,10 @@ signal staff_stamina_changed(hero_id: String, stamina_pct: float, is_thirsty: bo
 signal tea_bar_upgraded(new_level: int, cost: float)
 signal store_shelf_updated(shelf_id: String, new_level: int)
 signal store_land_expanded(new_level: int, cost: float)
+signal store_seating_upgraded(new_level: int, cost: float)
+signal minimart_door_triggered(hold_sec: float)
+signal map_land_upgraded(plot_id: String, new_level: int, cost: float)
+signal fuel_type_unlocked(fuel_type: String, cost: float)
 signal featured_shelf_changed(shelf_id: String)
 signal visual_upgrade_changed(visual_hook: String, new_level: int)
 
@@ -101,4 +105,7 @@ signal rival_action_telegraphed(branch_id: String, rival_name: String, action_id
 signal rival_action_executed(branch_id: String, rival_name: String, action_id: String)
 signal rival_bought_out(branch_id: String, rival_name: String)
 signal vehicle_defected_to_rival(vehicle_id: String, reason: String, world_pos: Vector2)
+signal vehicle_poached_from_rival(vehicle_id: String, reason: String, world_pos: Vector2)
+signal rival_promo_poach_requested(reason: String)
 signal ui_rival_panel_requested()
+signal ui_finance_report_requested(initial_tab: String)

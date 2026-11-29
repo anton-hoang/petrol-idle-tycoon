@@ -30,6 +30,11 @@ var dialogue_barks: Dictionary = {}
 var shelves_by_id: Dictionary = {}
 var shelf_order: Array[String] = []
 var store_land_expansions: Array[Dictionary] = []
+var store_seating_upgrades: Array[Dictionary] = []
+var fuel_types_by_id: Dictionary = {}
+var fuel_type_order: Array[String] = []
+var map_plots_by_id: Dictionary = {}
+var map_plot_order: Array[String] = []
 var featured_shelf_bonus_mult: float = 1.25
 var rush_hour_config: Dictionary = {}
 var interactive_events_config: Dictionary = {}
@@ -46,6 +51,9 @@ func _ready() -> void:
 		EventBus.staff_hero_hired.connect(func(_h: String, _c: float) -> void: notify_reputation_update(true))
 		EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: notify_reputation_update(true))
 		EventBus.store_land_expanded.connect(func(_l: int, _c: float) -> void: notify_reputation_update(true))
+		EventBus.store_seating_upgraded.connect(func(_l: int, _c: float) -> void: notify_reputation_update(true))
+		EventBus.map_land_upgraded.connect(func(_p: String, _l: int, _c: float) -> void: notify_reputation_update(true))
+		EventBus.fuel_type_unlocked.connect(func(_f: String, _c: float) -> void: notify_reputation_update(true))
 		EventBus.branch_unlocked.connect(func(_b: String, _c: float) -> void: notify_reputation_update(true))
 		EventBus.vehicle_served.connect(func(_v: String, _l: float, _e: float, _vip: bool, _p: Vector2) -> void: notify_reputation_update(true))
 		EventBus.prestige_completed.connect(func(_e: int, _t: int) -> void:
@@ -63,6 +71,29 @@ func _ready() -> void:
 func reload_all_data(stage_id: String = "stage_1") -> void:
 	economy_config = DataLoader.load_json("res://data/economy.json")
 	stage_config = DataLoader.load_json("res://data/stages/%s.json" % stage_id)
+
+	fuel_types_by_id.clear()
+	fuel_type_order.clear()
+	var ft_arr: Array = economy_config.get("fuel_types", []) as Array
+	for ft_raw: Variant in ft_arr:
+		if typeof(ft_raw) == TYPE_DICTIONARY:
+			var ftd: Dictionary = ft_raw as Dictionary
+			var fid: String = str(ftd.get("id", ""))
+			if not fid.is_empty():
+				fuel_types_by_id[fid] = ftd
+				fuel_type_order.append(fid)
+
+	map_plots_by_id.clear()
+	map_plot_order.clear()
+	var mp_doc: Dictionary = DataLoader.load_json("res://data/land/map_plots.json")
+	var mp_arr: Array = mp_doc.get("plots", []) as Array
+	for mp_raw: Variant in mp_arr:
+		if typeof(mp_raw) == TYPE_DICTIONARY:
+			var mpd: Dictionary = mp_raw as Dictionary
+			var pid: String = str(mpd.get("id", ""))
+			if not pid.is_empty():
+				map_plots_by_id[pid] = mpd
+				map_plot_order.append(pid)
 
 	upgrades_by_id.clear()
 	upgrade_order.clear()
@@ -141,12 +172,17 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 	shelves_by_id.clear()
 	shelf_order.clear()
 	store_land_expansions.clear()
+	store_seating_upgrades.clear()
 	var shelf_doc: Dictionary = DataLoader.load_json("res://data/store/shelves.json")
 	featured_shelf_bonus_mult = float(shelf_doc.get("featured_bonus_mult", 1.25))
 	var land_list: Array = shelf_doc.get("land_expansions", []) as Array
 	for ld_raw: Variant in land_list:
 		if typeof(ld_raw) == TYPE_DICTIONARY:
 			store_land_expansions.append(ld_raw as Dictionary)
+	var seat_list: Array = shelf_doc.get("seating_upgrades", []) as Array
+	for st_raw: Variant in seat_list:
+		if typeof(st_raw) == TYPE_DICTIONARY:
+			store_seating_upgrades.append(st_raw as Dictionary)
 	rush_hour_config = shelf_doc.get("rush_hour", {}) as Dictionary
 	interactive_events_config = shelf_doc.get("interactive_events", {}) as Dictionary
 	var sh_list: Array = shelf_doc.get("shelves", []) as Array
@@ -423,6 +459,83 @@ func buy_store_land_expansion() -> bool:
 	GameState.upgrades_bought_run += 1
 	if EventBus != null:
 		EventBus.store_land_expanded.emit(GameState.store_land_level, cost)
+	return true
+
+
+func get_store_seating_max_level() -> int:
+	return store_seating_upgrades.size()
+
+
+func get_store_seating_def(level: int) -> Dictionary:
+	for sd: Dictionary in store_seating_upgrades:
+		if int(sd.get("level", 0)) == level:
+			return sd
+	return {}
+
+
+func get_store_seating_next_def() -> Dictionary:
+	if GameState == null:
+		return {}
+	return get_store_seating_def(GameState.store_seating_level + 1)
+
+
+func get_store_seating_next_cost() -> float:
+	var nxt: Dictionary = get_store_seating_next_def()
+	if nxt.is_empty():
+		return 0.0
+	var raw_c: float = float(nxt.get("cost", 450.0))
+	return maxf(1.0, raw_c * (1.0 - get_upgrade_discount_ratio()))
+
+
+func get_store_seating_seat_count() -> int:
+	if GameState == null or GameState.store_seating_level <= 0:
+		return 0
+	if GameState.get_upgrade_level("convenience_store") <= 0 or GameState.store_land_level <= 0:
+		return 0
+	var cur: Dictionary = get_store_seating_def(mini(GameState.store_seating_level, get_store_seating_max_level()))
+	return int(cur.get("seats", 0))
+
+
+func get_store_seating_basket_multiplier() -> float:
+	if GameState == null or GameState.store_seating_level <= 0 or GameState.store_land_level <= 0:
+		return 1.0
+	var cur: Dictionary = get_store_seating_def(mini(GameState.store_seating_level, get_store_seating_max_level()))
+	return 1.0 + float(cur.get("basket_mult_bonus", 0.0))
+
+
+func get_store_seating_fame_bonus() -> int:
+	if GameState == null or GameState.store_seating_level <= 0 or GameState.store_land_level <= 0:
+		return 0
+	var cur: Dictionary = get_store_seating_def(mini(GameState.store_seating_level, get_store_seating_max_level()))
+	return int(cur.get("fame_bonus", 0))
+
+
+func get_store_seating_sit_tip() -> float:
+	if GameState == null or GameState.store_seating_level <= 0 or GameState.store_land_level <= 0:
+		return 0.0
+	var cur: Dictionary = get_store_seating_def(mini(GameState.store_seating_level, get_store_seating_max_level()))
+	var base_tip: float = float(cur.get("sit_tip_base", 18.0))
+	return base_tip * (1.0 + get_hero_bonus("staff_chi_lan")) * get_global_income_multiplier()
+
+
+func can_upgrade_store_seating() -> bool:
+	if GameState == null or GameState.get_upgrade_level("convenience_store") <= 0 or GameState.store_land_level <= 0:
+		return false
+	if GameState.store_seating_level >= get_store_seating_max_level():
+		return false
+	return GameState.money + 0.0001 >= get_store_seating_next_cost()
+
+
+func buy_store_seating_upgrade() -> bool:
+	if not can_upgrade_store_seating():
+		return false
+	var cost: float = get_store_seating_next_cost()
+	if cost <= 0.0 or not GameState.spend_money(cost):
+		return false
+	GameState.store_seating_level += 1
+	GameState.upgrades_bought_run += 1
+	if EventBus != null:
+		EventBus.store_seating_upgraded.emit(GameState.store_seating_level, cost)
 	return true
 
 
@@ -759,6 +872,7 @@ func get_reputation_score() -> int:
 	if store_l >= 1:
 		score += 18 + (store_l - 1) * 3
 		score += get_store_land_fame_bonus()
+		score += get_store_seating_fame_bonus()
 	var park_l: int = GameState.get_upgrade_level("parking_lot")
 	if park_l >= 1:
 		score += 15 + (park_l - 1) * 2
@@ -780,6 +894,8 @@ func get_reputation_score() -> int:
 		if GameState.get_shelf_level(sid) >= 1:
 			score += 6
 	score += maxi(0, GameState.get_unlocked_branch_count() - 1) * 20
+	score += maxi(0, GameState.get_unlocked_fuel_type_count() - 1) * 12
+	score += get_map_land_fame_bonus()
 	score += mini(30, int(GameState.vehicles_served_run / 15))
 	return score
 
@@ -998,9 +1114,11 @@ func calculate_vehicle_income(vehicle_id: String) -> float:
 		return 0.0
 	var liters: float = float(vdef.get("liters", 2.0))
 	var v_mult: float = float(vdef.get("price_multiplier", 1.0))
-	var tip_bonus: float = float(vdef.get("tip_bonus", 0.0)) + get_fame_tip_bonus()
+	var tip_bonus: float = float(vdef.get("tip_bonus", 0.0)) + get_fame_tip_bonus() + get_map_land_tip_bonus()
 	var tip_skill_mult: float = 1.0 + get_skill_effect_total("tip_mult")
-	var base_fuel_income: float = liters * get_effective_fuel_price() * (v_mult + tip_bonus * tip_skill_mult) * get_global_income_multiplier()
+	var fuel_type: String = get_vehicle_effective_fuel_type(vehicle_id)
+	var fuel_price: float = get_fuel_type_effective_price(fuel_type)
+	var base_fuel_income: float = liters * fuel_price * (v_mult + tip_bonus * tip_skill_mult) * get_global_income_multiplier()
 	var store_bonus: float = get_convenience_store_income_per_car()
 	return base_fuel_income + store_bonus
 
@@ -1014,7 +1132,7 @@ func get_convenience_store_income_per_car() -> float:
 	var s_def: Dictionary = get_upgrade_def("convenience_store")
 	var per_lvl: float = float(s_def.get("effect_per_level", 12.0))
 	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
-	return float(store_lvl) * per_lvl * skill_mult * get_store_land_basket_multiplier() * get_global_income_multiplier()
+	return float(store_lvl) * per_lvl * skill_mult * get_store_land_basket_multiplier() * get_store_seating_basket_multiplier() * get_global_income_multiplier()
 
 
 func get_store_customer_basket_value() -> float:
@@ -1025,7 +1143,7 @@ func get_store_customer_basket_value() -> float:
 	var store_lvl: int = GameState.get_upgrade_level("convenience_store") if GameState != null else 0
 	var shelves_val: float = get_total_store_shelves_value()
 	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
-	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_store_land_basket_multiplier() * get_global_income_multiplier()
+	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_store_land_basket_multiplier() * get_store_seating_basket_multiplier() * get_global_income_multiplier()
 
 
 func get_parking_slot_count() -> int:
@@ -1059,7 +1177,11 @@ func get_parking_expected_income_per_sec() -> float:
 func get_store_walkin_expected_income_per_sec() -> float:
 	if GameState == null or GameState.get_upgrade_level("convenience_store") <= 0:
 		return 0.0
-	return get_store_customer_basket_value() / 9.5
+	var base_ips: float = get_store_customer_basket_value() / 9.5
+	var seat_cnt: int = get_store_seating_seat_count()
+	if seat_cnt > 0:
+		base_ips += (float(seat_cnt) * get_store_seating_sit_tip() * 0.55) / 10.0
+	return base_ips
 
 
 func get_car_wash_fee() -> float:
@@ -1109,6 +1231,8 @@ func get_branch_vehicle_weight(vehicle_id: String) -> float:
 		var wmap: Dictionary = bdef.get("vehicle_weights", {}) as Dictionary
 		if wmap.has(vehicle_id):
 			base_w = float(wmap[vehicle_id])
+	if str(vdef.get("fuel_type", "")) == "diesel":
+		base_w *= get_map_land_truck_weight_mult()
 	return maxf(0.0, base_w)
 
 
@@ -1272,7 +1396,7 @@ func get_spawn_interval_sec() -> float:
 func get_patience_multiplier() -> float:
 	var canopy_lvl: int = GameState.get_upgrade_level("canopy") if GameState != null else 0
 	var canopy_def: Dictionary = get_upgrade_def("canopy")
-	return 1.0 + float(canopy_lvl) * float(canopy_def.get("effect_per_level", 0.15)) + get_hero_bonus("staff_chu_tu")
+	return 1.0 + float(canopy_lvl) * float(canopy_def.get("effect_per_level", 0.15)) + get_hero_bonus("staff_chu_tu") + get_map_land_patience_bonus()
 
 
 func get_max_queue_slots() -> int:
@@ -1335,6 +1459,7 @@ func get_analytical_income_per_sec() -> float:
 	var effective_cars_per_sec: float = minf(arrivals_per_sec, capacity_per_sec)
 	return effective_cars_per_sec * avg_income \
 		+ get_total_branch_passive_income_per_sec() \
+		+ get_map_land_passive_income_per_sec() \
 		+ get_parking_expected_income_per_sec() \
 		+ get_store_walkin_expected_income_per_sec() \
 		+ get_car_wash_expected_income_per_sec() \
@@ -1655,6 +1780,7 @@ func get_player_brand_score() -> float:
 	var score: float = 0.60 + minf(1.40, float(rep_pts) / 140.0)
 	score += minf(0.70, float(GameState.gold_badges) * 0.05)
 	score += minf(0.45, float(GameState.get_upgrade_level("signage_lights")) * 0.03)
+	score += get_map_land_brand_bonus()
 	return snappedf(score, 0.01)
 
 
@@ -1741,3 +1867,314 @@ static func compute_price_defection_chance(
 		return 0.0
 	var sensitivity: float = clampf(w_price / 0.35, 0.4, 1.8)
 	return clampf((gap - 0.04) * 2.2 * sensitivity, 0.0, 0.65)
+
+
+static func compute_rival_poach_chance(
+	player_price: float,
+	rival_price: float,
+	market_price: float,
+	promo_discount: float = 0.0
+) -> float:
+	## Symmetrical counterpart to defection: probability [0.0..0.78] that a rival
+	## customer U-turns across the boulevard into our station when we undercut the rival
+	## or run an active discount promotion (-10%/-20%).
+	var advantage: float = (rival_price - player_price) / maxf(0.1, market_price)
+	var chance: float = 0.0
+	if advantage > 0.03:
+		chance += (advantage - 0.03) * 2.4
+	if promo_discount > 0.01:
+		chance += promo_discount * 1.8
+	return clampf(chance, 0.0, 0.78)
+
+
+# =============================================================================
+# MULTI-FUEL TYPES (RON 92 / RON 95 / DIESEL)
+# =============================================================================
+
+func get_fuel_type_ids() -> Array[String]:
+	if fuel_type_order.is_empty():
+		return ["ron92", "ron95", "diesel"]
+	return fuel_type_order.duplicate()
+
+
+func get_fuel_type_def(fuel_type: String) -> Dictionary:
+	return fuel_types_by_id.get(fuel_type, fuel_types_by_id.get("ron92", {})) as Dictionary
+
+
+func get_vehicle_preferred_fuel_type(vehicle_id: String) -> String:
+	var vdef: Dictionary = get_vehicle_def(vehicle_id)
+	return str(vdef.get("fuel_type", "ron92"))
+
+
+func get_vehicle_effective_fuel_type(vehicle_id: String) -> String:
+	var pref: String = get_vehicle_preferred_fuel_type(vehicle_id)
+	if GameState != null and GameState.is_fuel_type_unlocked(pref):
+		return pref
+	return "ron92"
+
+
+func get_fuel_type_market_mult(fuel_type: String) -> float:
+	if GameState == null:
+		return 1.0
+	if fuel_type == "ron92":
+		return GameState.market_multiplier
+	return float(GameState.fuel_market_multipliers.get(fuel_type, GameState.market_multiplier))
+
+
+func get_fuel_type_effective_price(fuel_type: String) -> float:
+	if fuel_type == "ron92":
+		return get_effective_fuel_price()
+	var fdef: Dictionary = get_fuel_type_def(fuel_type)
+	var base_p: float = float(fdef.get("base_price", 5.0))
+	var market_m: float = get_fuel_type_market_mult(fuel_type)
+	var event_m: float = GameState.event_fuel_price_mult if GameState != null else 1.0
+	var offset_m: float = (1.0 + clampf(GameState.player_price_offset, -0.15, 0.15)) if GameState != null else 1.0
+	var promo_m: float = (1.0 - clampf(GameState.active_promo_discount, 0.0, 0.30)) if (GameState != null and GameState.active_promo_remaining_sec > 0.05) else 1.0
+	return maxf(0.5, base_p * market_m * event_m * offset_m * promo_m)
+
+
+func get_fuel_type_wholesale_price(fuel_type: String) -> float:
+	var fdef: Dictionary = get_fuel_type_def(fuel_type)
+	var base_p: float = float(fdef.get("base_price", 5.0))
+	var ratio: float = float(fdef.get("wholesale_ratio", 0.28))
+	var discount: float = clampf(get_skill_effect_total("restock_discount"), 0.0, 0.60)
+	var event_m: float = GameState.event_restock_cost_mult if GameState != null else 1.0
+	return maxf(0.2, base_p * ratio * (1.0 - discount) * event_m)
+
+
+func get_fuel_type_margin(fuel_type: String) -> float:
+	return maxf(0.0, get_fuel_type_effective_price(fuel_type) - get_fuel_type_wholesale_price(fuel_type))
+
+
+func get_fuel_type_unlock_cost(fuel_type: String) -> float:
+	var fdef: Dictionary = get_fuel_type_def(fuel_type)
+	var raw_c: float = float(fdef.get("unlock_cost", 0.0))
+	if raw_c <= 0.0:
+		return 0.0
+	return maxf(1.0, raw_c * (1.0 - get_upgrade_discount_ratio()))
+
+
+func unlock_fuel_type(fuel_type: String) -> bool:
+	if GameState == null or not fuel_types_by_id.has(fuel_type):
+		return false
+	if GameState.is_fuel_type_unlocked(fuel_type):
+		return false
+	var cost: float = get_fuel_type_unlock_cost(fuel_type)
+	if not GameState.spend_money(cost):
+		return false
+	GameState.unlocked_fuel_types[fuel_type] = true
+	GameState.upgrades_bought_run += 1
+	# Bonus welcome batch when opening a new fuel grade
+	GameState.add_fuel(get_tank_capacity() * 0.20, 0.0)
+	if EventBus != null:
+		EventBus.fuel_type_unlocked.emit(fuel_type, cost)
+	return true
+
+
+# =============================================================================
+# EXPANDABLE MAP LAND PLOTS (BILLBOARD / TRUCK PARK / DRIVER REST STOP)
+# =============================================================================
+
+func get_map_plot_ids() -> Array[String]:
+	return map_plot_order.duplicate()
+
+
+func get_map_plot_def(plot_id: String) -> Dictionary:
+	return map_plots_by_id.get(plot_id, {}) as Dictionary
+
+
+func get_map_plot_max_level(plot_id: String) -> int:
+	var pdef: Dictionary = get_map_plot_def(plot_id)
+	return (pdef.get("levels", []) as Array).size()
+
+
+func get_map_plot_level_def(plot_id: String, level: int) -> Dictionary:
+	var pdef: Dictionary = get_map_plot_def(plot_id)
+	for raw: Variant in (pdef.get("levels", []) as Array):
+		if typeof(raw) == TYPE_DICTIONARY and int((raw as Dictionary).get("level", 0)) == level:
+			return raw as Dictionary
+	return {}
+
+
+func get_map_plot_next_cost(plot_id: String) -> float:
+	if GameState == null:
+		return 0.0
+	var cur: int = GameState.get_map_land_level(plot_id)
+	var nxt: Dictionary = get_map_plot_level_def(plot_id, cur + 1)
+	if nxt.is_empty():
+		return 0.0
+	return maxf(1.0, float(nxt.get("cost", 500.0)) * (1.0 - get_upgrade_discount_ratio()))
+
+
+func can_upgrade_map_plot(plot_id: String) -> bool:
+	if GameState == null:
+		return false
+	var cur: int = GameState.get_map_land_level(plot_id)
+	if cur >= get_map_plot_max_level(plot_id):
+		return false
+	return GameState.money + 0.0001 >= get_map_plot_next_cost(plot_id)
+
+
+func buy_or_upgrade_map_plot(plot_id: String) -> bool:
+	if GameState == null or not map_plots_by_id.has(plot_id):
+		return false
+	var cur: int = GameState.get_map_land_level(plot_id)
+	if cur >= get_map_plot_max_level(plot_id):
+		return false
+	var cost: float = get_map_plot_next_cost(plot_id)
+	if cost <= 0.0 or not GameState.spend_money(cost):
+		return false
+	var new_lvl: int = cur + 1
+	GameState.set_map_land_level(plot_id, new_lvl)
+	GameState.upgrades_bought_run += 1
+	if EventBus != null:
+		EventBus.map_land_upgraded.emit(plot_id, new_lvl, cost)
+	return true
+
+
+func get_map_land_fame_bonus() -> int:
+	if GameState == null:
+		return 0
+	var total: int = 0
+	for pid: String in map_plot_order:
+		var lvl: int = GameState.get_map_land_level(pid)
+		if lvl >= 1:
+			total += int(get_map_plot_level_def(pid, lvl).get("fame_bonus", 0))
+	return total
+
+
+func get_map_land_brand_bonus() -> float:
+	if GameState == null:
+		return 0.0
+	var total: float = 0.0
+	for pid: String in map_plot_order:
+		var lvl: int = GameState.get_map_land_level(pid)
+		if lvl >= 1:
+			total += float(get_map_plot_level_def(pid, lvl).get("brand_bonus", 0.0))
+	return total
+
+
+func get_map_land_patience_bonus() -> float:
+	if GameState == null:
+		return 0.0
+	var total: float = 0.0
+	for pid: String in map_plot_order:
+		var lvl: int = GameState.get_map_land_level(pid)
+		if lvl >= 1:
+			total += float(get_map_plot_level_def(pid, lvl).get("patience_bonus", 0.0))
+	return total
+
+
+func get_map_land_tip_bonus() -> float:
+	if GameState == null:
+		return 0.0
+	var total: float = 0.0
+	for pid: String in map_plot_order:
+		var lvl: int = GameState.get_map_land_level(pid)
+		if lvl >= 1:
+			total += float(get_map_plot_level_def(pid, lvl).get("tip_bonus", 0.0))
+	return total
+
+
+func get_map_land_truck_weight_mult() -> float:
+	if GameState == null:
+		return 1.0
+	var mult: float = 1.0
+	for pid: String in map_plot_order:
+		var lvl: int = GameState.get_map_land_level(pid)
+		if lvl >= 1:
+			mult *= maxf(1.0, float(get_map_plot_level_def(pid, lvl).get("truck_weight_mult", 1.0)))
+	return mult
+
+
+func get_map_plot_income_per_sec(plot_id: String) -> float:
+	if GameState == null:
+		return 0.0
+	var lvl: int = GameState.get_map_land_level(plot_id)
+	if lvl < 1:
+		return 0.0
+	var base_ips: float = float(get_map_plot_level_def(plot_id, lvl).get("passive_income_per_sec", 0.0))
+	if base_ips <= 0.0:
+		return 0.0
+	return base_ips * get_global_income_multiplier()
+
+
+func get_map_land_passive_income_per_sec() -> float:
+	if GameState == null:
+		return 0.0
+	var total: float = 0.0
+	for pid: String in map_plot_order:
+		total += get_map_plot_income_per_sec(pid)
+	return total
+
+
+# =============================================================================
+# REVENUE ANALYTICS BREAKDOWN (FINANCE REPORT)
+# =============================================================================
+
+func get_fuel_only_expected_income_per_sec() -> float:
+	if GameState == null:
+		return 0.0
+	var vids: Array[String] = get_stage_vehicle_ids()
+	if vids.is_empty():
+		return 0.0
+	var total_w: float = 0.0
+	var weighted_inc: float = 0.0
+	var weighted_t: float = 0.0
+	var has_att: bool = GameState.get_upgrade_level("attendants") > 0
+	for vid: String in vids:
+		var vdef: Dictionary = get_vehicle_def(vid)
+		var w: float = get_branch_vehicle_weight(vid)
+		if bool(vdef.get("is_vip", false)):
+			w *= (1.0 + get_skill_effect_total("vip_weight_mult"))
+		if w <= 0.0:
+			continue
+		total_w += w
+		weighted_inc += w * maxf(0.0, calculate_vehicle_income(vid) - get_convenience_store_income_per_car())
+		weighted_t += w * get_vehicle_pump_duration(vid, has_att)
+	if total_w <= 0.0:
+		return 0.0
+	var avg_inc: float = weighted_inc / total_w
+	var avg_t: float = maxf(0.3, weighted_t / total_w)
+	var arrivals: float = 1.0 / get_spawn_interval_sec()
+	var cap: float = float(maxi(1, GameState.get_upgrade_level("pump_count"))) / (avg_t + 0.8)
+	return minf(arrivals, cap) * avg_inc
+
+
+func get_store_total_expected_income_per_sec() -> float:
+	if GameState == null or GameState.get_upgrade_level("convenience_store") <= 0:
+		return 0.0
+	var car_store_ips: float = 0.0
+	var arrivals: float = 1.0 / get_spawn_interval_sec()
+	car_store_ips = arrivals * 0.65 * get_convenience_store_income_per_car()
+	return get_store_walkin_expected_income_per_sec() + car_store_ips
+
+
+func get_revenue_breakdown() -> Array[Dictionary]:
+	## Returns revenue share across all 8 business streams for the Finance Report chart.
+	var rows: Array[Dictionary] = [
+		{"id": "fuel", "name_key": "fin_src_fuel", "color": "#f2ba3d", "projected_ips": get_fuel_only_expected_income_per_sec()},
+		{"id": "convenience_store", "name_key": "fin_src_store", "color": "#e86a73", "projected_ips": get_store_total_expected_income_per_sec()},
+		{"id": "parking", "name_key": "fin_src_parking", "color": "#58cf7a", "projected_ips": get_parking_expected_income_per_sec()},
+		{"id": "car_wash", "name_key": "fin_src_car_wash", "color": "#54b8f2", "projected_ips": get_car_wash_expected_income_per_sec()},
+		{"id": "tire_garage", "name_key": "fin_src_garage", "color": "#f08c3a", "projected_ips": get_garage_expected_income_per_sec()},
+		{"id": "ev_charger", "name_key": "fin_src_ev", "color": "#4ce8d6", "projected_ips": get_ev_expected_income_per_sec()},
+		{"id": "branch_passive", "name_key": "fin_src_branches", "color": "#b478f0", "projected_ips": get_total_branch_passive_income_per_sec()},
+		{"id": "map_land", "name_key": "fin_src_map_land", "color": "#a8d854", "projected_ips": get_map_land_passive_income_per_sec()}
+	]
+	var total_proj: float = 0.0
+	var total_actual: float = 0.0
+	for r: Dictionary in rows:
+		total_proj += float(r["projected_ips"])
+		var act: float = float(GameState.revenue_by_source.get(str(r["id"]), 0.0)) if GameState != null else 0.0
+		r["actual_total"] = act
+		total_actual += act
+
+	for r: Dictionary in rows:
+		r["projected_share"] = (float(r["projected_ips"]) / total_proj) if total_proj > 0.001 else 0.0
+		r["actual_share"] = (float(r["actual_total"]) / total_actual) if total_actual > 0.001 else 0.0
+
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["projected_ips"]) > float(b["projected_ips"])
+	)
+	return rows

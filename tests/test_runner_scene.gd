@@ -16,7 +16,8 @@ func _ready() -> void:
 		TestPack3Active.new(),
 		TestRecommendedUpgrade.new(),
 		TestFameAndUnlocks.new(),
-		TestRivalSystem.new()
+		TestRivalSystem.new(),
+		TestGameplayDepth.new()
 	]
 	var total_passed: int = 0
 	var total_failed: int = 0

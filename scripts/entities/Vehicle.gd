@@ -46,6 +46,8 @@ var _tex_emote_happy: Texture2D = null
 var _tex_emote_angry: Texture2D = null
 var _tex_emote_wait: Texture2D = null
 var _tex_emote_money: Texture2D = null
+var _headlight_poly: Polygon2D = null
+var _taillight_poly: Polygon2D = null
 
 const EXIT_X: float = 736.0
 const ENTRY_ROAD_Y: float = 264.0
@@ -78,6 +80,23 @@ func _ready() -> void:
 	vip_button.visible = false
 	status_icon.visible = false
 	patience_bg.visible = false
+
+	# Additive night headlight beam & taillight glow
+	var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_headlight_poly = Polygon2D.new()
+	_headlight_poly.material = add_mat
+	_headlight_poly.color = Color(1.0, 0.90, 0.56, 0.0)
+	_headlight_poly.visible = false
+	_headlight_poly.z_index = 2
+	add_child(_headlight_poly)
+
+	_taillight_poly = Polygon2D.new()
+	_taillight_poly.material = add_mat
+	_taillight_poly.color = Color(1.0, 0.24, 0.18, 0.0)
+	_taillight_poly.visible = false
+	_taillight_poly.z_index = 2
+	add_child(_taillight_poly)
 
 
 func setup(v_id: String, v_def: Dictionary, spawn_pos: Vector2) -> void:
@@ -122,9 +141,28 @@ func setup(v_id: String, v_def: Dictionary, spawn_pos: Vector2) -> void:
 	if not _run_frames.is_empty():
 		sprite.texture = _run_frames[0]
 		var h_px: float = float(v_def.get("height_px", 24))
+		var w_px: float = float(v_def.get("width_px", 48))
 		sprite.position = Vector2(0.0, -h_px * 0.5 + 2.0)
 		patience_bg.position = Vector2(-12.0, -h_px - 4.0)
 		status_icon.position = Vector2(0.0, -h_px - 10.0)
+		if is_instance_valid(_headlight_poly):
+			var cy: float = -h_px * 0.28
+			var nx: float = w_px * 0.44
+			_headlight_poly.polygon = PackedVector2Array([
+				Vector2(nx, cy - 4.0),
+				Vector2(nx + 52.0, cy - 15.0),
+				Vector2(nx + 52.0, cy + 13.0),
+				Vector2(nx, cy + 4.0)
+			])
+		if is_instance_valid(_taillight_poly):
+			var cy2: float = -h_px * 0.28
+			var bx: float = -w_px * 0.44
+			_taillight_poly.polygon = PackedVector2Array([
+				Vector2(bx, cy2 - 3.0),
+				Vector2(bx - 9.0, cy2 - 6.0),
+				Vector2(bx - 9.0, cy2 + 6.0),
+				Vector2(bx, cy2 + 3.0)
+			])
 
 	# Apply palette swap (4-6 colors) + clean/dirty variant
 	var variants: Array = v_def.get("color_variants", []) as Array
@@ -164,15 +202,31 @@ func force_defect_to_rival(reason: String = "high_price") -> bool:
 func set_queue_target(qx: float, qy: float = FORECOURT_LANE_Y) -> void:
 	target_pos = Vector2(qx, qy)
 	_waypoints.clear()
-	# If still on the main boulevard west of the forecourt entrance and heading into forecourt,
-	# stay on the boulevard past the Parking Lot & Garage before turning up into the station!
-	if qy < ENTRY_ROAD_Y - 8.0 and global_position.y >= ENTRY_ROAD_Y - 12.0 and global_position.x < FORECOURT_TURN_X:
+	if global_position.y > ENTRY_ROAD_Y + 24.0:
+		# Poached customer crossing UP from opposite-street rival station -> smooth U-turn onto forecourt!
+		var cross_x: float = clampf(global_position.x - 36.0, FORECOURT_TURN_X, 340.0)
+		_waypoints.append(Vector2(cross_x, RIVAL_EXIT_LANE_Y))
+		_waypoints.append(Vector2(FORECOURT_TURN_X, ENTRY_ROAD_Y))
+		_waypoints.append(Vector2(FORECOURT_TURN_X, qy))
+	elif qy < ENTRY_ROAD_Y - 8.0 and global_position.y >= ENTRY_ROAD_Y - 12.0 and global_position.x < FORECOURT_TURN_X:
+		# Stay on the boulevard past the Parking Lot & Garage before turning up into the station!
 		var turn_x: float = minf(qx, FORECOURT_TURN_X)
 		_waypoints.append(Vector2(turn_x, ENTRY_ROAD_Y))
 		_waypoints.append(Vector2(turn_x, qy))
 	_waypoints.append(target_pos)
 	if state == State.APPROACHING or state == State.QUEUING:
 		state = State.APPROACHING
+
+
+func mark_poached_from_rival(reason: String = "promo") -> void:
+	_checked_price_defection = true
+	status_icon.texture = _tex_emote_happy
+	status_icon.visible = true
+	var key: String = "rival_poach_promo" if reason == "promo" else "rival_poach_price"
+	var bark: String = Localization.tr_key(key) if Localization != null else "Bên kia giảm giá kìa!"
+	EventBus.speech_bubble_requested.emit(bark, global_position + Vector2(0.0, -34.0), Color("#7bf28d"))
+	EventBus.vehicle_poached_from_rival.emit(vehicle_id, reason, global_position)
+	AudioManager.play_sfx("horn", 0.08)
 
 
 func assign_pump(pump: Pump) -> void:
@@ -214,7 +268,13 @@ func on_fueling_complete() -> float:
 
 func _process(delta: float) -> void:
 	if state == State.INACTIVE:
+		if is_instance_valid(_headlight_poly):
+			_headlight_poly.visible = false
+		if is_instance_valid(_taillight_poly):
+			_taillight_poly.visible = false
 		return
+
+	_update_night_lights()
 
 	match state:
 		State.APPROACHING:
@@ -426,6 +486,20 @@ func _on_vip_tapped() -> void:
 	EventBus.coin_burst_requested.emit(pos, 6)
 	EventBus.floating_text_requested.emit("VIP +" + NumberFormatter.format_currency(reward), pos, Color(1.0, 0.85, 0.25))
 	AudioManager.play_sfx("upgrade", 0.08)
+
+
+func _update_night_lights() -> void:
+	if not is_instance_valid(_headlight_poly):
+		return
+	var nf: float = GameState.time_manager.get_night_factor() if GameState != null else 0.0
+	var alpha: float = clampf((nf - 0.16) / 0.55, 0.0, 1.0)
+	_headlight_poly.visible = alpha > 0.02
+	if is_instance_valid(_taillight_poly):
+		_taillight_poly.visible = alpha > 0.02
+	if _headlight_poly.visible:
+		_headlight_poly.color.a = alpha * 0.44
+		if is_instance_valid(_taillight_poly):
+			_taillight_poly.color.a = alpha * 0.46
 
 
 func _animate_wheels(delta: float) -> void:

@@ -22,6 +22,41 @@
       "fame_bonus": 35
     }
   ],
+  "seating_upgrades": [
+    {
+      "level": 1,
+      "id": "store_seating_1",
+      "name_key": "store_seating_lv1_name",
+      "desc_key": "store_seating_lv1_desc",
+      "cost": 450.0,
+      "seats": 2,
+      "basket_mult_bonus": 0.15,
+      "sit_tip_base": 18.0,
+      "fame_bonus": 8
+    },
+    {
+      "level": 2,
+      "id": "store_seating_2",
+      "name_key": "store_seating_lv2_name",
+      "desc_key": "store_seating_lv2_desc",
+      "cost": 1800.0,
+      "seats": 4,
+      "basket_mult_bonus": 0.35,
+      "sit_tip_base": 46.0,
+      "fame_bonus": 18
+    },
+    {
+      "level": 3,
+      "id": "store_seating_3",
+      "name_key": "store_seating_lv3_name",
+      "desc_key": "store_seating_lv3_desc",
+      "cost": 5500.0,
+      "seats": 6,
+      "basket_mult_bonus": 0.60,
+      "sit_tip_base": 105.0,
+      "fame_bonus": 32
+    }
+  ],
   "rush_hour": {
     "combo_target": 12,
     "duration_sec": 30.0,

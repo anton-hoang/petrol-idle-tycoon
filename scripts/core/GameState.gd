@@ -19,6 +19,11 @@ var staff_roster_levels: Dictionary = {} # hero_id -> int (0 = unhired, >=1 = hi
 var tea_bar_level: int = 0
 var store_shelf_levels: Dictionary = {} # shelf_id -> int (0 = locked, >=1 = unlocked level)
 var store_land_level: int = 0 # 0 = base store, 1 = cafe patio annex, 2 = full mini-mart wing
+var store_seating_level: int = 0 # 0 = none, 1..3 = upgraded outdoor Mini-Mart tables & chairs (2/4/6 seats)
+var map_land_levels: Dictionary = {} # plot_id -> int (0 = vacant, 1..2 = upgraded landmark)
+var unlocked_fuel_types: Dictionary = {"ron92": true, "ron95": false, "diesel": false}
+var fuel_market_multipliers: Dictionary = {"ron92": 1.0, "ron95": 1.0, "diesel": 1.0}
+var revenue_by_source: Dictionary = {} # normalized bucket -> cumulative run revenue
 var featured_shelf_id: String = ""
 var staff_stamina: Dictionary = {} # runtime hero_id -> float (0..100)
 var staff_fever_remaining: Dictionary = {} # runtime hero_id -> float seconds
@@ -177,6 +182,58 @@ func is_rush_hour_active() -> bool:
 	return rush_hour_remaining_sec > 0.05
 
 
+func is_fuel_type_unlocked(fuel_type: String) -> bool:
+	if fuel_type == "ron92":
+		return true
+	return bool(unlocked_fuel_types.get(fuel_type, false))
+
+
+func get_unlocked_fuel_type_count() -> int:
+	var c: int = 0
+	for k: String in ["ron92", "ron95", "diesel"]:
+		if is_fuel_type_unlocked(k):
+			c += 1
+	return maxi(1, c)
+
+
+func get_map_land_level(plot_id: String) -> int:
+	return int(map_land_levels.get(plot_id, 0))
+
+
+func set_map_land_level(plot_id: String, lvl: int) -> void:
+	map_land_levels[plot_id] = maxi(0, lvl)
+
+
+func get_map_plots_owned_count() -> int:
+	var c: int = 0
+	for k: Variant in map_land_levels.keys():
+		if int(map_land_levels[k]) >= 1:
+			c += 1
+	return c
+
+
+static func normalize_revenue_source(source: String) -> String:
+	match source:
+		"fuel", "pump", "manual_pump", "minigame", "vip_tap", "convoy_chest":
+			return "fuel"
+		"convenience_store", "store":
+			return "convenience_store"
+		"car_wash":
+			return "car_wash"
+		"tire_garage", "broken_car":
+			return "tire_garage"
+		"parking":
+			return "parking"
+		"ev_charger":
+			return "ev_charger"
+		"branch_passive", "branch", "city_branches":
+			return "branch_passive"
+		"map_land":
+			return "map_land"
+		_:
+			return "other"
+
+
 func add_money(amount: float, world_pos: Vector2 = Vector2.ZERO, source: String = "fuel", counts_as_revenue: bool = true) -> void:
 	if amount <= 0.0:
 		return
@@ -184,6 +241,8 @@ func add_money(amount: float, world_pos: Vector2 = Vector2.ZERO, source: String 
 	if counts_as_revenue:
 		run_revenue += amount
 		lifetime_revenue += amount
+		var bucket: String = normalize_revenue_source(source)
+		revenue_by_source[bucket] = float(revenue_by_source.get(bucket, 0.0)) + amount
 		_record_income_sample(amount)
 	if EventBus != null:
 		EventBus.money_changed.emit(money, amount)
@@ -276,6 +335,22 @@ func get_stat_value(stat_key: String) -> float:
 			return run_revenue
 		"prestige_count":
 			return float(prestige_count)
+		"store_land_level":
+			return float(store_land_level)
+		"map_plots_owned":
+			return float(get_map_plots_owned_count())
+		"fuel_types_unlocked":
+			return float(get_unlocked_fuel_type_count())
+		"reputation_score":
+			return float(EconomyManager.get_reputation_score()) if EconomyManager != null else 0.0
+		"reputation_stars":
+			return float(int(EconomyManager.get_reputation_info().get("stars", 1))) if EconomyManager != null else 1.0
+		"market_share_pct":
+			if EconomyManager != null and EconomyManager.is_rival_active_in_branch():
+				return float(EconomyManager.get_competition_snapshot().get("player_share", 0.5)) * 100.0
+			return 0.0
+		"rivals_bought_out":
+			return float(EconomyManager.get_bought_out_rival_count()) if EconomyManager != null else 0.0
 		_:
 			return 0.0
 
@@ -320,6 +395,11 @@ func reset_for_prestige(badges_earned: int) -> void:
 	tea_bar_level = 0
 	store_shelf_levels.clear()
 	store_land_level = 0
+	store_seating_level = 0
+	map_land_levels.clear()
+	unlocked_fuel_types = {"ron92": true, "ron95": false, "diesel": false}
+	fuel_market_multipliers = {"ron92": 1.0, "ron95": 1.0, "diesel": 1.0}
+	revenue_by_source.clear()
 	featured_shelf_id = ""
 	staff_stamina.clear()
 	staff_fever_remaining.clear()
@@ -349,6 +429,11 @@ func reset_all() -> void:
 	tea_bar_level = 0
 	store_shelf_levels.clear()
 	store_land_level = 0
+	store_seating_level = 0
+	map_land_levels.clear()
+	unlocked_fuel_types = {"ron92": true, "ron95": false, "diesel": false}
+	fuel_market_multipliers = {"ron92": 1.0, "ron95": 1.0, "diesel": 1.0}
+	revenue_by_source.clear()
 	featured_shelf_id = ""
 	staff_stamina.clear()
 	staff_fever_remaining.clear()
@@ -402,6 +487,10 @@ func to_save_dict() -> Dictionary:
 		"tea_bar_level": tea_bar_level,
 		"store_shelf_levels": store_shelf_levels.duplicate(true),
 		"store_land_level": store_land_level,
+		"store_seating_level": store_seating_level,
+		"map_land_levels": map_land_levels.duplicate(true),
+		"unlocked_fuel_types": unlocked_fuel_types.duplicate(true),
+		"revenue_by_source": revenue_by_source.duplicate(true),
 		"featured_shelf_id": featured_shelf_id,
 		"vehicles_served_run": vehicles_served_run,
 		"upgrades_bought_run": upgrades_bought_run,
@@ -469,6 +558,21 @@ func from_save_dict(data: Dictionary) -> void:
 	for k: Variant in saved_shelves.keys():
 		store_shelf_levels[str(k)] = maxi(0, int(saved_shelves[k]))
 	store_land_level = maxi(0, int(data.get("store_land_level", 0)))
+	store_seating_level = maxi(0, int(data.get("store_seating_level", 0)))
+	map_land_levels.clear()
+	var saved_land: Dictionary = data.get("map_land_levels", {}) as Dictionary
+	for k: Variant in saved_land.keys():
+		map_land_levels[str(k)] = maxi(0, int(saved_land[k]))
+	unlocked_fuel_types = {"ron92": true, "ron95": false, "diesel": false}
+	var saved_fuels: Dictionary = data.get("unlocked_fuel_types", {}) as Dictionary
+	for k: Variant in saved_fuels.keys():
+		unlocked_fuel_types[str(k)] = bool(saved_fuels[k])
+	unlocked_fuel_types["ron92"] = true
+	fuel_market_multipliers = {"ron92": 1.0, "ron95": 1.0, "diesel": 1.0}
+	revenue_by_source.clear()
+	var saved_rev: Dictionary = data.get("revenue_by_source", {}) as Dictionary
+	for k: Variant in saved_rev.keys():
+		revenue_by_source[str(k)] = maxf(0.0, float(saved_rev[k]))
 	featured_shelf_id = str(data.get("featured_shelf_id", ""))
 	rush_combo = 0
 	rush_hour_remaining_sec = 0.0

@@ -10,7 +10,7 @@ layout_mode = 3
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 88.0
-offset_bottom = 316.0
+offset_bottom = 524.0
 grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("1")
@@ -76,6 +76,10 @@ show_percentage = false
 layout_mode = 2
 theme_type_variation = &"LabelGainGreen"
 text = "Giá bán hiện tại: $5.0/L"
+
+[node name="FuelTypesBox" type="VBoxContainer" parent="PopupMargin/PopupPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
 
 [node name="TankerLabel" type="Label" parent="PopupMargin/PopupPanel/VBox"]
 layout_mode = 2

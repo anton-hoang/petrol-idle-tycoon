@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 					_progress_ring.visible = true
 				boost_button.visible = true
 				spark_particles.emitting = true
-				AudioManager.play_sfx("pump", 0.08)
+				AudioManager.play_sfx_throttled("wrench", 0.9, 0.08)
 				if randf() < 0.78:
 					var bark: String = EconomyManager.get_random_bark("garage_arrive")
 					if not bark.is_empty():
@@ -160,7 +160,7 @@ func _on_boost_tapped() -> void:
 	var cfg: Dictionary = EconomyManager.economy_config.get("tire_garage", {}) as Dictionary
 	var tap_ratio: float = float(cfg.get("tap_boost_ratio", 0.25))
 	service_elapsed += service_duration * tap_ratio
-	AudioManager.play_sfx("click", 0.12)
+	AudioManager.play_sfx("wrench", 0.12)
 	var lbl_key: String = "svc_tire_patch" if service_type == "tire_patch" else "svc_oil_change"
 	EventBus.floating_text_requested.emit(
 		Localization.tr_key(lbl_key) + "!",

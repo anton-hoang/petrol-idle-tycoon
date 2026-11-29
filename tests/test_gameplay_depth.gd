@@ -1,0 +1,212 @@
+class_name TestGameplayDepth
+extends TestBase
+## Unit tests for Group 2 Gameplay & Economy Depth Pack:
+## 1. 3 Fuel Types (RON 92 / RON 95 / Diesel) pricing, unlock, income boost, persistence
+## 2. 3 Expandable Map Land Plots (Billboard / Truck Park / Rest Stop) bonuses & persistence
+## 3. New Missions & Achievements stat hooks
+## 4. Finance Report revenue breakdown & source bucketing
+
+
+func run_all() -> void:
+	if EconomyManager == null or GameState == null:
+		return
+	var saved: Dictionary = GameState.to_save_dict()
+	GameState.reset_all()
+
+	# 1. 3 Fuel Types (RON 92 / RON 95 / Diesel)
+	assert_eq(EconomyManager.get_fuel_type_ids().size(), 3, "Exactly 3 fuel types configured")
+	assert_true(GameState.is_fuel_type_unlocked("ron92"), "RON 92 starts unlocked")
+	assert_true(not GameState.is_fuel_type_unlocked("ron95"), "RON 95 starts locked")
+	assert_true(not GameState.is_fuel_type_unlocked("diesel"), "Diesel starts locked")
+	assert_eq(EconomyManager.get_vehicle_effective_fuel_type("taxi"), "ron92", "Locked RON 95 falls back gracefully to RON 92")
+	assert_eq(EconomyManager.get_vehicle_effective_fuel_type("small_truck"), "ron92", "Locked Diesel falls back gracefully to RON 92")
+
+	var taxi_ron92_inc: float = EconomyManager.calculate_vehicle_income("taxi")
+	var truck_ron92_inc: float = EconomyManager.calculate_vehicle_income("small_truck")
+	GameState.money = 50000.0
+	assert_true(EconomyManager.unlock_fuel_type("ron95"), "Unlocking RON 95 succeeds")
+	assert_true(GameState.is_fuel_type_unlocked("ron95"), "RON 95 is now unlocked")
+	assert_eq(EconomyManager.get_vehicle_effective_fuel_type("taxi"), "ron95", "Taxi switches to RON 95 once unlocked")
+	assert_true(EconomyManager.calculate_vehicle_income("taxi") > taxi_ron92_inc * 1.25, "RON 95 significantly increases taxi income")
+
+	assert_true(EconomyManager.unlock_fuel_type("diesel"), "Unlocking Diesel succeeds")
+	assert_eq(GameState.get_unlocked_fuel_type_count(), 3, "All 3 fuel types unlocked")
+	assert_eq(EconomyManager.get_vehicle_effective_fuel_type("small_truck"), "diesel", "Truck switches to Diesel once unlocked")
+	assert_true(EconomyManager.calculate_vehicle_income("small_truck") > truck_ron92_inc * 1.12, "Diesel increases truck income")
+	assert_true(EconomyManager.get_fuel_type_margin("ron95") > EconomyManager.get_fuel_type_margin("ron92"), "RON 95 yields higher profit margin/L than RON 92")
+
+	# 2. 3 Expandable Map Land Plots
+	assert_eq(EconomyManager.get_map_plot_ids().size(), 3, "3 expandable map land plots configured")
+	var base_brand: float = EconomyManager.get_player_brand_score()
+	var base_fame: int = EconomyManager.get_reputation_score()
+	var base_pat: float = EconomyManager.get_patience_multiplier()
+	var base_truck_w: float = EconomyManager.get_branch_vehicle_weight("small_truck")
+
+	assert_true(EconomyManager.buy_or_upgrade_map_plot("land_billboard"), "Billboard Lv.1 purchase succeeds")
+	assert_true(EconomyManager.get_player_brand_score() > base_brand + 0.20, "Billboard boosts brand attractiveness vs rival")
+	assert_true(EconomyManager.get_reputation_score() >= base_fame + 22, "Billboard boosts Reputation")
+
+	assert_true(EconomyManager.buy_or_upgrade_map_plot("land_truck_park"), "Truck Park Lv.1 purchase succeeds")
+	assert_true(EconomyManager.get_branch_vehicle_weight("small_truck") > base_truck_w * 1.35, "Truck Park boosts Diesel truck spawn weight")
+
+	assert_true(EconomyManager.buy_or_upgrade_map_plot("land_rest_stop"), "Rest Stop Lv.1 purchase succeeds")
+	assert_true(EconomyManager.get_patience_multiplier() > base_pat + 0.15, "Rest Stop boosts customer patience")
+	assert_true(EconomyManager.get_map_land_passive_income_per_sec() > 30.0, "Map landmarks generate substantial passive $/s")
+	assert_eq(GameState.get_map_plots_owned_count(), 3, "All 3 map plots owned")
+
+	# Upgrade Billboard to Lv.2 & verify max cap
+	assert_true(EconomyManager.buy_or_upgrade_map_plot("land_billboard"), "Billboard Lv.2 upgrade succeeds")
+	assert_true(not EconomyManager.buy_or_upgrade_map_plot("land_billboard"), "Cannot upgrade Billboard past Lv.2")
+
+	# 3. New Mission Stat Hooks
+	GameState.set_upgrade_level("convenience_store", 1)
+	EconomyManager.buy_store_land_expansion()
+	assert_eq(int(GameState.get_stat_value("store_land_level")), 1, "store_land_level stat matches 1")
+	assert_eq(int(GameState.get_stat_value("fuel_types_unlocked")), 3, "fuel_types_unlocked stat matches 3")
+	assert_eq(int(GameState.get_stat_value("map_plots_owned")), 3, "map_plots_owned stat matches 3")
+	assert_true(GameState.get_stat_value("reputation_score") >= 100.0, "reputation_score stat reflects Fame growth")
+	assert_true(GameState.get_stat_value("reputation_stars") >= 4.0, "reputation_stars reaches 4+")
+
+	var msys: MissionSystem = MissionSystem.new()
+	msys.load_missions()
+	assert_true(msys.missions.size() >= 10, "Missions list includes new feature missions")
+	assert_true(msys.achievements.size() >= 9, "Achievements list includes Fame/Rival/Map achievements")
+	assert_true(msys.count_claimable() >= 4, "Newly satisfied missions/achievements are claimable")
+	msys.free()
+
+	# 4. Finance Report Breakdown & Save/Load Round-Trip
+	GameState.add_money(250.0, Vector2.ZERO, "fuel", true)
+	GameState.add_money(120.0, Vector2.ZERO, "convenience_store", true)
+	GameState.add_money(90.0, Vector2.ZERO, "map_land", true)
+	var rows: Array[Dictionary] = EconomyManager.get_revenue_breakdown()
+	assert_eq(rows.size(), 8, "Revenue breakdown tracks all 8 business streams")
+	var sum_share: float = 0.0
+	for r: Dictionary in rows:
+		sum_share += float(r["projected_share"])
+	assert_approx(sum_share, 1.0, 0.01, "Projected revenue shares sum to 100%")
+	assert_true(float(rows[0]["projected_ips"]) >= float(rows[1]["projected_ips"]), "Breakdown sorted descending by $/s")
+	assert_approx(float(GameState.revenue_by_source.get("convenience_store", 0.0)), 120.0, 0.01, "Store revenue bucket tracked accurately")
+
+	var depth_save: Dictionary = GameState.to_save_dict()
+	GameState.reset_all()
+	assert_eq(GameState.get_unlocked_fuel_type_count(), 1, "Reset clears unlocked fuel types to RON 92")
+	assert_eq(GameState.get_map_plots_owned_count(), 0, "Reset clears map land levels")
+	GameState.from_save_dict(depth_save)
+	assert_eq(GameState.get_unlocked_fuel_type_count(), 3, "Save/Load preserves unlocked fuel types")
+	assert_eq(GameState.get_map_land_level("land_billboard"), 2, "Save/Load preserves map land levels")
+	assert_approx(float(GameState.revenue_by_source.get("convenience_store", 0.0)), 120.0, 0.01, "Save/Load preserves revenue_by_source")
+
+	# 5. Ambient & Contextual Foley SFX assets
+	for sfx_path: String in [
+		"res://assets/audio/sfx/sfx_rain_ambience.wav",
+		"res://assets/audio/sfx/sfx_wash_spray.wav",
+		"res://assets/audio/sfx/sfx_wrench.wav",
+		"res://assets/audio/sfx/sfx_door_chime.wav"
+	]:
+		assert_true(ResourceLoader.exists(sfx_path), "Audio asset exists: %s" % sfx_path)
+		assert_true(load(sfx_path) is AudioStreamWAV, "Loads cleanly as AudioStreamWAV: %s" % sfx_path)
+
+	# 6. Symmetrical Rival Poaching formula (promo / lower price draws rival cars over)
+	assert_approx(EconomyManager.compute_rival_poach_chance(5.5, 5.0, 5.0, 0.0), 0.0, 0.001, "Higher price with no promo gives 0% poach chance")
+	var undercut_ch: float = EconomyManager.compute_rival_poach_chance(4.3, 5.0, 5.0, 0.0)
+	var promo_ch: float = EconomyManager.compute_rival_poach_chance(4.0, 5.0, 5.0, 0.20)
+	assert_true(undercut_ch > 0.20, "Undercutting rival triggers strong poach probability")
+	assert_true(promo_ch > undercut_ch and promo_ch <= 0.78, "Running -20% promo amplifies poach chance smoothly within cap")
+
+	# 7. Relocated NW Mini-Mart 24/7, Heavy-Truck-Only Truck Park & Driver Rest Stop Guests
+	assert_true(StoreExpansionPlot.PLOT_RECT.position.x < 100.0, "Mini-Mart Annex relocated cleanly to NW corner away from dirt road")
+	assert_true(StoreExpansionPlot.INTERIOR_SHOP_SPOTS.size() >= 3, "Mini-Mart Annex has 3 walk-in interior spots")
+	var rest_def: Dictionary = EconomyManager.get_map_plot_def("land_rest_stop")
+	var rest_rect: Array = rest_def.get("world_rect", []) as Array
+	assert_true(rest_rect.size() == 4 and float(rest_rect[0]) >= 440.0 and float(rest_rect[1]) <= 0.0, "Driver Rest Stop positioned cleanly along east walkway")
+
+	var tpt: TruckParkTraffic = TruckParkTraffic.new()
+	assert_eq(tpt.get_allowed_vehicle_class(), "heavy_truck_only", "Truck Park strictly restricts parking to heavy trucks only")
+	GameState.set_map_land_level("land_truck_park", 0)
+	assert_eq(tpt.get_unlocked_bay_count(), 0, "Truck Park opens 0 bays at Lv.0")
+	GameState.set_map_land_level("land_truck_park", 1)
+	assert_eq(tpt.get_unlocked_bay_count(), 1, "Truck Park opens 1 heavy-truck bay at Lv.1")
+	GameState.set_map_land_level("land_truck_park", 2)
+	assert_eq(tpt.get_unlocked_bay_count(), 2, "Truck Park opens 2 heavy-truck bays at Lv.2")
+	for tv: Dictionary in TruckParkTraffic.HEAVY_TRUCK_VARIANTS:
+		assert_true(ResourceLoader.exists(str(tv["up"])), "Heavy truck UP sprite exists: %s" % str(tv["up"]))
+		assert_true(ResourceLoader.exists(str(tv["down"])), "Heavy truck DOWN sprite exists: %s" % str(tv["down"]))
+	tpt.free()
+
+	var ped_scene: PackedScene = load("res://scenes/entities/Pedestrian.tscn") as PackedScene
+	var ped: Pedestrian = ped_scene.instantiate() as Pedestrian
+	GameState.set_upgrade_level("convenience_store", 0)
+	GameState.store_land_level = 0
+	GameState.set_map_land_level("land_rest_stop", 0)
+	assert_true(not ped.is_minimart_annex_open(), "Mini-Mart Annex closed when store locked")
+	assert_true(not ped.is_rest_stop_open(), "Driver Rest Stop closed at Lv.0")
+	GameState.set_upgrade_level("convenience_store", 1)
+	GameState.store_land_level = 2
+	GameState.set_map_land_level("land_rest_stop", 2)
+	assert_true(ped.is_minimart_annex_open(), "Mini-Mart Annex open for shoppers at Lv.2")
+	assert_true(ped.has_minimart_sliding_doors(), "Lv.2 Mini-Mart has automatic sliding doors")
+	assert_true(ped.is_rest_stop_open(), "Driver Rest Stop open for guests at Lv.2")
+
+	var sep: StoreExpansionPlot = StoreExpansionPlot.new()
+	sep._ready()
+	assert_approx(sep.get_door_open_amount(), 0.0, 0.01, "Mini-Mart sliding doors start closed")
+	sep.trigger_door(0.6)
+	for _df: int in range(10):
+		sep._process(0.05)
+	assert_true(sep.get_door_open_amount() > 0.90, "Mini-Mart sliding doors glide open on trigger")
+	for _df2: int in range(30):
+		sep._process(0.05)
+	assert_approx(sep.get_door_open_amount(), 0.0, 0.02, "Mini-Mart sliding doors glide shut after hold timer")
+	sep.free()
+	assert_true(EconomyManager.get_map_plot_income_per_sec("land_truck_park") > 0.0, "Per-plot Truck Park income/s works")
+	assert_true(EconomyManager.get_map_plot_income_per_sec("land_rest_stop") > 0.0, "Per-plot Rest Stop income/s works")
+	var money_before_payouts: float = GameState.money
+	var tpt_pay: TruckParkTraffic = TruckParkTraffic.new()
+	tpt_pay._award_truck_park_fee(Vector2(-82.0, 184.0))
+	assert_true(GameState.money > money_before_payouts, "Truck Park checkout fee awards money cleanly")
+	tpt_pay.free()
+	var money_before_rest: float = GameState.money
+	ped._complete_rest_stop_visit()
+	assert_true(GameState.money > money_before_rest, "Driver Rest Stop guest visit awards refreshment tip cleanly")
+
+	# 8. Mini-Mart Seating Upgrades (Lv.1-3) + Seat Reservations + Sitting Animation + Save/Load
+	GameState.store_seating_level = 0
+	GameState.store_land_level = 0
+	GameState.money = 50000.0
+	assert_true(not EconomyManager.can_upgrade_store_seating(), "Cannot buy seating before unlocking Mini-Mart expansion")
+	GameState.store_land_level = 2
+	assert_eq(EconomyManager.get_store_seating_max_level(), 3, "Mini-Mart Seating has 3 upgrade tiers")
+	assert_true(EconomyManager.can_upgrade_store_seating(), "Seating upgrade unlocks once Mini-Mart is open")
+	var base_basket_no_seat: float = EconomyManager.get_store_customer_basket_value()
+	assert_true(EconomyManager.buy_store_seating_upgrade(), "Seating Lv.1 purchase succeeds")
+	assert_eq(EconomyManager.get_store_seating_seat_count(), 2, "Seating Lv.1 provides 2 seats")
+	assert_true(EconomyManager.buy_store_seating_upgrade(), "Seating Lv.2 purchase succeeds")
+	assert_eq(EconomyManager.get_store_seating_seat_count(), 4, "Seating Lv.2 provides 4 seats")
+	assert_true(EconomyManager.buy_store_seating_upgrade(), "Seating Lv.3 purchase succeeds")
+	assert_eq(EconomyManager.get_store_seating_seat_count(), 6, "Seating Lv.3 provides 6 seats")
+	assert_true(not EconomyManager.buy_store_seating_upgrade(), "Cannot upgrade Seating past Lv.3")
+	assert_true(EconomyManager.get_store_customer_basket_value() > base_basket_no_seat * 1.5, "Seating Lv.3 boosts store basket value by +60%")
+
+	var seat_plot: StoreExpansionPlot = StoreExpansionPlot.new()
+	seat_plot._ready()
+	var s1: Dictionary = seat_plot.reserve_seat(1001)
+	var s2: Dictionary = seat_plot.reserve_seat(1002)
+	assert_true(not s1.is_empty() and not s2.is_empty(), "Guests can reserve distinct Mini-Mart seats")
+	assert_true(int(s1["seat_idx"]) != int(s2["seat_idx"]), "Two guests never reserve the same chair")
+	assert_eq(seat_plot.get_occupied_seat_count(), 2, "Occupied seat counter tracks active reservations")
+	seat_plot.release_seat(int(s1["seat_idx"]), 1001)
+	assert_eq(seat_plot.get_occupied_seat_count(), 1, "Releasing seat frees it cleanly")
+	seat_plot.free()
+
+	assert_true(ped.is_minimart_seating_open(), "Pedestrian recognizes unlocked Mini-Mart seating")
+	var money_before_sit: float = GameState.money
+	ped._complete_seating_tip()
+	assert_true(GameState.money > money_before_sit, "Seated guest awards seating tip cleanly")
+
+	var seat_save: Dictionary = GameState.to_save_dict()
+	GameState.store_seating_level = 0
+	GameState.from_save_dict(seat_save)
+	assert_eq(GameState.store_seating_level, 3, "Save/Load preserves store_seating_level")
+	ped.free()
+
+	GameState.from_save_dict(saved)

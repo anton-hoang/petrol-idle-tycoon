@@ -1,40 +1,43 @@
 class_name UpgradeAlertBubble
 extends Node2D
-## Bouncing pixel "!" indicator floating above a station building whenever
-## at least one upgrade belonging to that building is currently affordable.
+## Low-noise corner pulse dot pinned to the upper-right corner of a building
+## (replaces loud red "!" balloons covering building roofs).
+## StationView enforces MAX 2 dots visible simultaneously, prioritized by highest ROI.
 
 var base_position: Vector2 = Vector2.ZERO
 var _phase: float = 0.0
+var _accent_color: Color = Color("#58cf7a")
 
 
-func setup(world_pos: Vector2, phase_offset: float = 0.0) -> void:
+func setup(world_pos: Vector2, phase_offset: float = 0.0, accent: Color = Color("#58cf7a")) -> void:
 	base_position = world_pos
 	position = world_pos
 	_phase = phase_offset
+	_accent_color = accent
 	z_index = 11
 	visible = false
+	queue_redraw()
+
+
+func set_accent(accent: Color) -> void:
+	_accent_color = accent
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_phase += delta * 5.8
-	position.y = base_position.y + sin(_phase) * 2.6
+	_phase += delta * 3.4
+	queue_redraw()
 
 
 func _draw() -> void:
-	# Speech-pin triangle
-	var tri: PackedVector2Array = PackedVector2Array([
-		Vector2(-3.0, 5.0),
-		Vector2(3.0, 5.0),
-		Vector2(0.0, 10.0)
-	])
-	draw_colored_polygon(tri, Color("#24171d"))
-	# Outer border circle + red fill + warm highlight
-	draw_circle(Vector2.ZERO, 8.2, Color("#24171d"))
-	draw_circle(Vector2.ZERO, 6.6, Color("#e04842"))
-	draw_arc(Vector2.ZERO, 5.6, -PI * 0.85, -PI * 0.15, 10, Color("#ff8a75"), 1.3, false)
-	# Crisp pixel "!" mark
-	draw_rect(Rect2(-1.2, -4.4, 2.4, 5.2), Color("#fff8e6"))
-	draw_rect(Rect2(-1.2, 2.0, 2.4, 2.2), Color("#fff8e6"))
+	# Soft expanding outer pulse ring (non-intrusive, never overlaps building center)
+	var t: float = fmod(_phase, TAU) / TAU
+	var ring_r: float = lerpf(4.5, 10.5, t)
+	var ring_a: float = (1.0 - t) * 0.72
+	draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 18, Color(_accent_color.r, _accent_color.g, _accent_color.b, ring_a), 1.4, false)
+	# Compact dark-rimmed pixel corner dot
+	draw_circle(Vector2.ZERO, 4.6, Color("#252130"))
+	draw_circle(Vector2.ZERO, 3.4, _accent_color)
+	draw_rect(Rect2(-1.2, -1.6, 1.5, 1.5), Color("#fff8e8"), true)

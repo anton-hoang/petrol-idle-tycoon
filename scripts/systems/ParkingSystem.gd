@@ -4,14 +4,14 @@ extends Node
 
 const PARKING_CAR_SCENE: String = "res://scenes/entities/ParkingCar.tscn"
 
-# 6 marked 'P' stalls (upper row: 0..2, lower row: 3..5)
+# 6 marked 'P' stalls (upper row: 0..2, lower row: 3..5) aligned to exact painted stall boxes (y=106..228)
 const BAY_POSITIONS: Array[Vector2] = [
-	Vector2(61.0, 174.0),  # Bay 0 (upper mid P stall)
-	Vector2(99.0, 174.0),  # Bay 1 (upper right P stall)
-	Vector2(61.0, 264.0),  # Bay 2 (lower mid P stall)
-	Vector2(99.0, 264.0),  # Bay 3 (lower right P stall)
-	Vector2(23.0, 264.0),  # Bay 4 (lower left P stall)
-	Vector2(23.0, 174.0),  # Bay 5 (upper left P stall)
+	Vector2(60.0, 146.0),  # Bay 0 (upper mid P stall -> visual y 113..143)
+	Vector2(96.0, 146.0),  # Bay 1 (upper right P stall)
+	Vector2(60.0, 225.0),  # Bay 2 (lower mid P stall -> visual y 192..222, cleanly above boulevard!)
+	Vector2(96.0, 225.0),  # Bay 3 (lower right P stall)
+	Vector2(24.0, 225.0),  # Bay 4 (lower left P stall)
+	Vector2(24.0, 146.0),  # Bay 5 (upper left P stall)
 ]
 const BAY_IS_UPPER: Array[bool] = [true, true, false, false, false, true]
 

@@ -52,7 +52,11 @@ func _process(delta: float) -> void:
 		_market_timer = float(EconomyManager.economy_config.get("market_update_interval_sec", 45.0))
 		var lo: float = float(EconomyManager.economy_config.get("market_fluctuation_min", 0.80))
 		var hi: float = float(EconomyManager.economy_config.get("market_fluctuation_max", 1.20))
-		GameState.market_multiplier = snappedf(randf_range(lo, hi), 0.05)
+		var ron92_m: float = snappedf(randf_range(lo, hi), 0.05)
+		GameState.market_multiplier = ron92_m
+		GameState.fuel_market_multipliers["ron92"] = ron92_m
+		GameState.fuel_market_multipliers["ron95"] = snappedf(randf_range(lo, hi), 0.05)
+		GameState.fuel_market_multipliers["diesel"] = snappedf(randf_range(lo, hi), 0.05)
 		EventBus.market_price_changed.emit(GameState.market_multiplier, EconomyManager.get_effective_fuel_price())
 
 	# Ad 2x boost countdown

@@ -62,6 +62,33 @@
       "target_value": 1,
       "reward_type": "badges",
       "reward_amount": 1.0
+    },
+    {
+      "id": "m_fame_50",
+      "type": "mission",
+      "name_key": "mis_fame_50_name",
+      "target_stat": "reputation_score",
+      "target_value": 50,
+      "reward_type": "money",
+      "reward_amount": 650.0
+    },
+    {
+      "id": "m_expand_store_land",
+      "type": "mission",
+      "name_key": "mis_expand_store_land_name",
+      "target_stat": "store_land_level",
+      "target_value": 1,
+      "reward_type": "money",
+      "reward_amount": 900.0
+    },
+    {
+      "id": "m_unlock_3_fuels",
+      "type": "mission",
+      "name_key": "mis_unlock_3_fuels_name",
+      "target_stat": "fuel_types_unlocked",
+      "target_value": 3,
+      "reward_type": "money",
+      "reward_amount": 1200.0
     }
   ],
   "achievements": [
@@ -107,6 +134,42 @@
       "name_key": "ach_prestige_1_name",
       "target_stat": "prestige_count",
       "target_value": 1,
+      "reward_type": "badges",
+      "reward_amount": 2.0
+    },
+    {
+      "id": "ach_fame_4star",
+      "type": "achievement",
+      "name_key": "ach_fame_4star_name",
+      "target_stat": "reputation_stars",
+      "target_value": 4,
+      "reward_type": "badges",
+      "reward_amount": 2.0
+    },
+    {
+      "id": "ach_market_share_70",
+      "type": "achievement",
+      "name_key": "ach_market_share_70_name",
+      "target_stat": "market_share_pct",
+      "target_value": 70,
+      "reward_type": "badges",
+      "reward_amount": 2.0
+    },
+    {
+      "id": "ach_buyout_rival",
+      "type": "achievement",
+      "name_key": "ach_buyout_rival_name",
+      "target_stat": "rivals_bought_out",
+      "target_value": 1,
+      "reward_type": "badges",
+      "reward_amount": 3.0
+    },
+    {
+      "id": "ach_map_plots_3",
+      "type": "achievement",
+      "name_key": "ach_map_plots_3_name",
+      "target_stat": "map_plots_owned",
+      "target_value": 3,
       "reward_type": "badges",
       "reward_amount": 2.0
     }

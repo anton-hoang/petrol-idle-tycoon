@@ -20,6 +20,12 @@ const RIVAL_CAR_TEX_PATHS: Array[String] = [
 	"res://assets/sprites/vehicles/vehicle_threewheeler_run_01.png",
 	"res://assets/sprites/vehicles/vehicle_truck_run_01.png"
 ]
+const RIVAL_CAR_VEHICLE_IDS: Array[String] = [
+	"motorbike",
+	"taxi",
+	"three_wheeler",
+	"small_truck"
+]
 
 const ROOF_BY_RIVAL_ID: Dictionary = {
 	"rival_tan_phat": "res://assets/sprites/buildings/bld_rival_roof_tanphat_01.png",
@@ -319,7 +325,9 @@ func spawn_ambient_rival_customer(snap_to_pump: bool = false) -> bool:
 	b["progress"] = 0.52 if snap_to_pump else 0.0
 	b["duration"] = _rng.randf_range(2.4, 3.6)
 
-	var tex: Texture2D = _car_textures[_rng.randi() % _car_textures.size()]
+	var tex_idx: int = _rng.randi() % _car_textures.size()
+	var tex: Texture2D = _car_textures[tex_idx]
+	var vid: String = RIVAL_CAR_VEHICLE_IDS[tex_idx % RIVAL_CAR_VEHICLE_IDS.size()]
 	var car_sp: Sprite2D = Sprite2D.new()
 	car_sp.texture = tex
 	var start_x: float = BAY_LOCAL_X[free_idx] if snap_to_pump else -394.0
@@ -329,6 +337,8 @@ func spawn_ambient_rival_customer(snap_to_pump: bool = false) -> bool:
 	_ambient_cars.append({
 		"bay_idx": free_idx,
 		"sprite": car_sp,
+		"vehicle_id": vid,
+		"checked_poach": snap_to_pump,
 		"state": "pumping" if snap_to_pump else "approaching",
 		"speed": _rng.randf_range(64.0, 84.0)
 	})
@@ -337,6 +347,26 @@ func spawn_ambient_rival_customer(snap_to_pump: bool = false) -> bool:
 		_attendant_sprite.position = _attendant_pos
 		_attendant_pumping = true
 	return true
+
+
+func consume_car_for_poach() -> Dictionary:
+	## Releases an ambient rival car so it can physically U-turn across the boulevard
+	## into the player's station! Falls back to the rival forecourt center if none queued.
+	for i: int in range(_ambient_cars.size() - 1, -1, -1):
+		var c: Dictionary = _ambient_cars[i]
+		var sp: Sprite2D = c.get("sprite", null) as Sprite2D
+		if is_instance_valid(sp):
+			var wpos: Vector2 = sp.global_position
+			var vid: String = str(c.get("vehicle_id", "taxi"))
+			var bidx: int = int(c.get("bay_idx", -1))
+			if bidx >= 0 and bidx < _bays.size() and not bool(_bays[bidx]["is_defector"]):
+				_bays[bidx]["occupied"] = false
+				_bays[bidx]["is_pumping"] = false
+				_bays[bidx]["progress"] = 0.0
+			sp.queue_free()
+			_ambient_cars.remove_at(i)
+			return {"world_pos": wpos, "vehicle_id": vid}
+	return {"world_pos": global_position + Vector2(106.0, BAY_CAR_LOCAL_Y), "vehicle_id": "taxi"}
 
 
 func _clear_ambient_traffic() -> void:
@@ -431,6 +461,20 @@ func _process(delta: float) -> void:
 		if st_car == "approaching":
 			var target_x: float = BAY_LOCAL_X[bay_idx]
 			sp.position.x = move_toward(sp.position.x, target_x, spd * delta)
+			# Symmetrical poaching check: when player undercuts rival or runs a promo,
+			# approaching rival cars U-turn across the street into our station!
+			if not bool(c.get("checked_poach", false)) and sp.position.x >= -24.0 and not bought_out:
+				c["checked_poach"] = true
+				var p_price: float = float(_snapshot.get("player_price", 5.0))
+				var r_price: float = float(_snapshot.get("rival_price", 5.0))
+				var m_price: float = float(_snapshot.get("market_price", 5.0))
+				var promo_d: float = GameState.active_promo_discount if (GameState != null and GameState.active_promo_remaining_sec > 0.05) else 0.0
+				var poach_ch: float = EconomyManager.compute_rival_poach_chance(p_price, r_price, m_price, promo_d)
+				if poach_ch > 0.0 and _rng.randf() < poach_ch:
+					var reason: String = "promo" if promo_d > 0.01 else "lower_price"
+					if EventBus != null:
+						EventBus.rival_promo_poach_requested.emit(reason)
+					continue
 			if absf(sp.position.x - target_x) <= 1.2:
 				c["state"] = "pumping"
 				b["is_pumping"] = true

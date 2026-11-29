@@ -3,6 +3,7 @@
     {
       "id": "motorbike",
       "name_key": "veh_motorbike",
+      "fuel_type": "ron92",
       "liters": 2.0,
       "base_pump_time": 1.5,
       "price_multiplier": 1.0,
@@ -29,6 +30,7 @@
     {
       "id": "three_wheeler",
       "name_key": "veh_three_wheeler",
+      "fuel_type": "ron92",
       "liters": 5.0,
       "base_pump_time": 3.0,
       "price_multiplier": 1.0,
@@ -54,6 +56,7 @@
     {
       "id": "taxi",
       "name_key": "veh_taxi",
+      "fuel_type": "ron95",
       "liters": 8.0,
       "base_pump_time": 4.0,
       "price_multiplier": 1.1,
@@ -79,6 +82,7 @@
     {
       "id": "small_truck",
       "name_key": "veh_small_truck",
+      "fuel_type": "diesel",
       "liters": 20.0,
       "base_pump_time": 8.0,
       "price_multiplier": 1.0,
@@ -104,6 +108,7 @@
     {
       "id": "vip_car",
       "name_key": "veh_vip_car",
+      "fuel_type": "ron95",
       "liters": 10.0,
       "base_pump_time": 4.0,
       "price_multiplier": 2.5,
@@ -128,6 +133,7 @@
     {
       "id": "coach_bus",
       "name_key": "veh_coach_bus",
+      "fuel_type": "diesel",
       "liters": 28.0,
       "base_pump_time": 9.0,
       "price_multiplier": 1.35,
@@ -152,6 +158,7 @@
     {
       "id": "container_truck",
       "name_key": "veh_container_truck",
+      "fuel_type": "diesel",
       "liters": 40.0,
       "base_pump_time": 11.5,
       "price_multiplier": 1.45,
@@ -176,6 +183,7 @@
     {
       "id": "supercar",
       "name_key": "veh_supercar",
+      "fuel_type": "ron95",
       "liters": 12.0,
       "base_pump_time": 4.2,
       "price_multiplier": 3.2,
@@ -200,6 +208,7 @@
     {
       "id": "ev_car",
       "name_key": "veh_ev_car",
+      "fuel_type": "ron95",
       "liters": 10.0,
       "base_pump_time": 5.0,
       "price_multiplier": 1.85,

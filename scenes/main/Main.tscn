@@ -1,17 +1,17 @@
-[gd_scene load_steps=43 format=3]
+[gd_scene format=3 uid="uid://dnj0tgvjqagyo"]
 
-[ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
+[ext_resource type="Script" uid="uid://b5el3e4ahls1e" path="res://scripts/ui/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
-[ext_resource type="Script" path="res://scripts/systems/PumpSystem.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/systems/VehicleSpawner.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/systems/StaffSystem.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/systems/EventSystem.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/systems/OfflineSystem.gd" id="7"]
-[ext_resource type="Script" path="res://scripts/systems/PrestigeSystem.gd" id="8"]
-[ext_resource type="Script" path="res://scripts/systems/MissionSystem.gd" id="9"]
-[ext_resource type="Script" path="res://scripts/systems/TutorialSystem.gd" id="10"]
-[ext_resource type="Script" path="res://scripts/systems/MockAdService.gd" id="11"]
-[ext_resource type="Script" path="res://scripts/systems/MockIAPService.gd" id="12"]
+[ext_resource type="Script" uid="uid://dkom5fu0mqcxc" path="res://scripts/systems/PumpSystem.gd" id="3"]
+[ext_resource type="Script" uid="uid://dwcl5vdpouk54" path="res://scripts/systems/VehicleSpawner.gd" id="4"]
+[ext_resource type="Script" uid="uid://cxxkfiix5fxwb" path="res://scripts/systems/StaffSystem.gd" id="5"]
+[ext_resource type="Script" uid="uid://lqi250602xpg" path="res://scripts/systems/EventSystem.gd" id="6"]
+[ext_resource type="Script" uid="uid://d0rvyxlil2qpa" path="res://scripts/systems/OfflineSystem.gd" id="7"]
+[ext_resource type="Script" uid="uid://df1ndt3hmhup6" path="res://scripts/systems/PrestigeSystem.gd" id="8"]
+[ext_resource type="Script" uid="uid://dmapifmeb48fj" path="res://scripts/systems/MissionSystem.gd" id="9"]
+[ext_resource type="Script" uid="uid://cp0rcfdji6gmg" path="res://scripts/systems/TutorialSystem.gd" id="10"]
+[ext_resource type="Script" uid="uid://uk1k0rl6sys0" path="res://scripts/systems/MockAdService.gd" id="11"]
+[ext_resource type="Script" uid="uid://b76p7w6hovlgy" path="res://scripts/systems/MockIAPService.gd" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/ui/UpgradePanel.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PrestigePanel.tscn" id="15"]
@@ -21,18 +21,18 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/ManualPumpMinigame.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://scenes/ui/TutorialOverlay.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DebugPanel.tscn" id="21"]
-[ext_resource type="Script" path="res://scripts/systems/BranchSystem.gd" id="22"]
+[ext_resource type="Script" uid="uid://bpis2pcnh7dsh" path="res://scripts/systems/BranchSystem.gd" id="22"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CityMapPanel.tscn" id="23"]
-[ext_resource type="Script" path="res://scripts/systems/PedestrianSystem.gd" id="24"]
-[ext_resource type="Script" path="res://scripts/systems/ParkingSystem.gd" id="25"]
-[ext_resource type="Script" path="res://scripts/systems/CarWashSystem.gd" id="26"]
-[ext_resource type="Script" path="res://scripts/systems/GarageSystem.gd" id="27"]
-[ext_resource type="Script" path="res://scripts/systems/EVChargingSystem.gd" id="28"]
+[ext_resource type="Script" uid="uid://diqfvgcomfs88" path="res://scripts/systems/PedestrianSystem.gd" id="24"]
+[ext_resource type="Script" uid="uid://dbyg1367dd6xn" path="res://scripts/systems/ParkingSystem.gd" id="25"]
+[ext_resource type="Script" uid="uid://cua0lqt28aum" path="res://scripts/systems/CarWashSystem.gd" id="26"]
+[ext_resource type="Script" uid="uid://bg0te8de2cwxp" path="res://scripts/systems/GarageSystem.gd" id="27"]
+[ext_resource type="Script" uid="uid://jtsl5jbpex8p" path="res://scripts/systems/EVChargingSystem.gd" id="28"]
 [ext_resource type="PackedScene" path="res://scenes/ui/SplashOverlay.tscn" id="29"]
-[ext_resource type="Script" path="res://scripts/systems/StaffRosterSystem.gd" id="30"]
+[ext_resource type="Script" uid="uid://bbxpkc11ha8la" path="res://scripts/systems/StaffRosterSystem.gd" id="30"]
 [ext_resource type="PackedScene" path="res://scenes/ui/StaffPanel.tscn" id="31"]
-[ext_resource type="Script" path="res://scripts/systems/RushHourSystem.gd" id="32"]
-[ext_resource type="Script" path="res://scripts/systems/InteractiveEventSystem.gd" id="33"]
+[ext_resource type="Script" uid="uid://dle6hbksdde2x" path="res://scripts/systems/RushHourSystem.gd" id="32"]
+[ext_resource type="Script" uid="uid://ce8ll0dgmot1j" path="res://scripts/systems/InteractiveEventSystem.gd" id="33"]
 [ext_resource type="PackedScene" path="res://scenes/ui/StorePanel.tscn" id="34"]
 [ext_resource type="PackedScene" path="res://scenes/ui/BottomSheet.tscn" id="35"]
 [ext_resource type="PackedScene" path="res://scenes/ui/TabBar.tscn" id="36"]
@@ -40,131 +40,133 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/EventBanner.tscn" id="38"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FuelPopup.tscn" id="39"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FamePopup.tscn" id="40"]
-[ext_resource type="Script" path="res://scripts/systems/RivalSystem.gd" id="41"]
+[ext_resource type="Script" uid="uid://bfj16pr4nr6nb" path="res://scripts/systems/RivalSystem.gd" id="41"]
 [ext_resource type="PackedScene" path="res://scenes/ui/RivalPanel.tscn" id="42"]
+[ext_resource type="PackedScene" path="res://scenes/ui/FinanceReportPanel.tscn" id="43"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=152903147]
 script = ExtResource("1")
 
-[node name="StationView" parent="." instance=ExtResource("2")]
+[node name="StationView" parent="." unique_id=34124733 instance=ExtResource("2")]
 
-[node name="Systems" type="Node" parent="."]
+[node name="Systems" type="Node" parent="." unique_id=1674464814]
 
-[node name="PumpSystem" type="Node" parent="Systems"]
+[node name="PumpSystem" type="Node" parent="Systems" unique_id=927140752]
 script = ExtResource("3")
 
-[node name="VehicleSpawner" type="Node" parent="Systems"]
+[node name="VehicleSpawner" type="Node" parent="Systems" unique_id=1035511918]
 script = ExtResource("4")
 
-[node name="StaffSystem" type="Node" parent="Systems"]
+[node name="StaffSystem" type="Node" parent="Systems" unique_id=320468288]
 script = ExtResource("5")
 
-[node name="EventSystem" type="Node" parent="Systems"]
+[node name="EventSystem" type="Node" parent="Systems" unique_id=1930145888]
 script = ExtResource("6")
 
-[node name="OfflineSystem" type="Node" parent="Systems"]
+[node name="OfflineSystem" type="Node" parent="Systems" unique_id=709458286]
 script = ExtResource("7")
 
-[node name="PrestigeSystem" type="Node" parent="Systems"]
+[node name="PrestigeSystem" type="Node" parent="Systems" unique_id=322279473]
 script = ExtResource("8")
 
-[node name="MissionSystem" type="Node" parent="Systems"]
+[node name="MissionSystem" type="Node" parent="Systems" unique_id=1507744683]
 script = ExtResource("9")
 
-[node name="TutorialSystem" type="Node" parent="Systems"]
+[node name="TutorialSystem" type="Node" parent="Systems" unique_id=96289456]
 script = ExtResource("10")
 
-[node name="MockAdService" type="Node" parent="Systems"]
+[node name="MockAdService" type="Node" parent="Systems" unique_id=1266061979]
 script = ExtResource("11")
 
-[node name="MockIAPService" type="Node" parent="Systems"]
+[node name="MockIAPService" type="Node" parent="Systems" unique_id=1783842672]
 script = ExtResource("12")
 
-[node name="BranchSystem" type="Node" parent="Systems"]
+[node name="BranchSystem" type="Node" parent="Systems" unique_id=1901638048]
 script = ExtResource("22")
 
-[node name="PedestrianSystem" type="Node" parent="Systems"]
+[node name="PedestrianSystem" type="Node" parent="Systems" unique_id=17724933]
 script = ExtResource("24")
 
-[node name="ParkingSystem" type="Node" parent="Systems"]
+[node name="ParkingSystem" type="Node" parent="Systems" unique_id=1798782085]
 script = ExtResource("25")
 
-[node name="CarWashSystem" type="Node" parent="Systems"]
+[node name="CarWashSystem" type="Node" parent="Systems" unique_id=152623049]
 script = ExtResource("26")
 
-[node name="GarageSystem" type="Node" parent="Systems"]
+[node name="GarageSystem" type="Node" parent="Systems" unique_id=2072846516]
 script = ExtResource("27")
 
-[node name="EVChargingSystem" type="Node" parent="Systems"]
+[node name="EVChargingSystem" type="Node" parent="Systems" unique_id=406029159]
 script = ExtResource("28")
 
-[node name="StaffRosterSystem" type="Node" parent="Systems"]
+[node name="StaffRosterSystem" type="Node" parent="Systems" unique_id=1963710757]
 script = ExtResource("30")
 
-[node name="RushHourSystem" type="Node" parent="Systems"]
+[node name="RushHourSystem" type="Node" parent="Systems" unique_id=3968710]
 script = ExtResource("32")
 
-[node name="InteractiveEventSystem" type="Node" parent="Systems"]
+[node name="InteractiveEventSystem" type="Node" parent="Systems" unique_id=1591687389]
 script = ExtResource("33")
 
-[node name="RivalSystem" type="Node" parent="Systems"]
+[node name="RivalSystem" type="Node" parent="Systems" unique_id=1904255223]
 script = ExtResource("41")
 
-[node name="UILayer" type="CanvasLayer" parent="."]
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=206861342]
 
-[node name="HUD" parent="UILayer" instance=ExtResource("13")]
+[node name="HUD" parent="UILayer" unique_id=907687005 instance=ExtResource("13")]
 
-[node name="EventBanner" parent="UILayer" instance=ExtResource("38")]
+[node name="EventBanner" parent="UILayer" unique_id=445931470 instance=ExtResource("38")]
 
-[node name="SceneQuickActions" parent="UILayer" instance=ExtResource("37")]
+[node name="SceneQuickActions" parent="UILayer" unique_id=398368869 instance=ExtResource("37")]
 
-[node name="BottomSheet" parent="UILayer" instance=ExtResource("35")]
+[node name="BottomSheet" parent="UILayer" unique_id=2022251361 instance=ExtResource("35")]
 
-[node name="TabBar" parent="UILayer" instance=ExtResource("36")]
+[node name="TabBar" parent="UILayer" unique_id=151669210 instance=ExtResource("36")]
 
-[node name="FuelPopup" parent="UILayer" instance=ExtResource("39")]
+[node name="FuelPopup" parent="UILayer" unique_id=117307368 instance=ExtResource("39")]
+
+[node name="FamePopup" parent="UILayer" unique_id=523904869 instance=ExtResource("40")]
+
+[node name="TutorialOverlay" parent="UILayer" unique_id=1446754074 instance=ExtResource("20")]
 visible = false
 
-[node name="FamePopup" parent="UILayer" instance=ExtResource("40")]
+[node name="UpgradePanel" parent="UILayer" unique_id=1690359175 instance=ExtResource("14")]
 visible = false
 
-[node name="TutorialOverlay" parent="UILayer" instance=ExtResource("20")]
+[node name="StaffPanel" parent="UILayer" unique_id=243388862 instance=ExtResource("31")]
 visible = false
 
-[node name="UpgradePanel" parent="UILayer" instance=ExtResource("14")]
+[node name="StorePanel" parent="UILayer" unique_id=396988571 instance=ExtResource("34")]
 visible = false
 
-[node name="StaffPanel" parent="UILayer" instance=ExtResource("31")]
+[node name="CityMapPanel" parent="UILayer" unique_id=755587343 instance=ExtResource("23")]
 visible = false
 
-[node name="StorePanel" parent="UILayer" instance=ExtResource("34")]
+[node name="RivalPanel" parent="UILayer" unique_id=947848922 instance=ExtResource("42")]
 visible = false
 
-[node name="CityMapPanel" parent="UILayer" instance=ExtResource("23")]
+[node name="FinanceReportPanel" parent="UILayer" unique_id=296866207 instance=ExtResource("43")]
 visible = false
 
-[node name="RivalPanel" parent="UILayer" instance=ExtResource("42")]
+[node name="PrestigePanel" parent="UILayer" unique_id=1570854821 instance=ExtResource("15")]
 visible = false
 
-[node name="PrestigePanel" parent="UILayer" instance=ExtResource("15")]
+[node name="MissionPanel" parent="UILayer" unique_id=2035696777 instance=ExtResource("16")]
 visible = false
 
-[node name="MissionPanel" parent="UILayer" instance=ExtResource("16")]
+[node name="SettingsPanel" parent="UILayer" unique_id=511377895 instance=ExtResource("17")]
 visible = false
 
-[node name="SettingsPanel" parent="UILayer" instance=ExtResource("17")]
+[node name="ManualPumpMinigame" parent="UILayer" unique_id=1451253308 instance=ExtResource("19")]
 visible = false
 
-[node name="ManualPumpMinigame" parent="UILayer" instance=ExtResource("19")]
+[node name="OfflinePopup" parent="UILayer" unique_id=1720757048 instance=ExtResource("18")]
 visible = false
 
-[node name="OfflinePopup" parent="UILayer" instance=ExtResource("18")]
+[node name="DebugPanel" parent="UILayer" unique_id=1071870189 instance=ExtResource("21")]
 visible = false
 
-[node name="DebugPanel" parent="UILayer" instance=ExtResource("21")]
-visible = false
-
-[node name="MockAdOverlay" type="PanelContainer" parent="UILayer"]
+[node name="MockAdOverlay" type="PanelContainer" parent="UILayer" unique_id=619333248]
 visible = false
 anchors_preset = 8
 anchor_left = 0.5
@@ -178,10 +180,12 @@ offset_bottom = 26.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="AdLabel" type="Label" parent="UILayer/MockAdOverlay"]
+[node name="AdLabel" type="Label" parent="UILayer/MockAdOverlay" unique_id=320909701]
 layout_mode = 2
 text = "Đang phát quảng cáo..."
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SplashOverlay" parent="UILayer" instance=ExtResource("29")]
+[node name="SplashOverlay" parent="UILayer" unique_id=524025913 instance=ExtResource("29")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=322975607]

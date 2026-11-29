@@ -29,6 +29,7 @@ func initialize(container_node: Node, p_sys: PumpSystem) -> void:
 	_spawn_timer = 0.8
 	EventBus.prestige_completed.connect(_on_prestige_completed)
 	EventBus.active_branch_changed.connect(_on_active_branch_changed)
+	EventBus.rival_promo_poach_requested.connect(_on_rival_poach_requested)
 
 
 func set_rival_station_view(rv: RivalStationView) -> void:
@@ -76,6 +77,44 @@ func spawn_vehicle(vehicle_id: String) -> Vehicle:
 	_update_queue_positions()
 	EventBus.vehicle_spawned.emit(vehicle_id)
 	return veh
+
+
+func spawn_poached_from_rival(start_world_pos: Vector2, vehicle_id: String = "", reason: String = "promo") -> Vehicle:
+	if pool == null:
+		return null
+	var vid: String = vehicle_id
+	if vid.is_empty() or EconomyManager.get_vehicle_def(vid).is_empty():
+		var pool_vids: Array[String] = ["taxi", "motorbike", "three_wheeler"]
+		vid = pool_vids[randi() % pool_vids.size()]
+	var vdef: Dictionary = EconomyManager.get_vehicle_def(vid)
+	if vdef.is_empty():
+		return null
+	var node: Node = pool.acquire()
+	if node == null or not (node is Vehicle):
+		return null
+
+	var veh: Vehicle = node as Vehicle
+	if not veh.finished_and_exited.is_connected(_on_vehicle_exited):
+		veh.finished_and_exited.connect(_on_vehicle_exited)
+	if not veh.left_queue_or_pump.is_connected(_on_vehicle_left_early):
+		veh.left_queue_or_pump.connect(_on_vehicle_left_early)
+
+	veh.set_rival_station_view(rival_station_view)
+	veh.setup(vid, vdef, start_world_pos)
+	veh.mark_poached_from_rival(reason)
+	queue.append(veh)
+	_update_queue_positions()
+	EventBus.vehicle_spawned.emit(vid)
+	return veh
+
+
+func _on_rival_poach_requested(reason: String) -> void:
+	if not is_instance_valid(rival_station_view) or not rival_station_view.visible:
+		return
+	var poached: Dictionary = rival_station_view.consume_car_for_poach()
+	var start_pos: Vector2 = poached.get("world_pos", rival_station_view.global_position + Vector2(106.0, 14.0)) as Vector2
+	var vid: String = str(poached.get("vehicle_id", "taxi"))
+	spawn_poached_from_rival(start_pos, vid, reason)
 
 
 func clear_all_vehicles() -> void:

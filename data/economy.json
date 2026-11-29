@@ -1,5 +1,40 @@
 {
   "base_fuel_price": 5.0,
+  "fuel_types": [
+    {
+      "id": "ron92",
+      "name_key": "fuel_type_ron92",
+      "short_tag": "RON 92",
+      "audience_key": "fuel_aud_ron92",
+      "base_price": 5.0,
+      "wholesale_ratio": 0.28,
+      "unlock_cost": 0.0,
+      "initial_unlocked": true,
+      "color": "#58cf7a"
+    },
+    {
+      "id": "ron95",
+      "name_key": "fuel_type_ron95",
+      "short_tag": "RON 95",
+      "audience_key": "fuel_aud_ron95",
+      "base_price": 6.5,
+      "wholesale_ratio": 0.30,
+      "unlock_cost": 220.0,
+      "initial_unlocked": false,
+      "color": "#f5c23b"
+    },
+    {
+      "id": "diesel",
+      "name_key": "fuel_type_diesel",
+      "short_tag": "DIESEL",
+      "audience_key": "fuel_aud_diesel",
+      "base_price": 5.8,
+      "wholesale_ratio": 0.24,
+      "unlock_cost": 480.0,
+      "initial_unlocked": false,
+      "color": "#54b8f2"
+    }
+  ],
   "market_fluctuation_min": 0.80,
   "market_fluctuation_max": 1.20,
   "market_update_interval_sec": 45.0,

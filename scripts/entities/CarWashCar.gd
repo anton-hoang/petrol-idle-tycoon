@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 				roller_sprite.visible = true
 				soap_particles.emitting = true
 				bar_bg.visible = true
-				AudioManager.play_sfx("pump", 0.14)
+				AudioManager.play_sfx_throttled("wash_spray", 1.2, 0.08)
 				if randf() < 0.78:
 					var bark: String = EconomyManager.get_random_bark("wash_arrive")
 					if not bark.is_empty():
