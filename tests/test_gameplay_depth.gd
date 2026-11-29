@@ -209,4 +209,83 @@ func run_all() -> void:
 	assert_eq(GameState.store_seating_level, 3, "Save/Load preserves store_seating_level")
 	ped.free()
 
+	# 9. Per-Map Unique World Layouts across all 5 City Branches
+	var wb: WorldBackgroundBuilder = WorldBackgroundBuilder.new()
+	var t_layer: TileMapLayer = TileMapLayer.new()
+	var d_layer: TileMapLayer = TileMapLayer.new()
+	wb.initialize(t_layer, d_layer)
+	var branch_ids: Array[String] = ["branch_village", "branch_town", "branch_highway", "branch_downtown", "branch_ecoport"]
+	var signatures: Dictionary = {}
+	for bid: String in branch_ids:
+		wb.apply_branch_style(bid)
+		assert_eq(wb.get_active_branch_id(), bid, "WorldBackgroundBuilder switches to %s" % bid)
+		# Sample Band 2 & Band 6 tiles to prove each branch builds a distinct terrain layout!
+		var sig: String = "%s|%s|%s|%s" % [
+			str(t_layer.get_cell_atlas_coords(Vector2i(10, -6))),
+			str(t_layer.get_cell_atlas_coords(Vector2i(17, -6))),
+			str(t_layer.get_cell_atlas_coords(Vector2i(8, 25))),
+			str(WorldBackgroundBuilder.get_branch_sky_top_color(bid).to_html(false))
+		]
+		signatures[sig] = true
+	assert_eq(signatures.size(), 5, "All 5 city branches produce unique terrain & sky signatures")
+	wb.free()
+	t_layer.free()
+	d_layer.free()
+
+	# 10. Endgame B2B Bulk Fuel Supply Contracts (unlocks at 5/5 branches, Gold Badges, Ranks & Persistence)
+	GameState.reset_all()
+	var b2b: B2BContractSystem = B2BContractSystem.new()
+	assert_eq(b2b.get_contract_ids().size(), 3, "Exactly 3 B2B endgame clients configured")
+	assert_true(not b2b.is_unlocked(), "B2B contracts stay locked with only 1/5 branch")
+	GameState.money = 50000000.0
+	assert_true(not b2b.sign_contract("b2b_taxi_fleet"), "Cannot sign B2B contract before owning all 5 branches")
+
+	for bid_all: String in EconomyManager.get_branch_ids():
+		GameState.set_branch_level(bid_all, 1)
+	assert_true(b2b.is_unlocked(), "B2B contracts unlock once player owns all 5/5 branches")
+
+	var t1_snap: Dictionary = b2b.get_contract_snapshot("b2b_taxi_fleet")
+	assert_true(bool(t1_snap["can_sign"]), "Can sign City Taxi Fleet Tier 1 with sufficient cash")
+	assert_true(b2b.sign_contract("b2b_taxi_fleet"), "Signing Taxi Fleet contract succeeds")
+	assert_true(bool(b2b.get_contract_snapshot("b2b_taxi_fleet")["is_active"]), "Taxi Fleet contract is now active")
+
+	# Advance delivery & rush to completion
+	b2b._process(5.0)
+	assert_true(float(b2b.get_contract_snapshot("b2b_taxi_fleet")["progress"]) > 0.1, "Active B2B contract progresses over time")
+	assert_true(b2b.rush_contract("b2b_taxi_fleet"), "Rushing delivery finishes contract immediately")
+	assert_eq(b2b.count_claimable(), 1, "Completed B2B contract shows as claimable")
+
+	var badges_before: int = GameState.gold_badges
+	var earned_b: int = b2b.claim_contract("b2b_taxi_fleet")
+	assert_true(earned_b >= 3, "Claiming Taxi Fleet Tier 1 awards >= 3 Gold Badges")
+	assert_eq(GameState.gold_badges, badges_before + earned_b, "Gold Badges credited to GameState")
+	assert_eq(GameState.b2b_total_contracts, 1, "B2B total completed contracts incremented")
+	assert_true(GameState.b2b_total_liters >= 5000.0, "B2B total liters supplied tracked")
+	assert_eq(int(b2b.get_contract_snapshot("b2b_taxi_fleet")["tier"]), 2, "Taxi Fleet escalates to Tier 2")
+	assert_true(float(b2b.get_contract_snapshot("b2b_taxi_fleet")["cost"]) > float(t1_snap["cost"]) * 1.8, "Tier 2 cost escalates cleanly")
+
+	# Complete 2 more contracts -> reach Rank 1 ("Đối Tác Chiến Lược", +15% global income)
+	var mult_rank0: float = EconomyManager.get_global_income_multiplier()
+	b2b.sign_contract("b2b_container_fleet")
+	b2b.rush_contract("b2b_container_fleet")
+	b2b.claim_contract("b2b_container_fleet")
+	b2b.sign_contract("b2b_airline")
+	b2b.rush_contract("b2b_airline")
+	b2b.claim_contract("b2b_airline")
+	assert_eq(GameState.b2b_total_contracts, 3, "3 total B2B contracts completed across all 3 clients")
+	assert_approx(EconomyManager.get_b2b_milestone_income_bonus(), 0.15, 0.001, "Rank 1 milestone grants +15% global income")
+	assert_true(EconomyManager.get_global_income_multiplier() > mult_rank0, "B2B Rank + Gold Badges boost global multiplier")
+
+	# Save/Load & Prestige preserve Hall-of-Fame B2B records
+	var b2b_save: Dictionary = GameState.to_save_dict()
+	GameState.reset_for_prestige(2)
+	assert_eq(GameState.b2b_total_contracts, 3, "Prestige preserves B2B lifetime contract records")
+	assert_true(GameState.b2b_total_liters >= 70000.0, "Prestige preserves B2B total liters supplied")
+	GameState.reset_all()
+	assert_eq(GameState.b2b_total_contracts, 0, "Full reset clears B2B records")
+	GameState.from_save_dict(b2b_save)
+	assert_eq(GameState.b2b_total_contracts, 3, "Save/Load restores B2B total contracts")
+	assert_eq(int(GameState.b2b_tiers.get("b2b_airline", 0)), 1, "Save/Load restores per-client B2B tiers")
+	b2b.free()
+
 	GameState.from_save_dict(saved)

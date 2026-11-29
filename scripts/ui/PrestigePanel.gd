@@ -1,17 +1,29 @@
 class_name PrestigePanel
 extends PanelContainer
-## Unified Art Bible "Đế Chế / Mở Rộng Thương Hiệu" slide-up sheet:
-## Gold-orange strictly for Gold Badge prestige & badge skill buttons, >=44px touch targets,
-## dark burgundy skill cards, swipe-down & tap-scene dismiss.
+## Unified Art Bible "Đế Chế / Mở Rộng Thương Hiệu" slide-up sheet with 2 tabs:
+##   1. "Thương Hiệu": Prestige reset + 3-branch Gold Badge Skill Tree
+##   2. "Hợp Đồng B2B": Endgame Bulk Fuel Supply Contracts (unlocks at 5/5 branches)
+##      for City Taxi Fleet, National Container Fleet & International Airline -> Gold Badges & Hall-of-Fame Ranks!
 
 signal close_requested()
 
 var prestige_system: PrestigeSystem = null
+var b2b_system: B2BContractSystem = null
 var _confirming: bool = false
+var _active_tab: String = "brand" # "brand" | "b2b"
+var _b2b_tick_accum: float = 0.0
 
+var _tab_row: HBoxContainer = null
+var _btn_tab_brand: Button = null
+var _btn_tab_b2b: Button = null
+var _b2b_container: VBoxContainer = null
+
+@onready var main_vbox: VBoxContainer = $VBox
 @onready var handle_area: Control = $VBox/HandleArea
 @onready var title_label: Label = $VBox/HeaderRow/TitleLabel
 @onready var btn_close: Button = $VBox/HeaderRow/BtnClose
+@onready var content_vbox: VBoxContainer = $VBox/Scroll/ContentVBox
+@onready var summary_card: PanelContainer = $VBox/Scroll/ContentVBox/SummaryCard
 @onready var summary_label: Label = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/SummaryLabel
 @onready var warn_label: Label = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/WarnLabel
 @onready var btn_prestige: Button = $VBox/Scroll/ContentVBox/SummaryCard/SummaryVBox/PrestigeBtnRow/BtnPrestige
@@ -41,9 +53,15 @@ func _ready() -> void:
 		refresh_all()
 	)
 
+	_build_tab_bar_and_b2b_container()
+
 	EventBus.badges_changed.connect(func(_b: int, _d: int) -> void:
 		if visible:
 			refresh_all()
+	)
+	EventBus.money_changed.connect(func(_n: float, _d: float) -> void:
+		if visible and _active_tab == "b2b":
+			_rebuild_b2b_tab()
 	)
 	EventBus.prestige_completed.connect(func(_e: int, _t: int) -> void:
 		_confirming = false
@@ -53,21 +71,115 @@ func _ready() -> void:
 		if visible:
 			refresh_all()
 	)
+	EventBus.branch_unlocked.connect(func(_bid: String, _c: float) -> void:
+		if visible:
+			refresh_all()
+	)
+	EventBus.b2b_contract_signed.connect(func(_cid: String, _t: int, _c: float) -> void:
+		if visible:
+			refresh_all()
+	)
+	EventBus.b2b_contract_ready.connect(func(_cid: String, _t: int) -> void:
+		if visible:
+			refresh_all()
+	)
+	EventBus.b2b_contract_claimed.connect(func(_cid: String, _t: int, _b: int, _l: float) -> void:
+		if visible:
+			refresh_all()
+	)
 	EventBus.language_changed.connect(func(_l: String) -> void:
 		if visible:
 			refresh_all()
 	)
 
 
-func bind_system(ps: PrestigeSystem) -> void:
+func _build_tab_bar_and_b2b_container() -> void:
+	_tab_row = HBoxContainer.new()
+	_tab_row.add_theme_constant_override("separation", 8)
+	main_vbox.add_child(_tab_row)
+	main_vbox.move_child(_tab_row, 2) # Directly below HeaderRow, above Scroll
+
+	_btn_tab_brand = Button.new()
+	_btn_tab_brand.custom_minimum_size = Vector2(0, 40)
+	_btn_tab_brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_tab_brand.focus_mode = Control.FOCUS_NONE
+	UIFeedbackHelper.wire_tactile_button(_btn_tab_brand, 10)
+	_btn_tab_brand.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		set_tab("brand")
+	)
+	_tab_row.add_child(_btn_tab_brand)
+
+	_btn_tab_b2b = Button.new()
+	_btn_tab_b2b.custom_minimum_size = Vector2(0, 40)
+	_btn_tab_b2b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_tab_b2b.focus_mode = Control.FOCUS_NONE
+	UIFeedbackHelper.wire_tactile_button(_btn_tab_b2b, 10)
+	_btn_tab_b2b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		set_tab("b2b")
+	)
+	_tab_row.add_child(_btn_tab_b2b)
+
+	_b2b_container = VBoxContainer.new()
+	_b2b_container.add_theme_constant_override("separation", 8)
+	_b2b_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_b2b_container.visible = false
+	content_vbox.add_child(_b2b_container)
+
+
+func bind_system(ps: PrestigeSystem, b2b: B2BContractSystem = null) -> void:
 	prestige_system = ps
+	b2b_system = b2b
 	refresh_all()
+
+
+func set_tab(tab_id: String) -> void:
+	_active_tab = "b2b" if tab_id == "b2b" else "brand"
+	_confirming = false
+	refresh_all()
+
+
+func _process(delta: float) -> void:
+	if not visible or _active_tab != "b2b" or b2b_system == null:
+		return
+	if GameState != null and not GameState.b2b_active.is_empty():
+		_b2b_tick_accum += delta
+		if _b2b_tick_accum >= 0.25:
+			_b2b_tick_accum = 0.0
+			_rebuild_b2b_tab()
 
 
 func refresh_all() -> void:
 	if prestige_system == null:
 		return
 	title_label.text = "%s (%d HH)" % [Localization.tr_key("prestige_title"), GameState.gold_badges]
+
+	# Update 2-tab toggle labels & highlight styles
+	if is_instance_valid(_btn_tab_brand) and is_instance_valid(_btn_tab_b2b):
+		_btn_tab_brand.text = Localization.tr_key("empire_tab_brand")
+		var ready_n: int = b2b_system.count_claimable() if b2b_system != null else 0
+		var b2b_lbl: String = Localization.tr_key("empire_tab_b2b")
+		if ready_n > 0:
+			b2b_lbl += " (%d!)" % ready_n
+		_btn_tab_b2b.text = b2b_lbl
+		_btn_tab_brand.theme_type_variation = &"BtnGoldAd" if _active_tab == "brand" else &"BtnNavBlue"
+		_btn_tab_b2b.theme_type_variation = &"BtnGoldAd" if _active_tab == "b2b" else &"BtnNavBlue"
+
+	var show_brand: bool = (_active_tab == "brand")
+	summary_card.visible = show_brand
+	skills_header.visible = show_brand
+	branches_container.visible = show_brand
+	if is_instance_valid(_b2b_container):
+		_b2b_container.visible = not show_brand
+
+	if show_brand:
+		_refresh_brand_tab()
+	else:
+		_rebuild_b2b_tab()
+
+
+func _refresh_brand_tab() -> void:
 	warn_label.text = Localization.tr_key("prestige_warn")
 	skills_header.text = Localization.tr_key("prestige_skills_title")
 
@@ -104,6 +216,218 @@ func refresh_all() -> void:
 			btn_cancel_confirm.visible = false
 
 	_rebuild_skill_tree()
+
+
+func _rebuild_b2b_tab() -> void:
+	if not is_instance_valid(_b2b_container) or b2b_system == null:
+		return
+	for ch: Node in _b2b_container.get_children():
+		ch.queue_free()
+
+	var unlocked: bool = b2b_system.is_unlocked()
+	var req_branches: int = EconomyManager.get_b2b_unlock_branches_required()
+	var cur_branches: int = GameState.get_unlocked_branch_count()
+
+	# 1. Persistent Hall-of-Fame Records & Empire Rank Card
+	var mile: Dictionary = EconomyManager.get_b2b_milestone_info()
+	var rank_name: String = Localization.tr_key(str(mile.get("name_key", "b2b_rank_0")))
+	var rank_bonus_pct: int = int(roundf(float(mile.get("income_bonus", 0.0)) * 100.0))
+	var next_c: int = int(mile.get("next_contracts", -1))
+
+	var rec_card: PanelContainer = PanelContainer.new()
+	rec_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rec_card.theme_type_variation = &"CardRecommended" if unlocked else &"CardUpgrade"
+	_b2b_container.add_child(rec_card)
+
+	var rec_v: VBoxContainer = VBoxContainer.new()
+	rec_v.add_theme_constant_override("separation", 4)
+	rec_card.add_child(rec_v)
+
+	var rank_lbl: Label = Label.new()
+	rank_lbl.theme_type_variation = &"LabelGoldValue"
+	rank_lbl.text = Localization.tr_key("b2b_rank_header", {
+		"rank": rank_name,
+		"pct": rank_bonus_pct
+	})
+	rank_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rec_v.add_child(rank_lbl)
+
+	var stats_lbl: Label = Label.new()
+	stats_lbl.theme_type_variation = &"LabelBody"
+	stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats_lbl.text = Localization.tr_key("b2b_records_summary", {
+		"cnt": GameState.b2b_total_contracts,
+		"liters": NumberFormatter.format_number(GameState.b2b_total_liters),
+		"badges": GameState.b2b_total_badges
+	})
+	rec_v.add_child(stats_lbl)
+
+	if not unlocked:
+		var lock_lbl: Label = Label.new()
+		lock_lbl.theme_type_variation = &"LabelMuted"
+		lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lock_lbl.text = Localization.tr_key("b2b_locked_notice", {
+			"cur": cur_branches,
+			"req": req_branches
+		})
+		rec_v.add_child(lock_lbl)
+	elif next_c > 0:
+		var nxt_lbl: Label = Label.new()
+		nxt_lbl.theme_type_variation = &"LabelGainGreen"
+		nxt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nxt_lbl.text = Localization.tr_key("b2b_next_rank_hint", {
+			"cur": GameState.b2b_total_contracts,
+			"req": next_c,
+			"name": Localization.tr_key(str(mile.get("next_name_key", "")))
+		})
+		rec_v.add_child(nxt_lbl)
+
+	# 2. Three Iconic B2B Contract Cards (Taxi Fleet / Container Fleet / International Airline)
+	for cid: String in b2b_system.get_contract_ids():
+		var snap: Dictionary = b2b_system.get_contract_snapshot(cid)
+		if snap.is_empty():
+			continue
+		var cdef: Dictionary = snap["def"] as Dictionary
+		var is_active: bool = bool(snap["is_active"])
+		var is_ready: bool = bool(snap["is_ready"])
+		var can_sign: bool = bool(snap["can_sign"])
+		var can_rush: bool = bool(snap["can_rush"])
+		var tier: int = int(snap["tier"])
+		var liters: float = float(snap["liters"])
+		var badges: int = int(snap["badges"])
+		var cost: float = float(snap["cost"])
+		var rush_cost: float = float(snap["rush_cost"])
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.theme_type_variation = &"CardRecommended" if (is_ready or can_sign) else &"CardUpgrade"
+		_b2b_container.add_child(card)
+
+		var cv: VBoxContainer = VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+
+		# Header row: Icon + Name + Tier / Record tag
+		var top_h: HBoxContainer = HBoxContainer.new()
+		top_h.add_theme_constant_override("separation", 8)
+		top_h.alignment = BoxContainer.ALIGNMENT_CENTER
+		cv.add_child(top_h)
+
+		var ic: TextureRect = TextureRect.new()
+		ic.custom_minimum_size = Vector2(30, 30)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var ic_path: String = "res://assets/sprites/ui/%s.png" % str(cdef.get("icon", "ui_icon_badge_0"))
+		if ResourceLoader.exists(ic_path):
+			ic.texture = load(ic_path) as Texture2D
+		top_h.add_child(ic)
+
+		var info_v: VBoxContainer = VBoxContainer.new()
+		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_v.add_theme_constant_override("separation", 2)
+		top_h.add_child(info_v)
+
+		var name_row: HBoxContainer = HBoxContainer.new()
+		name_row.add_theme_constant_override("separation", 6)
+		info_v.add_child(name_row)
+
+		var n_lbl: Label = Label.new()
+		n_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n_lbl.clip_text = true
+		n_lbl.theme_type_variation = &"LabelTitle"
+		n_lbl.text = Localization.tr_key(str(cdef.get("name_key", cid)))
+		name_row.add_child(n_lbl)
+
+		var t_lbl: Label = Label.new()
+		t_lbl.theme_type_variation = &"LabelGoldValue"
+		t_lbl.text = Localization.tr_key("b2b_tier_tag", {"tier": tier})
+		name_row.add_child(t_lbl)
+
+		var d_lbl: Label = Label.new()
+		d_lbl.theme_type_variation = &"LabelMuted"
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d_lbl.text = Localization.tr_key(str(cdef.get("desc_key", "")), {
+			"fuel": Localization.tr_key(str(cdef.get("fuel_key", "fuel_type_ron95"))),
+			"liters": NumberFormatter.format_number(liters),
+			"badges": badges
+		})
+		info_v.add_child(d_lbl)
+
+		# Live Delivery Progress Bar when contract is active
+		if is_active:
+			var prog_lbl: Label = Label.new()
+			prog_lbl.theme_type_variation = &"LabelGainGreen" if is_ready else &"LabelBody"
+			if is_ready:
+				prog_lbl.text = Localization.tr_key("b2b_status_ready", {
+					"liters": NumberFormatter.format_number(liters),
+					"badges": badges
+				})
+			else:
+				prog_lbl.text = Localization.tr_key("b2b_status_delivering", {
+					"cur": NumberFormatter.format_number(float(snap["delivered_liters"])),
+					"max": NumberFormatter.format_number(liters),
+					"sec": int(ceilf(float(snap["remaining"])))
+				})
+			cv.add_child(prog_lbl)
+
+			var pb: ProgressBar = ProgressBar.new()
+			pb.custom_minimum_size = Vector2(0, 12)
+			pb.min_value = 0.0
+			pb.max_value = 100.0
+			pb.value = float(snap["progress"]) * 100.0
+			pb.show_percentage = false
+			cv.add_child(pb)
+
+		# Action Row: Sign / Rush / Claim Gold Badges
+		var btn_row: HBoxContainer = HBoxContainer.new()
+		btn_row.add_theme_constant_override("separation", 8)
+		cv.add_child(btn_row)
+
+		var main_btn: Button = Button.new()
+		main_btn.custom_minimum_size = Vector2(0, 44)
+		main_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		main_btn.focus_mode = Control.FOCUS_NONE
+		UIFeedbackHelper.wire_tactile_button(main_btn, 12)
+
+		if not unlocked:
+			main_btn.text = Localization.tr_key("b2b_btn_locked", {"cur": cur_branches, "req": req_branches})
+			main_btn.theme_type_variation = &"BtnBuyGray"
+			main_btn.disabled = true
+		elif is_ready:
+			main_btn.text = Localization.tr_key("b2b_btn_claim", {"badges": badges})
+			main_btn.theme_type_variation = &"BtnGoldAd"
+			main_btn.disabled = false
+			main_btn.pressed.connect(func() -> void:
+				b2b_system.claim_contract(cid)
+				refresh_all()
+			)
+		elif is_active:
+			main_btn.text = Localization.tr_key("b2b_btn_rush", {"cost": NumberFormatter.format_currency(rush_cost)})
+			main_btn.theme_type_variation = &"BtnNavBlue" if can_rush else &"BtnBuyGray"
+			main_btn.disabled = not can_rush
+			main_btn.pressed.connect(func() -> void:
+				b2b_system.rush_contract(cid)
+				refresh_all()
+			)
+		else:
+			if can_sign:
+				main_btn.text = Localization.tr_key("b2b_btn_sign", {
+					"cost": NumberFormatter.format_currency(cost),
+					"badges": badges
+				})
+				main_btn.theme_type_variation = &"BtnBuyGreen"
+				main_btn.disabled = false
+				main_btn.pressed.connect(func() -> void:
+					b2b_system.sign_contract(cid)
+					refresh_all()
+				)
+			else:
+				main_btn.text = Localization.tr_key("card_missing_btn", {
+					"cost": NumberFormatter.format_currency(maxf(1.0, cost - GameState.money))
+				}).replace("\n", " ")
+				main_btn.theme_type_variation = &"BtnBuyGray"
+				main_btn.disabled = true
+		btn_row.add_child(main_btn)
 
 
 func _rebuild_skill_tree() -> void:
@@ -186,7 +510,9 @@ func _on_prestige_pressed() -> void:
 		_confirming = true
 		AudioManager.play_sfx("click", 0.05)
 		refresh_all()
-	else:
-		_confirming = false
-		prestige_system.execute_prestige()
+		return
+	var earned: int = prestige_system.execute_prestige()
+	_confirming = false
+	if earned > 0:
 		refresh_all()
+		close_requested.emit()

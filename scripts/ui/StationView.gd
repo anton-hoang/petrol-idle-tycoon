@@ -155,11 +155,13 @@ func apply_branch_theme(branch_id: String) -> void:
 	_active_branch_roof_path = roof_path
 	_update_canopy_visual(GameState.get_upgrade_level("canopy"), false)
 
-	top_forest_fill.color = Color("#95bed9")
-	bottom_road_fill.color = Color("#6d9073")
+	top_forest_fill.color = WorldBackgroundBuilder.get_branch_sky_top_color(branch_id)
+	bottom_road_fill.color = WorldBackgroundBuilder.get_branch_bottom_color(branch_id)
 	_branch_tint = Color(str(bd.get("district_tint", "#ffffff")))
 	if is_instance_valid(_world_builder):
 		_world_builder.apply_branch_style(branch_id)
+	if is_instance_valid(_ambient_trees):
+		_ambient_trees.apply_branch_style(branch_id)
 	_update_ev_station_visual()
 
 

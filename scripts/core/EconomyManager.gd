@@ -35,6 +35,9 @@ var fuel_types_by_id: Dictionary = {}
 var fuel_type_order: Array[String] = []
 var map_plots_by_id: Dictionary = {}
 var map_plot_order: Array[String] = []
+var b2b_config: Dictionary = {}
+var b2b_contracts_by_id: Dictionary = {}
+var b2b_contract_order: Array[String] = []
 var featured_shelf_bonus_mult: float = 1.25
 var rush_hour_config: Dictionary = {}
 var interactive_events_config: Dictionary = {}
@@ -94,6 +97,17 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 			if not pid.is_empty():
 				map_plots_by_id[pid] = mpd
 				map_plot_order.append(pid)
+
+	b2b_contracts_by_id.clear()
+	b2b_contract_order.clear()
+	b2b_config = DataLoader.load_json("res://data/contracts/b2b_contracts.json")
+	for bc_raw: Variant in (b2b_config.get("contracts", []) as Array):
+		if typeof(bc_raw) == TYPE_DICTIONARY:
+			var bcd: Dictionary = bc_raw as Dictionary
+			var cid: String = str(bcd.get("id", ""))
+			if not cid.is_empty():
+				b2b_contracts_by_id[cid] = bcd
+				b2b_contract_order.append(cid)
 
 	upgrades_by_id.clear()
 	upgrade_order.clear()
@@ -1087,7 +1101,7 @@ func get_prestige_multiplier() -> float:
 
 func get_global_income_multiplier() -> float:
 	var mult: float = get_prestige_multiplier()
-	mult *= (1.0 + get_skill_effect_total("global_income_mult") + get_branch_empire_bonus("global_income_mult"))
+	mult *= (1.0 + get_skill_effect_total("global_income_mult") + get_branch_empire_bonus("global_income_mult") + get_b2b_milestone_income_bonus())
 	if GameState != null:
 		var cashier_lvl: int = GameState.get_upgrade_level("cashier")
 		if cashier_lvl > 0:
@@ -2106,6 +2120,52 @@ func get_map_land_passive_income_per_sec() -> float:
 	for pid: String in map_plot_order:
 		total += get_map_plot_income_per_sec(pid)
 	return total
+
+
+# =============================================================================
+# B2B ENDGAME BULK FUEL CONTRACTS
+# =============================================================================
+
+func get_b2b_unlock_branches_required() -> int:
+	return int(b2b_config.get("unlock_branches_required", 5))
+
+
+func get_b2b_rush_cost_ratio() -> float:
+	return float(b2b_config.get("rush_cost_ratio", 0.35))
+
+
+func get_b2b_contract_ids() -> Array[String]:
+	return b2b_contract_order.duplicate()
+
+
+func get_b2b_contract_def(contract_id: String) -> Dictionary:
+	return b2b_contracts_by_id.get(contract_id, {}) as Dictionary
+
+
+func get_b2b_milestone_info() -> Dictionary:
+	var completed: int = GameState.b2b_total_contracts if GameState != null else 0
+	var miles: Array = b2b_config.get("milestones", []) as Array
+	var cur: Dictionary = {"min_contracts": 0, "name_key": "b2b_rank_0", "income_bonus": 0.0}
+	var nxt: Dictionary = {}
+	for m_raw: Variant in miles:
+		if typeof(m_raw) != TYPE_DICTIONARY:
+			continue
+		var md: Dictionary = m_raw as Dictionary
+		if completed >= int(md.get("min_contracts", 0)):
+			cur = md
+		elif nxt.is_empty():
+			nxt = md
+	return {
+		"completed": completed,
+		"name_key": str(cur.get("name_key", "b2b_rank_0")),
+		"income_bonus": float(cur.get("income_bonus", 0.0)),
+		"next_contracts": int(nxt.get("min_contracts", -1)) if not nxt.is_empty() else -1,
+		"next_name_key": str(nxt.get("name_key", "")) if not nxt.is_empty() else ""
+	}
+
+
+func get_b2b_milestone_income_bonus() -> float:
+	return float(get_b2b_milestone_info().get("income_bonus", 0.0))
 
 
 # =============================================================================

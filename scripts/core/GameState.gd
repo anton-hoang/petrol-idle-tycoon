@@ -50,6 +50,11 @@ var lifetime_revenue: float = 0.0
 var vehicles_served_total: int = 0
 var vips_served_total: int = 0
 var max_branches_unlocked_total: int = 1
+var b2b_total_contracts: int = 0
+var b2b_total_liters: float = 0.0
+var b2b_total_badges: int = 0
+var b2b_tiers: Dictionary = {} # contract_id -> int completed count
+var b2b_active: Dictionary = {} # contract_id -> active contract runtime dict
 var claimed_missions: Dictionary = {} # mission_id -> true
 var unlocked_skins: Array[String] = ["default"]
 var tutorial_step: int = 0
@@ -447,6 +452,11 @@ func reset_all() -> void:
 	rival_states.clear()
 	current_queue_length = 0
 	max_branches_unlocked_total = 1
+	b2b_total_contracts = 0
+	b2b_total_liters = 0.0
+	b2b_total_badges = 0
+	b2b_tiers.clear()
+	b2b_active.clear()
 	gold_badges = 0
 	total_badges_earned = 0
 	skill_levels.clear()
@@ -508,6 +518,11 @@ func to_save_dict() -> Dictionary:
 		"vehicles_served_total": vehicles_served_total,
 		"vips_served_total": vips_served_total,
 		"max_branches_unlocked_total": max_branches_unlocked_total,
+		"b2b_total_contracts": b2b_total_contracts,
+		"b2b_total_liters": b2b_total_liters,
+		"b2b_total_badges": b2b_total_badges,
+		"b2b_tiers": b2b_tiers.duplicate(true),
+		"b2b_active": b2b_active.duplicate(true),
 		"claimed_missions": claimed_missions.duplicate(true),
 		"unlocked_skins": unlocked_skins.duplicate(),
 		"tutorial_step": tutorial_step,
@@ -577,6 +592,18 @@ func from_save_dict(data: Dictionary) -> void:
 	rush_combo = 0
 	rush_hour_remaining_sec = 0.0
 	max_branches_unlocked_total = maxi(get_unlocked_branch_count(), int(data.get("max_branches_unlocked_total", 1)))
+	b2b_total_contracts = maxi(0, int(data.get("b2b_total_contracts", 0)))
+	b2b_total_liters = maxf(0.0, float(data.get("b2b_total_liters", 0.0)))
+	b2b_total_badges = maxi(0, int(data.get("b2b_total_badges", 0)))
+	b2b_tiers.clear()
+	var saved_b2b_tiers: Dictionary = data.get("b2b_tiers", {}) as Dictionary
+	for k: Variant in saved_b2b_tiers.keys():
+		b2b_tiers[str(k)] = maxi(0, int(saved_b2b_tiers[k]))
+	b2b_active.clear()
+	var saved_b2b_active: Dictionary = data.get("b2b_active", {}) as Dictionary
+	for k: Variant in saved_b2b_active.keys():
+		if typeof(saved_b2b_active[k]) == TYPE_DICTIONARY:
+			b2b_active[str(k)] = (saved_b2b_active[k] as Dictionary).duplicate(true)
 	var max_cap: float = EconomyManager.get_tank_capacity() if EconomyManager != null else 80.0
 	fuel_liters = clampf(float(data.get("fuel_liters", max_cap)), 0.0, max_cap)
 	vehicles_served_run = maxi(0, int(data.get("vehicles_served_run", 0)))

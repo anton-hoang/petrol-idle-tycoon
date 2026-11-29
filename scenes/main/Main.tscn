@@ -43,6 +43,7 @@
 [ext_resource type="Script" uid="uid://bfj16pr4nr6nb" path="res://scripts/systems/RivalSystem.gd" id="41"]
 [ext_resource type="PackedScene" path="res://scenes/ui/RivalPanel.tscn" id="42"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FinanceReportPanel.tscn" id="43"]
+[ext_resource type="Script" path="res://scripts/systems/B2BContractSystem.gd" id="44"]
 
 [node name="Main" type="Node" unique_id=152903147]
 script = ExtResource("1")
@@ -110,6 +111,9 @@ script = ExtResource("33")
 
 [node name="RivalSystem" type="Node" parent="Systems" unique_id=1904255223]
 script = ExtResource("41")
+
+[node name="B2BContractSystem" type="Node" parent="Systems"]
+script = ExtResource("44")
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=206861342]
 

@@ -1,0 +1,61 @@
+{
+  "unlock_branches_required": 5,
+  "rush_cost_ratio": 0.35,
+  "milestones": [
+    {"min_contracts": 0, "name_key": "b2b_rank_0", "income_bonus": 0.00},
+    {"min_contracts": 3, "name_key": "b2b_rank_1", "income_bonus": 0.15},
+    {"min_contracts": 8, "name_key": "b2b_rank_2", "income_bonus": 0.35},
+    {"min_contracts": 15, "name_key": "b2b_rank_3", "income_bonus": 0.65},
+    {"min_contracts": 30, "name_key": "b2b_rank_4", "income_bonus": 1.00}
+  ],
+  "contracts": [
+    {
+      "id": "b2b_taxi_fleet",
+      "name_key": "b2b_taxi_name",
+      "desc_key": "b2b_taxi_desc",
+      "fuel_key": "fuel_type_ron95",
+      "icon": "ui_icon_badge_0",
+      "base_liters": 5000.0,
+      "liters_growth": 1.65,
+      "base_cost": 85000.0,
+      "cost_growth": 2.20,
+      "base_duration_sec": 25.0,
+      "duration_per_tier_sec": 4.0,
+      "max_duration_sec": 90.0,
+      "base_badges": 3,
+      "badges_per_tier": 1
+    },
+    {
+      "id": "b2b_container_fleet",
+      "name_key": "b2b_container_name",
+      "desc_key": "b2b_container_desc",
+      "fuel_key": "fuel_type_diesel",
+      "icon": "ui_icon_tanker_0",
+      "base_liters": 15000.0,
+      "liters_growth": 1.75,
+      "base_cost": 320000.0,
+      "cost_growth": 2.35,
+      "base_duration_sec": 40.0,
+      "duration_per_tier_sec": 6.0,
+      "max_duration_sec": 120.0,
+      "base_badges": 7,
+      "badges_per_tier": 2
+    },
+    {
+      "id": "b2b_airline",
+      "name_key": "b2b_airline_name",
+      "desc_key": "b2b_airline_desc",
+      "fuel_key": "b2b_fuel_jet",
+      "icon": "ui_icon_prestige_0",
+      "base_liters": 50000.0,
+      "liters_growth": 1.85,
+      "base_cost": 1500000.0,
+      "cost_growth": 2.55,
+      "base_duration_sec": 60.0,
+      "duration_per_tier_sec": 8.0,
+      "max_duration_sec": 160.0,
+      "base_badges": 18,
+      "badges_per_tier": 4
+    }
+  ]
+}

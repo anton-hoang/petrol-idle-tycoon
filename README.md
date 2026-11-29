@@ -1,74 +1,98 @@
 # Gas Empire: Idle Tycoon ("Xăng Đại Gia")
 
-Game mobile **idle tycoon 2D pixel art** góc nhìn **side-view cắt ngang** xây dựng trên **Godot 4.x** (GDScript static typing). Phiên bản này là **Vertical Slice trọn vẹn Giai đoạn 1 (Cây Xăng Làng)** với kiến trúc hướng dữ liệu (data-driven) để mở rộng Giai đoạn 2–5 mà không cần sửa code lõi.
+Game mobile **idle tycoon 2D pixel art** màn hình dọc (`9:16`–`9:20`) góc nhìn **60° top-down** xây dựng trên **Godot 4.7+** (GDScript static typing, `GL Compatibility`). Người chơi xây dựng từ một **Cây Xăng Làng Quê** nhỏ phát triển thành **Đế Chế Năng Lượng 5 Khu Vực** với hệ sinh thái dịch vụ trọn vẹn, đối thủ cạnh tranh trực tiếp bên kia đường và **Hợp Đồng Cấp Nhiên Liệu B2B Endgame**.
 
 ---
 
-## 1. Cách mở và chạy game
-1. Mở **Godot 4.x** (4.3–4.7+), chọn **Import** và trỏ tới `project.godot`.
+## Hình Ảnh Minh Họa (In-Game Screenshots)
+
+### 5 Bản Đồ Chi Nhánh — 5 Bố Cục Thế Giới Riêng Biệt
+| 1. Làng Quê (`branch_village`) | 2. Thị Trấn (`branch_town`) | 3. Quốc Lộ 1A (`branch_highway`) |
+| :---: | :---: | :---: |
+| ![Làng Quê](docs/screenshots/01_world_village.png) | ![Thị Trấn](docs/screenshots/02_map_town.png) | ![Quốc Lộ 1A](docs/screenshots/03_map_highway.png) |
+| *Kênh nước, cầu gỗ, ruộng lúa gợn sóng, cổng làng & ao sen* | *Phố chợ gạch, 4 sạp bạt sọc, nhà phố & đài phun nước* | *Cao tốc 2 làn có xe chạy ngang, biển QL1A, rào phản quang & kho vận* |
+
+| 4. Trung Tâm (`branch_downtown`) | 5. Cảng Xanh (`branch_ecoport`) | Không Khí Ban Đêm & Đèn Neon |
+| :---: | :---: | :---: |
+| ![Trung Tâm](docs/screenshots/04_map_downtown.png) | ![Cảng Xanh](docs/screenshots/05_map_ecoport.png) | ![Ban Đêm](docs/screenshots/10_night_neon.png) |
+| *Cao ốc kính sáng đèn, công viên trung tâm & quảng trường đá* | *Tua-bin điện gió quay, tàu container, cẩu cảng & pin mặt trời* | *Đèn pha ô tô, đèn hậu đỏ & biển neon 24H rực sáng về đêm* |
+
+### Các Tính Năng Nổi Bật
+| Siêu Thị Mini 24H (Cửa Trượt + Bàn Ghế Ngồi) | Bãi Đỗ Ô Tô 6 Ô & Bãi Xe Tải Nặng | Hợp Đồng B2B Endgame (5/5 Chi Nhánh) | Báo Cáo Doanh Thu & Đất Bản Đồ |
+| :---: | :---: | :---: | :---: |
+| ![Mini-Mart & Seating](docs/screenshots/06_minimart_seating.png) | ![Truck & Car Park](docs/screenshots/07_truck_parking_aligned.png) | ![B2B Contracts](docs/screenshots/08_b2b_contracts.png) | ![Finance Chart](docs/screenshots/09_finance_chart.png) |
+| *Cửa kính cảm biến trượt mở, 3 cấp bàn ghế & khách ngồi nhấp cà phê đá* | *6 ô đỗ ô tô thẳng vạch & bãi riêng chỉ cho xe tải container vào đậu* | *Cấp xăng/dầu quy mô lớn cho Hãng Taxi, Container, Hàng Không lấy Huy Hiệu Vàng* | *Biểu đồ tỷ trọng 8 nguồn thu & quản lý 3 lô đất bản đồ* |
+
+---
+
+## 1. Tính Năng Chính
+
+- **Bối Cảnh Dọc 7 Tầng (`TileMapLayer` + 5 Map Riêng Biệt):**
+  - Chuyển đổi tức thì toàn bộ địa hình, kiến trúc và bầu trời giữa **Làng Quê → Thị Trấn → Quốc Lộ 1A → Trung Tâm → Cảng Xanh**.
+  - Ô đất khóa dạng **Công Trường 4 Trạng Thái** (*Đất Trống → Bản Vẽ Ghost Blueprint khi đủ tiền → Giàn Giáo + Công Nhân Đóng Búa → Pháo Giấy Hoàn Tất*).
+  - Xe chạy nền 2 chiều trên đại lộ, cây đung đưa theo gió/mưa, chu kỳ Ngày–Đêm kèm đèn pha và âm thanh môi trường (*tiếng mưa, xịt nước rửa xe, cờ lê gara, chuông cửa tạp hóa*).
+- **Hệ Sinh Thái Trạm Xăng & 3 Loại Nhiên Liệu:**
+  - Mở bán **Xăng RON 92**, **Xăng RON 95** và **Dầu Diesel** với biến động giá thị trường & biên lợi nhuận riêng.
+  - 6 khu dịch vụ hoạt động đồng thời: **4 Trụ Bơm**, **Tạp Hóa & Siêu Thị Mini 24H** (cửa kính trượt tự động + nâng cấp 3 cấp bàn ghế cho khách ngồi uống cà phê), **Bãi Đỗ Ô Tô 6 ô**, **Gara Vá Lốp & Thay Nhớt**, **Rửa Xe Tự Động**, **Trạm Sạc Điện EV**.
+  - **3 Lô Đất Mở Rộng Bản Đồ:** *Billboard Ven Đại Lộ*, *Bãi Đỗ Xe Tải Đường Dài* (chỉ dành cho xe tải nặng), và *Khu Nghỉ Tài Xế* (có lối đi nối liền & khách ghé nghỉ).
+- **Cạnh Tranh Đối Thủ & Độ Nổi Tiếng:**
+  - Cây xăng đối thủ đối diện đại lộ với cơ chế định giá `±15%`, khuyến mãi `-10% / -20%`, hút xe đối thủ quay đầu sang trạm mình, giành thị phần và **Thâu Tóm 100%** ở giai đoạn cuối.
+- **Endgame Vô Hạn — Prestige & Hợp Đồng B2B:**
+  - **Mở Rộng Thương Hiệu (Prestige):** Tái sinh lấy **Huy Hiệu Vàng** (`+10%` doanh thu/huy hiệu) và nâng **Cây Kỹ Năng 3 Nhánh** (*Bình Dân, Cao Cấp, Xanh Sạch*).
+  - **Hợp Đồng Cấp Nhiên Liệu B2B:** Mở khóa khi sở hữu đủ **5/5 chi nhánh** — đầu tư tiền dư cung ứng hàng nghìn đến hàng triệu lít nhiên liệu cho **Hãng Taxi Đô Thị**, **Đội Xe Container Quốc Lộ** và **Hãng Hàng Không Quốc Tế** để nhận Huy Hiệu Vàng, lập Kỷ Lục cung ứng và leo 5 Hạng Đế Chế (`+15%` → `+100%` doanh thu toàn cầu vĩnh viễn).
+
+---
+
+## 2. Cách Mở Và Chạy Game
+
+1. Mở **Godot 4.x** (khuyến nghị **4.7+**), chọn **Import** và trỏ tới `project.godot`.
 2. Nhấn **F5** (Play) để chạy scene chính `res://scenes/main/Main.tscn`.
-3. **Chạy Unit Tests:**
-   - Trong Godot Editor: mở `res://tests/TestRunner.tscn` và nhấn **F6**.
+3. **Chạy Unit Tests (360+ assertions):**
+   - Trong Godot Editor: mở `res://tests/test_runner.tscn` và nhấn **F6**.
    - Qua CLI (headless):
      ```bash
-     godot --headless -s res://tests/test_runner.gd
+     godot --headless --path . res://tests/test_runner.tscn
      ```
-4. **Mở Debug / QA Panel:** Nhấn phím **F12** (bản debug), chạm **5 lần** vào ô Tiền trên HUD, hoặc chạy với tham số `--debug-panel`.
+4. **Kiểm Tra Toàn Vẹn Dự Án & Tài Nguyên:**
+   ```bash
+   python tools/verify_project.py --strict-assets
+   ```
+5. **Mở Debug / QA Panel:** Nhấn phím **F12** (bản debug), chạm **5 lần** vào ô Tiền trên HUD, hoặc chạy với tham số `--debug-panel`.
 
 ---
 
-## 2. Cấu trúc thư mục
+## 3. Cấu Trúc Thư Mục
+
 ```text
 res://
   assets/
-    sprites/    # vehicles, characters, buildings, ui, fx (quy ước loai_ten_frame.png)
-    audio/      # sfx/ và music/ (chiptune procedural .wav)
-    fonts/      # pixel_vi.fnt + pixel_vi.png (BMFont 230 ký tự đủ dấu tiếng Việt)
-    palettes/   # stage1.png & stage1.gpl (bảng 32 màu)
-    shaders/    # palette_swap.gdshader
-    README.md   # Đặc tả chi tiết kích thước & frame cho họa sĩ
-  data/         # Toàn bộ cân bằng game dạng JSON (economy, stages, upgrades, vehicles, events, prestige, missions, localization)
+    sprites/      # buildings, characters, vehicles, props, ui, fx (60-deg top-down pixel art)
+    tilesets/     # world_ground_atlas.png & world_ground_tileset.tres (16x16 multi-variant terrain)
+    audio/        # sfx/ (bơm, rửa xe, cờ lê, chuông cửa, mưa, búa) & music/ (chiptune .wav)
+    fonts/        # pixel_vi.fnt + pixel_vi_bold.fnt (237 glyph đủ dấu tiếng Việt)
+    palettes/     # Master palette & shaders (palette_swap.gdshader)
+  data/           # Toàn bộ cấu hình JSON data-driven:
+                  # economy, stages, upgrades, vehicles, store/shelves, land/map_plots,
+                  # contracts/b2b_contracts, city/branches, rivals, staff, missions, localization (vi/en)
   scenes/
-    main/       # Main.tscn, StationView.tscn
-    entities/   # Vehicle.tscn, Worker.tscn, Pump.tscn, Tank.tscn, TankerTruck.tscn
-    ui/         # HUD, UpgradePanel, PrestigePanel, OfflinePopup, SettingsPanel, ManualPumpMinigame, MissionPanel, TutorialOverlay, DebugPanel
+    main/         # Main.tscn, StationView.tscn
+    entities/     # Vehicle, ParkingCar, GarageCar, CarWashCar, EVCar, Pedestrian, Worker, Pump, Tank...
+    ui/           # HUD, BottomSheet, TabBar, StorePanel, CityMapPanel, RivalPanel, FinanceReportPanel, PrestigePanel...
   scripts/
-    core/       # EventBus, GameState, EconomyManager, SaveManager, TimeManager, AudioManager
-    systems/    # VehicleSpawner, PumpSystem, StaffSystem, PrestigeSystem, EventSystem, OfflineSystem, MissionSystem, TutorialSystem, AdService/MockAdService, IAPService/MockIAPService
-    entities/   # Logic entity & pooled FX
-    ui/         # Controllers cho UI
-    utils/      # NumberFormatter, Localization, ObjectPool, DataLoader
-  tests/        # Bộ unit test tự viết (không phụ thuộc plugin ngoài)
-  tools/        # Script Python tái sinh asset, font Việt, âm thanh, kiểm tra dự án & mô phỏng cân bằng
-  docs/         # GAME_DESIGN.md, BALANCING.md, BACKLOG.md
+    core/         # EventBus, GameState, EconomyManager, SaveManager, TimeManager, AudioManager
+    systems/      # Pump, VehicleSpawner, Parking, Garage, CarWash, EV, Pedestrian, Rival, Branch, Prestige, B2BContract, Mission...
+    world/        # WorldBackgroundBuilder (5 bố cục map riêng biệt)
+    entities/     # Logic thực thể, StoreExpansionPlot (cửa trượt + bàn ghế), TruckParkTraffic, ConstructionSiteView...
+    ui/           # Controllers giao diện & RevenueChartWidget
+  tests/          # 10 bộ unit test tự viết (test_runner.tscn)
+  tools/          # Script Python sinh sprite/SFX/font/tileset & verify_project.py
+  docs/           # SCENE_LAYOUT.md, ART_BIBLE.md, GAME_DESIGN.md, BALANCING.md, screenshots/
 ```
 
 ---
 
-## 3. Mở rộng chỉ bằng file dữ liệu (không sửa code lõi)
+## 4. Hướng Dẫn Export Android (APK / AAB)
 
-### 3.1. Thêm loại xe mới
-1. Thêm 2 frame sprite vào `assets/sprites/vehicles/vehicle_<ten>_0.png` và `_1.png` (sơn thân xe dùng `#c93a3a` & `#8a2222` nếu muốn dùng palette swap).
-2. Thêm object mới vào `data/vehicles/vehicles.json`.
-3. Thêm `id` của xe vào mảng `"vehicle_ids"` trong `data/stages/stage_1.json` (hoặc `stage_2.json`).
-4. Thêm `name_key` vào `data/localization/vi.json` và `en.json`.
-
-### 3.2. Thêm nâng cấp mới
-1. Thêm icon `16x16` vào `assets/sprites/ui/ui_icon_<ten>_0.png`.
-2. Thêm mục mới vào `data/upgrades/upgrades.json` với `base_cost`, `growth_rate`, `max_level`, `effect_type`, `effect_per_level`, `visual_hook`.
-3. Thêm `id` vào `"upgrade_ids"` của stage tương ứng và thêm key dịch vào `vi.json` / `en.json`.
-
-### 3.3. Thêm Giai đoạn 2–5
-1. Tạo `data/stages/stage_2.json` theo mẫu `stage_1.json` (đặt `base_fuel_price`, `max_pumps`, `prestige_threshold`, danh sách xe/nâng cấp/sự kiện riêng).
-2. Gọi `EconomyManager.reload_all_data("stage_2")` khi chuyển giai đoạn.
-
-### 3.4. Thay thế Asset Pixel Art & Âm thanh thật
-- Xem bảng đặc tả chi tiết kích thước & quy ước đặt tên trong [assets/README.md](assets/README.md).
-- Chỉ cần ghi đè file `.png` hoặc `.wav` cùng tên; toàn bộ game tự động nhận mà không phải chỉnh scene hay script.
-
----
-
-## 4. Hướng dẫn Export Android (APK / AAB)
 Project đã cấu hình sẵn 2 preset trong `export_presets.cfg`: **Android Debug APK** và **Android Release AAB**.
 
 1. Cài **OpenJDK 17** và **Android SDK** (SDK 34 + Build-Tools + Platform-Tools).
@@ -76,13 +100,14 @@ Project đã cấu hình sẵn 2 preset trong `export_presets.cfg`: **Android De
 3. Tải Export Templates tương ứng phiên bản Godot qua `Editor -> Manage Export Templates`.
 4. Vào `Project -> Export`:
    - **Build APK test:** Chọn preset `Android Debug APK` → `Export Project` → xuất ra `build/GasEmpire_debug.apk`.
-   - **Build AAB lên Google Play:** Chọn preset `Android Release AAB` → cài đặt Android Build Template (`Project -> Install Android Build Template`), nhập Release Keystore → xuất ra `build/GasEmpire_release.aab`.
+   - **Build AAB lên Google Play:** Chọn preset `Android Release AAB` → cài Android Build Template (`Project -> Install Android Build Template`), nhập Release Keystore → xuất ra `build/GasEmpire_release.aab`.
 
 ---
 
-## 5. Script công cụ phát triển (`tools/`)
-- `python tools/generate_assets.py` — Sinh lại bảng màu 32 màu + toàn bộ sprite placeholder.
-- `python tools/generate_font.py` — Sinh lại bộ BMFont bitmap đủ dấu tiếng Việt (`assets/fonts/pixel_vi.fnt`).
-- `python tools/generate_audio.py` — Sinh lại toàn bộ SFX & BGM chiptune `.wav`.
-- `python tools/sim_balance.py` — Chạy mô phỏng nhịp chơi Giai đoạn 1 theo cấu hình JSON hiện tại.
-- `python tools/verify_project.py --strict-assets` — Kiểm tra toàn vẹn JSON, bản dịch, glyph tiếng Việt, đường dẫn scene và script.
+## 5. Công Cụ Phát Triển (`tools/`)
+
+- `python tools/verify_project.py --strict-assets` — Kiểm tra toàn vẹn JSON, bản dịch `vi.json`/`en.json`, 100% ký tự font Việt, đường dẫn scene và script.
+- `python tools/generate_world_redesign_assets.py` — Tái sinh tileset mặt đất 16×16 và bộ prop bối cảnh 7 tầng.
+- `python tools/generate_map_land_assets.py` & `generate_truck_park_live_assets.py` — Tái sinh sprite 3 lô đất bản đồ & xe tải container.
+- `python tools/generate_ambient_foley_sfx.py` — Tái sinh SFX môi trường (mưa, rửa xe, gara, chuông cửa).
+- `python tools/generate_font.py` — Tái sinh BMFont tiếng Việt (`assets/fonts/pixel_vi.fnt`).

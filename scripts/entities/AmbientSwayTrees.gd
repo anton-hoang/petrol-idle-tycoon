@@ -43,6 +43,12 @@ func _ready() -> void:
 		})
 
 
+func apply_branch_style(branch_id: String) -> void:
+	## Show lush rural perimeter trees on Village & Town maps; hide on Highway / Downtown / EcoPort
+	## so they never overlap expressways, urban towers, or open harbor water!
+	visible = branch_id in ["branch_village", "branch_town"]
+
+
 func _process(delta: float) -> void:
 	var is_rain: bool = GameState != null and GameState.active_event_id == "rainstorm"
 	var target_rad: float = 0.095 if is_rain else 0.036

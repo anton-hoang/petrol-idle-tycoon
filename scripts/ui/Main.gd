@@ -26,6 +26,7 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var rush_hour_system: RushHourSystem = $Systems/RushHourSystem
 @onready var interactive_event_system: InteractiveEventSystem = $Systems/InteractiveEventSystem
 @onready var rival_system: RivalSystem = $Systems/RivalSystem
+@onready var b2b_contract_system: B2BContractSystem = $Systems/B2BContractSystem
 
 @onready var hud: HUD = $UILayer/HUD
 @onready var event_banner: EventBanner = $UILayer/EventBanner
@@ -93,7 +94,7 @@ func _ready() -> void:
 	rival_system.initialize(vehicle_spawner)
 	tutorial_system.initialize(tutorial_overlay)
 
-	prestige_panel.bind_system(prestige_system)
+	prestige_panel.bind_system(prestige_system, b2b_contract_system)
 	mission_panel.bind_system(mission_system)
 	city_map_panel.bind_system(branch_system)
 	rival_panel.bind_system(rival_system)
@@ -270,6 +271,10 @@ func _connect_signals() -> void:
 	EventBus.fuel_type_unlocked.connect(func(_f: String, _c: float) -> void: _refresh_hud_badges())
 	EventBus.reputation_changed.connect(func(_s: int, _t: int, _u: bool) -> void: _refresh_hud_badges())
 	EventBus.rival_bought_out.connect(func(_b: String, _n: String) -> void: _refresh_hud_badges())
+	EventBus.b2b_contract_signed.connect(func(_id: String, _t: int, _c: float) -> void: _refresh_hud_badges())
+	EventBus.b2b_contract_ready.connect(func(_id: String, _t: int) -> void: _refresh_hud_badges())
+	EventBus.b2b_contract_claimed.connect(func(_id: String, _t: int, _b: int, _l: float) -> void: _refresh_hud_badges())
+	EventBus.branch_unlocked.connect(func(_b: String, _c: float) -> void: _refresh_hud_badges())
 	_refresh_hud_badges()
 
 	upgrade_panel.close_requested.connect(_hide_all_modals)
@@ -513,6 +518,8 @@ func _refresh_hud_badges() -> void:
 		if not bool(q.get("is_maxed", true)) and bool(q.get("can_afford", false)):
 			affordable_upgrades += 1
 	var empire_alerts: int = 1 if EconomyManager.get_pending_prestige_badges() > 0 else 0
+	if is_instance_valid(b2b_contract_system):
+		empire_alerts += b2b_contract_system.count_actionable()
 	if is_instance_valid(hud):
 		hud.set_claimable_missions(claimable_missions)
 		hud.set_thirsty_staff_count(staff_alerts)
