@@ -92,4 +92,56 @@ func run_all() -> void:
 		assert_true(load("res://assets/audio/music/bgm_rain.mp3") is AudioStreamMP3, "bgm_rain.mp3 loads as AudioStreamMP3")
 		assert_true(load("res://assets/audio/music/bgm_sunset.mp3") is AudioStreamMP3, "bgm_sunset.mp3 loads as AudioStreamMP3")
 
+		# Vehicle off-screen spawn/exit bounds across expanded map (-120..680)
+		assert_true(VehicleSpawner.SPAWN_X < -120.0, "VehicleSpawner spawns off-screen west of -120")
+		assert_true(Vehicle.EXIT_X > 680.0, "Vehicle exits off-screen east of 680")
+		assert_true(ParkingCar.SPAWN_POS.x < -120.0, "ParkingCar spawns off-screen west of -120")
+		assert_true(ParkingCar.EXIT_END_X > 680.0, "ParkingCar exits off-screen east of 680")
+		assert_true(GarageCar.SPAWN_POS.x < -120.0, "GarageCar spawns off-screen west of -120")
+		assert_true(GarageCar.EXIT_END.x > 680.0, "GarageCar exits off-screen east of 680")
+		assert_true(CarWashCar.SPAWN_POS.x < -120.0, "CarWashCar spawns off-screen west of -120")
+		assert_true(CarWashCar.EXIT_END.x > 680.0, "CarWashCar exits off-screen east of 680")
+		assert_true(EVChargingCar.SPAWN_X < -120.0, "EVChargingCar spawns off-screen west of -120")
+		assert_true(EVChargingCar.EXIT_END_X > 680.0, "EVChargingCar exits off-screen east of 680")
+
+		# Broken Car event strictly gated behind Garage unlock
+		GameState.reset_all()
+		var evt_sys: InteractiveEventSystem = InteractiveEventSystem.new()
+		assert_true(not evt_sys.is_broken_car_eligible(), "Broken car event blocked when Garage is locked (Lv0)")
+		GameState.set_upgrade_level("tire_garage", 1)
+		assert_true(evt_sys.is_broken_car_eligible(), "Broken car event allowed once Garage is unlocked (Lv1)")
+		evt_sys.free()
+
+		# Locked Convenience Store blocks pedestrians & Store Land Expansion
+		GameState.reset_all()
+		GameState.money = 50000.0
+		assert_true(Pedestrian.STORE_FORBIDDEN_RECT.has_point(Vector2(268.0, 120.0)), "Store interior falls inside forbidden rect")
+		assert_true(not Pedestrian.STORE_FORBIDDEN_RECT.has_point(Vector2(204.0, 172.0)), "Exterior sidewalk is outside store forbidden rect")
+		assert_true(not EconomyManager.buy_store_land_expansion(), "Cannot buy store land expansion while store is locked")
+		assert_eq(GameState.store_land_level, 0, "Store land stays Lv0 while store is locked")
+
+		# Unlock Store -> Buy Land Expansion Lv.1 & Lv.2 -> Verify bonuses & save round-trip
+		GameState.set_upgrade_level("convenience_store", 1)
+		var base_basket: float = EconomyManager.get_store_customer_basket_value()
+		var base_chance: float = EconomyManager.get_store_shop_chance()
+		var base_fame: int = EconomyManager.get_reputation_score()
+		assert_true(EconomyManager.buy_store_land_expansion(), "Store Land Lv.1 purchase succeeds")
+		assert_eq(GameState.store_land_level, 1, "Store Land is now Lv.1")
+		assert_approx(EconomyManager.get_store_land_basket_multiplier(), 1.35, 0.001, "Lv.1 grants +35% store basket multiplier")
+		assert_true(EconomyManager.get_store_customer_basket_value() > base_basket * 1.30, "Lv.1 increases basket value")
+		assert_true(EconomyManager.get_store_shop_chance() > base_chance + 0.05, "Lv.1 increases pedestrian shop chance")
+		assert_eq(EconomyManager.get_reputation_score(), base_fame + 15, "Lv.1 grants +15 Reputation")
+
+		assert_true(EconomyManager.buy_store_land_expansion(), "Store Land Lv.2 purchase succeeds")
+		assert_eq(GameState.store_land_level, 2, "Store Land is now Lv.2")
+		assert_approx(EconomyManager.get_store_land_basket_multiplier(), 1.75, 0.001, "Lv.2 grants +75% store basket multiplier")
+		assert_eq(EconomyManager.get_reputation_score(), base_fame + 35, "Lv.2 grants +35 total Reputation")
+		assert_true(not EconomyManager.buy_store_land_expansion(), "Cannot buy beyond max Store Land level (Lv.2)")
+
+		var land_save: Dictionary = GameState.to_save_dict()
+		GameState.reset_all()
+		assert_eq(GameState.store_land_level, 0, "Reset clears store_land_level to 0")
+		GameState.from_save_dict(land_save)
+		assert_eq(GameState.store_land_level, 2, "Save/Load round-trip preserves store_land_level=2")
+
 		GameState.from_save_dict(saved)

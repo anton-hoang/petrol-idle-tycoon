@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/main/StationView.tscn" id="2"]
@@ -40,6 +40,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/EventBanner.tscn" id="38"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FuelPopup.tscn" id="39"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FamePopup.tscn" id="40"]
+[ext_resource type="Script" path="res://scripts/systems/RivalSystem.gd" id="41"]
+[ext_resource type="PackedScene" path="res://scenes/ui/RivalPanel.tscn" id="42"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -105,6 +107,9 @@ script = ExtResource("32")
 [node name="InteractiveEventSystem" type="Node" parent="Systems"]
 script = ExtResource("33")
 
+[node name="RivalSystem" type="Node" parent="Systems"]
+script = ExtResource("41")
+
 [node name="UILayer" type="CanvasLayer" parent="."]
 
 [node name="HUD" parent="UILayer" instance=ExtResource("13")]
@@ -136,6 +141,9 @@ visible = false
 visible = false
 
 [node name="CityMapPanel" parent="UILayer" instance=ExtResource("23")]
+visible = false
+
+[node name="RivalPanel" parent="UILayer" instance=ExtResource("42")]
 visible = false
 
 [node name="PrestigePanel" parent="UILayer" instance=ExtResource("15")]

@@ -6,6 +6,11 @@ extends PanelContainer
 signal close_requested()
 
 var _widgets: Dictionary = {} # shelf_id -> Dictionary
+var _land_card: PanelContainer = null
+var _land_name_lbl: Label = null
+var _land_lvl_lbl: Label = null
+var _land_desc_lbl: Label = null
+var _land_btn_buy: Button = null
 
 @onready var handle_area: Control = $VBox/HandleArea
 @onready var title_label: Label = $VBox/HeaderRow/TitleCol/TitleLabel
@@ -32,6 +37,10 @@ func _ready() -> void:
 		if visible:
 			refresh_all()
 	)
+	EventBus.store_land_expanded.connect(func(_l: int, _c: float) -> void:
+		if visible:
+			refresh_all()
+	)
 	EventBus.featured_shelf_changed.connect(func(_s: String) -> void:
 		if visible:
 			refresh_all()
@@ -46,6 +55,7 @@ func _build_shelf_cards() -> void:
 	for child: Node in list_container.get_children():
 		child.queue_free()
 	_widgets.clear()
+	_build_land_expansion_card()
 
 	for sid: String in EconomyManager.get_shelf_ids():
 		var sd: Dictionary = EconomyManager.get_shelf_def(sid)
@@ -138,6 +148,111 @@ func _build_shelf_cards() -> void:
 		}
 
 
+func _build_land_expansion_card() -> void:
+	_land_card = PanelContainer.new()
+	_land_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_land_card.theme_type_variation = &"CardRecommended"
+	list_container.add_child(_land_card)
+
+	var root_v: VBoxContainer = VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 6)
+	_land_card.add_child(root_v)
+
+	var top_h: HBoxContainer = HBoxContainer.new()
+	top_h.add_theme_constant_override("separation", 8)
+	top_h.alignment = BoxContainer.ALIGNMENT_CENTER
+	root_v.add_child(top_h)
+
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.custom_minimum_size = Vector2(36, 36)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var ic_path: String = "res://assets/sprites/ui/ui_icon_store_land_01.png"
+	if ResourceLoader.exists(ic_path):
+		icon_rect.texture = load(ic_path) as Texture2D
+	top_h.add_child(icon_rect)
+
+	var info_v: VBoxContainer = VBoxContainer.new()
+	info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_v.add_theme_constant_override("separation", 2)
+	top_h.add_child(info_v)
+
+	var name_row: HBoxContainer = HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	info_v.add_child(name_row)
+
+	_land_name_lbl = Label.new()
+	_land_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_land_name_lbl.clip_text = true
+	_land_name_lbl.theme_type_variation = &"LabelTitle"
+	name_row.add_child(_land_name_lbl)
+
+	_land_lvl_lbl = Label.new()
+	_land_lvl_lbl.theme_type_variation = &"LabelGoldValue"
+	name_row.add_child(_land_lvl_lbl)
+
+	_land_desc_lbl = Label.new()
+	_land_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_land_desc_lbl.theme_type_variation = &"LabelMuted"
+	info_v.add_child(_land_desc_lbl)
+
+	_land_btn_buy = Button.new()
+	_land_btn_buy.custom_minimum_size = Vector2(0, 44)
+	_land_btn_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_land_btn_buy.focus_mode = Control.FOCUS_NONE
+	_land_btn_buy.theme_type_variation = &"BtnBuyGreen"
+	UIFeedbackHelper.wire_tactile_button(_land_btn_buy, 12)
+	_land_btn_buy.pressed.connect(func() -> void:
+		if EconomyManager.buy_store_land_expansion():
+			AudioManager.play_sfx("upgrade", 0.06)
+			SaveManager.save_game()
+			refresh_all()
+	)
+	root_v.add_child(_land_btn_buy)
+
+
+func _refresh_land_card(store_unlocked: bool) -> void:
+	if _land_card == null:
+		return
+	var cur_lvl: int = GameState.store_land_level
+	var max_lvl: int = EconomyManager.get_store_land_max_level()
+	_land_lvl_lbl.text = "Lv.%d/%d" % [cur_lvl, max_lvl]
+
+	if cur_lvl >= max_lvl:
+		var cur_def: Dictionary = EconomyManager.get_store_land_def(cur_lvl)
+		_land_card.theme_type_variation = &"CardUpgrade"
+		_land_name_lbl.text = Localization.tr_key("store_land_card_title") + ": " + Localization.tr_key(str(cur_def.get("name_key", "")))
+		_land_desc_lbl.text = Localization.tr_key("store_land_maxed_desc", {
+			"pct": int(roundf((EconomyManager.get_store_land_basket_multiplier() - 1.0) * 100.0)),
+			"fame": EconomyManager.get_store_land_fame_bonus()
+		})
+		_land_btn_buy.text = Localization.tr_key("store_land_btn_maxed")
+		_land_btn_buy.theme_type_variation = &"BtnBuyGray"
+		_land_btn_buy.disabled = true
+		return
+
+	var nxt_def: Dictionary = EconomyManager.get_store_land_next_def()
+	var cost: float = EconomyManager.get_store_land_next_cost()
+	_land_card.theme_type_variation = &"CardRecommended"
+	_land_name_lbl.text = Localization.tr_key("store_land_card_title") + " — " + Localization.tr_key(str(nxt_def.get("name_key", "")))
+	_land_desc_lbl.text = Localization.tr_key(str(nxt_def.get("desc_key", "")), {
+		"pct": int(roundf(float(nxt_def.get("basket_mult_bonus", 0.35)) * 100.0)),
+		"fame": int(nxt_def.get("fame_bonus", 15))
+	})
+	if not store_unlocked:
+		_land_btn_buy.text = Localization.tr_key("store_land_need_store")
+		_land_btn_buy.theme_type_variation = &"BtnBuyGray"
+		_land_btn_buy.disabled = true
+	elif GameState.money + 0.0001 >= cost:
+		_land_btn_buy.text = Localization.tr_key("store_land_btn_buy", {"cost": NumberFormatter.format_currency(cost)})
+		_land_btn_buy.theme_type_variation = &"BtnBuyGreen"
+		_land_btn_buy.disabled = false
+	else:
+		_land_btn_buy.text = Localization.tr_key("card_missing_btn", {"cost": NumberFormatter.format_currency(maxf(1.0, cost - GameState.money))}).replace("\n", " ")
+		_land_btn_buy.theme_type_variation = &"BtnBuyGray"
+		_land_btn_buy.disabled = true
+
+
 func refresh_all() -> void:
 	title_label.text = Localization.tr_key("store_panel_title")
 	var store_unlocked: bool = GameState.get_upgrade_level("convenience_store") >= 1
@@ -148,6 +263,8 @@ func refresh_all() -> void:
 		var basket_v: float = EconomyManager.get_store_customer_basket_value()
 		summary_label.text = Localization.tr_key("store_panel_summary", {"val": NumberFormatter.format_currency(basket_v)})
 		summary_label.theme_type_variation = &"LabelGainGreen"
+
+	_refresh_land_card(store_unlocked)
 
 	for sid: String in _widgets.keys():
 		var sd: Dictionary = EconomyManager.get_shelf_def(sid)

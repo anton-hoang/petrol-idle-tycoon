@@ -13,9 +13,16 @@ enum State {
 	EXITING
 }
 
+const SPAWN_POS: Vector2 = Vector2(-168.0, 274.0)
+const ROAD_Y: float = 274.0
+const WEST_ENTRANCE_X: float = -6.0
+const EAST_EXIT_X: float = 116.0
+const EXIT_END_X: float = 736.0
+const AISLE_Y: float = 222.0
+
 var bay_index: int = 0
 var bay_pos: Vector2 = Vector2.ZERO
-var aisle_y: float = 204.0
+var aisle_y: float = AISLE_Y
 var is_upper_bay: bool = true
 var state: State = State.DRIVING_IN
 var stay_hours: int = 2
@@ -23,11 +30,11 @@ var elapsed_sec: float = 0.0
 var hour_duration_sec: float = 10.0
 var fee_due: float = 0.0
 var auto_collect_timer: float = 8.0
-var speed_px: float = 52.0
+var speed_px: float = 64.0
 
 var _tex_up: Texture2D = null
 var _tex_down: Texture2D = null
-var _phase: int = 0 # 0: horizontal along aisle, 1: vertical into bay
+var _waypoints: Array[Vector2] = []
 var _progress_ring: CircularProgressIcon = null
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -60,13 +67,18 @@ func setup(b_idx: int, target_bay_pos: Vector2, upper_bay: bool, variant_idx: in
 	elapsed_sec = 0.0
 	fee_due = 0.0
 	state = State.DRIVING_IN
-	_phase = 0
-
 	var v_id: int = clampi(variant_idx, 1, 4)
 	_tex_up = load("res://assets/sprites/vehicles/vehicle_park_0%d_up.png" % v_id) as Texture2D
 	_tex_down = load("res://assets/sprites/vehicles/vehicle_park_0%d_down.png" % v_id) as Texture2D
-	sprite.texture = _tex_up if upper_bay else _tex_down
-	position = Vector2(-36.0, aisle_y)
+	sprite.texture = _tex_up
+	sprite.rotation = PI * 0.5
+	position = SPAWN_POS
+	_waypoints = [
+		Vector2(WEST_ENTRANCE_X, ROAD_Y),
+		Vector2(WEST_ENTRANCE_X, aisle_y),
+		Vector2(bay_pos.x, aisle_y),
+		bay_pos
+	]
 	bar_bg.visible = false
 	pay_button.visible = false
 	timer_label.visible = false
@@ -79,20 +91,14 @@ func setup(b_idx: int, target_bay_pos: Vector2, upper_bay: bool, variant_idx: in
 func _process(delta: float) -> void:
 	match state:
 		State.DRIVING_IN:
-			if _phase == 0:
-				var aisle_pt: Vector2 = Vector2(bay_pos.x, aisle_y)
-				position = position.move_toward(aisle_pt, speed_px * delta)
-				if position.distance_to(aisle_pt) <= 1.0:
-					_phase = 1
-					sprite.texture = _tex_up if is_upper_bay else _tex_down
-			else:
-				position = position.move_toward(bay_pos, speed_px * 0.85 * delta)
-				if position.distance_to(bay_pos) <= 1.0:
-					position = bay_pos
-					sprite.texture = _tex_down if is_upper_bay else _tex_up
-					state = State.PARKED
-					if _progress_ring != null:
-						_progress_ring.visible = true
+			var spd: float = speed_px * (1.2 if _waypoints.size() >= 3 else 0.88)
+			if _advance_waypoints(spd, delta):
+				position = bay_pos
+				sprite.rotation = 0.0
+				sprite.texture = _tex_down if is_upper_bay else _tex_up
+				state = State.PARKED
+				if _progress_ring != null:
+					_progress_ring.visible = true
 
 		State.PARKED:
 			elapsed_sec += delta
@@ -112,17 +118,40 @@ func _process(delta: float) -> void:
 				_collect_and_exit(0.80)
 
 		State.EXITING:
-			if _phase == 0:
-				var aisle_pt: Vector2 = Vector2(bay_pos.x, aisle_y)
-				position = position.move_toward(aisle_pt, speed_px * 0.85 * delta)
-				if position.distance_to(aisle_pt) <= 1.0:
-					_phase = 1
-			else:
-				var exit_pt: Vector2 = Vector2(-46.0, aisle_y)
-				position = position.move_toward(exit_pt, speed_px * 1.15 * delta)
-				if position.x <= -42.0:
-					freed_bay.emit(self, bay_index)
-					queue_free()
+			var spd_out: float = speed_px * (0.85 if _waypoints.size() >= 4 else 1.25)
+			if _advance_waypoints(spd_out, delta):
+				freed_bay.emit(self, bay_index)
+				queue_free()
+
+
+func _advance_waypoints(spd: float, delta: float) -> bool:
+	if _waypoints.is_empty():
+		return true
+	var wp: Vector2 = _waypoints[0]
+	var diff: Vector2 = wp - position
+	if diff.length() <= 1.2:
+		position = wp
+		_waypoints.remove_at(0)
+		return _waypoints.is_empty()
+	_orient_sprite(diff, delta)
+	position = position.move_toward(wp, spd * delta)
+	if position.distance_to(wp) <= 1.2:
+		position = wp
+		_waypoints.remove_at(0)
+	return _waypoints.is_empty()
+
+
+func _orient_sprite(dir: Vector2, delta: float) -> void:
+	if absf(dir.x) >= absf(dir.y):
+		sprite.texture = _tex_up
+		var target_rot: float = (PI * 0.5) if dir.x >= 0.0 else (-PI * 0.5)
+		sprite.rotation = lerp_angle(sprite.rotation, target_rot, minf(1.0, delta * 14.0))
+	elif dir.y < 0.0:
+		sprite.texture = _tex_up
+		sprite.rotation = lerp_angle(sprite.rotation, 0.0, minf(1.0, delta * 14.0))
+	else:
+		sprite.texture = _tex_down
+		sprite.rotation = lerp_angle(sprite.rotation, 0.0, minf(1.0, delta * 14.0))
 
 
 func _complete_stay() -> void:
@@ -164,5 +193,11 @@ func _collect_and_exit(ratio: float) -> void:
 		)
 		AudioManager.play_sfx("coin", 0.08)
 	state = State.EXITING
-	_phase = 0
+	_waypoints = [
+		Vector2(bay_pos.x, aisle_y),
+		Vector2(EAST_EXIT_X, aisle_y),
+		Vector2(EAST_EXIT_X, ROAD_Y),
+		Vector2(EXIT_END_X, ROAD_Y)
+	]
 	sprite.texture = _tex_down if is_upper_bay else _tex_up
+	sprite.rotation = 0.0

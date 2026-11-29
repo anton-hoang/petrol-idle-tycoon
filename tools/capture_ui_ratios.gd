@@ -22,6 +22,7 @@ var _show_map: bool = false
 var _show_fame_popup: bool = false
 var _show_panel: String = ""
 var _visual_tier: String = ""
+var _cam_preset: String = ""
 var _fresh_start: bool = false
 var _seed_money: float = 1850.0
 
@@ -57,6 +58,8 @@ func _parse_args() -> void:
 			_show_panel = arg.substr(13)
 		elif arg.begins_with("--visual-tier="):
 			_visual_tier = arg.substr(14)
+		elif arg.begins_with("--cam-preset="):
+			_cam_preset = arg.substr(13)
 		elif arg == "--fresh-start":
 			_fresh_start = true
 
@@ -244,12 +247,61 @@ func _capture_one(main_packed: PackedScene, target_res: Vector2i) -> int:
 			"settings":
 				if hud_node != null:
 					hud_node.emit_signal("settings_toggled")
+			"rival", "rival_scene":
+				Localization.set_language("vi")
+				GameState.rival_states.clear()
+				GameState.promo_cooldowns.clear()
+				GameState.active_promo_id = ""
+				GameState.active_promo_discount = 0.0
+				GameState.active_promo_remaining_sec = 0.0
+				GameState.player_price_offset = -0.05
+				GameState.set_branch_level("branch_town", 2)
+				GameState.active_branch_id = "branch_town"
+				GameState.money = 65000.0
+				GameState.set_branch_level("branch_highway", 1)
+				GameState.set_branch_level("branch_downtown", 1)
+				GameState.set_upgrade_level("canopy", 8)
+				GameState.set_upgrade_level("pump_speed", 8)
+				GameState.set_upgrade_level("convenience_store", 3)
+				EventBus.active_branch_changed.emit("branch_town")
+				var sv_r: Node = main_inst.get_node_or_null("StationView")
+				if sv_r != null and sv_r.has_method("refresh_all_visual_upgrades"):
+					sv_r.call("refresh_all_visual_upgrades")
+				var rsys_c: Node = main_inst.get_node_or_null("Systems/RivalSystem")
+				if rsys_c != null and rsys_c.has_method("trigger_telegraph_now"):
+					rsys_c.call("trigger_telegraph_now", "branch_town", "price_cut")
+				if _show_panel == "rival_scene" and sv_r != null and sv_r.has_method("get_rival_station_view"):
+					var rv_node: Node = sv_r.call("get_rival_station_view")
+					if rv_node != null and rv_node.has_method("spawn_ambient_rival_customer"):
+						rv_node.call("spawn_ambient_rival_customer", true)
+					var sp_node: Node = main_inst.get_node_or_null("Systems/VehicleSpawner")
+					if sp_node != null and sp_node.has_method("spawn_vehicle"):
+						var def_veh: Node = sp_node.call("spawn_vehicle", "taxi")
+						if def_veh != null:
+							(def_veh as Node2D).global_position = Vector2(256.0, 232.0)
+							if def_veh.has_method("force_defect_to_rival"):
+								def_veh.call("force_defect_to_rival", "high_price")
+				if _show_panel == "rival":
+					EventBus.ui_rival_panel_requested.emit()
 			"pump", "pump_active":
 				EventBus.ui_tab_selected.emit("pump")
 
 	# Wait several frames so containers & camera settle
 	for _i: int in range(10):
 		await get_tree().process_frame
+
+	if _cam_preset != "":
+		var cam_n: Node = main_inst.get_node_or_null("StationView/StationCamera")
+		if cam_n != null and cam_n.has_method("set_camera_view"):
+			match _cam_preset:
+				"overview":
+					cam_n.call("set_camera_view", Vector2(310.0, 230.0), 0.72, true)
+				"rival_pan":
+					cam_n.call("set_camera_view", Vector2(325.0, 355.0), 1.25, true)
+				"zoom_in":
+					cam_n.call("set_camera_view", Vector2(330.0, 175.0), 1.85, true)
+		for _k: int in range(4):
+			await get_tree().process_frame
 
 	if _show_panel == "pump_active":
 		var mg: Node = main_inst.get_node_or_null("UILayer/ManualPumpMinigame")

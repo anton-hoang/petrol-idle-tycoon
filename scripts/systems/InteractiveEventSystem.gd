@@ -64,13 +64,17 @@ func _process(delta: float) -> void:
 			float(cfg.get("interval_min_sec", 34.0)),
 			float(cfg.get("interval_max_sec", 52.0))
 		)
-		var roll: int = randi() % 3
-		if roll == 0:
-			trigger_interactive_event("broken_car")
-		elif roll == 1:
-			trigger_interactive_event("convoy_biker" if randf() < 0.5 else "convoy_wedding")
-		else:
-			trigger_interactive_event("thief")
+		var eligible: Array[String] = ["convoy_biker", "convoy_wedding", "thief"]
+		if is_broken_car_eligible():
+			eligible.append("broken_car")
+			# Give broken_car fair weight (~1/3) when garage is unlocked
+			eligible.append("broken_car")
+		var chosen_evt: String = eligible[randi() % eligible.size()]
+		trigger_interactive_event(chosen_evt)
+
+
+func is_broken_car_eligible() -> bool:
+	return GameState != null and GameState.get_upgrade_level("tire_garage") >= 1
 
 
 func trigger_interactive_event(kind: String) -> void:
@@ -95,6 +99,8 @@ func handle_hud_action(action_type: String) -> bool:
 
 
 func _spawn_broken_car() -> void:
+	if not is_broken_car_eligible():
+		return
 	if is_instance_valid(_active_broken_car) or _broken_car_scene == null:
 		return
 	var bc: BrokenCar = _broken_car_scene.instantiate() as BrokenCar
@@ -148,7 +154,8 @@ func _spawn_thief() -> void:
 		return
 	var th: ThiefEntity = _thief_scene.instantiate() as ThiefEntity
 	_world_container.add_child(th)
-	var target: Vector2 = Vector2(268.0, 152.0) if randf() < 0.6 else Vector2(88.0, 150.0)
+	var store_open: bool = GameState != null and GameState.get_upgrade_level("convenience_store") >= 1
+	var target: Vector2 = (Vector2(268.0, 152.0) if store_open else Vector2(310.0, 188.0)) if randf() < 0.6 else Vector2(88.0, 150.0)
 	th.setup(Vector2(154.0, 66.0), target)
 	th.thief_caught.connect(func(_r: float) -> void:
 		_active_thief = null

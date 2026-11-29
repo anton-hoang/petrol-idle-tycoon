@@ -4,14 +4,16 @@ extends Node
 ## and routes waiting cars to free pumps.
 
 const VEHICLE_SCENE_PATH: String = "res://scenes/entities/Vehicle.tscn"
-const SPAWN_X: float = -48.0
-const ROAD_Y: float = 224.0
+const SPAWN_X: float = -168.0
+const ROAD_Y: float = 264.0
 const QUEUE_FRONT_X: float = 266.0
 const QUEUE_Y: float = 216.0
-const QUEUE_SPACING_PX: float = 42.0
+const QUEUE_SPACING_PX: float = 38.0
+const QUEUE_FORECOURT_SLOTS: int = 3
 
 var pool: ObjectPool = null
 var pump_system: PumpSystem = null
+var rival_station_view: RivalStationView = null
 var queue: Array[Vehicle] = []
 var weight_overrides: Dictionary = {} # Used by events like rainstorm
 var _spawn_timer: float = 1.0
@@ -27,6 +29,10 @@ func initialize(container_node: Node, p_sys: PumpSystem) -> void:
 	_spawn_timer = 0.8
 	EventBus.prestige_completed.connect(_on_prestige_completed)
 	EventBus.active_branch_changed.connect(_on_active_branch_changed)
+
+
+func set_rival_station_view(rv: RivalStationView) -> void:
+	rival_station_view = rv
 
 
 func _process(delta: float) -> void:
@@ -64,6 +70,7 @@ func spawn_vehicle(vehicle_id: String) -> Vehicle:
 		veh.left_queue_or_pump.connect(_on_vehicle_left_early)
 
 	var lane_jitter: float = randf_range(-2.0, 2.0)
+	veh.set_rival_station_view(rival_station_view)
 	veh.setup(vehicle_id, vdef, Vector2(SPAWN_X, ROAD_Y + lane_jitter))
 	queue.append(veh)
 	_update_queue_positions()
@@ -77,6 +84,7 @@ func clear_all_vehicles() -> void:
 		for n: Node in pool.get_active_nodes():
 			if n is Vehicle:
 				var v: Vehicle = n as Vehicle
+				v.release_rival_bay()
 				v.state = Vehicle.State.INACTIVE
 				pool.release(v)
 	if pump_system != null:
@@ -96,10 +104,18 @@ func _assign_queue_to_pumps() -> void:
 
 
 func _update_queue_positions() -> void:
+	if GameState != null:
+		GameState.current_queue_length = queue.size()
 	for i: int in range(queue.size()):
 		var v: Vehicle = queue[i]
 		if is_instance_valid(v):
-			v.set_queue_target(QUEUE_FRONT_X - float(i) * QUEUE_SPACING_PX)
+			if i < QUEUE_FORECOURT_SLOTS:
+				v.set_queue_target(QUEUE_FRONT_X - float(i) * QUEUE_SPACING_PX, QUEUE_Y)
+			else:
+				# Overflow queue waits cleanly along the eastbound boulevard approach
+				# instead of stacking inside the Garage or Parking Lot!
+				var overflow_idx: int = i - QUEUE_FORECOURT_SLOTS
+				v.set_queue_target(182.0 - float(overflow_idx) * QUEUE_SPACING_PX, ROAD_Y)
 
 
 func _pick_weighted_vehicle_id() -> String:

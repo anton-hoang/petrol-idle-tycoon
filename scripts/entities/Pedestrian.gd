@@ -13,19 +13,29 @@ enum Mode {
 	EXITING_STORE
 }
 
-const STORE_DOOR_OUT: Vector2 = Vector2(268.0, 166.0)
+const STORE_DOOR_OUT: Vector2 = Vector2(268.0, 170.0)
 const STORE_DOOR_IN: Vector2 = Vector2(268.0, 148.0)
 const STORE_CHECKOUT_POS: Vector2 = Vector2(278.0, 142.0)
+const STORE_FORBIDDEN_RECT: Rect2 = Rect2(234.0, 72.0, 82.0, 90.0)
+const STORE_SIDEWALK_Y: float = 172.0
+const STORE_WEST_CORRIDOR_X: float = 222.0
+const STORE_EAST_CORRIDOR_X: float = 322.0
 const STORE_SHELF_SPOTS: Array[Vector2] = [
 	Vector2(254.0, 96.0),
 	Vector2(254.0, 118.0),
 	Vector2(264.0, 88.0),
+]
+const STORE_ANNEX_PATIO_SPOTS: Array[Vector2] = [
+	Vector2(252.0, 24.0),
+	Vector2(292.0, 24.0),
+	Vector2(332.0, 24.0),
 ]
 
 var guest_index: int = 1 # 1..12
 var walk_speed: float = 24.0
 var mode: Mode = Mode.ROAMING
 var target_pos: Vector2 = Vector2.ZERO
+var _waypoints: Array[Vector2] = []
 var _pause_timer: float = 0.0
 var _emote_timer: float = 0.0
 var _anim_timer: float = 0.0
@@ -45,8 +55,12 @@ var _tex_money: Texture2D = null
 
 func setup(idx: int, start_pos: Vector2) -> void:
 	guest_index = clampi(idx, 1, 12)
+	# Never spawn inside a locked Convenience Store footprint!
+	if not is_store_unlocked() and STORE_FORBIDDEN_RECT.has_point(start_pos):
+		start_pos = Vector2(204.0, STORE_SIDEWALK_Y)
 	position = start_pos
 	target_pos = start_pos
+	_waypoints.clear()
 	walk_speed = randf_range(18.0, 28.0)
 	_pause_timer = randf_range(0.4, 2.0)
 	mode = Mode.ROAMING
@@ -55,6 +69,10 @@ func setup(idx: int, start_pos: Vector2) -> void:
 	emote_sprite.visible = false
 	bag_sprite.visible = false
 	_pick_next_destination()
+
+
+func is_store_unlocked() -> bool:
+	return GameState != null and GameState.get_upgrade_level("convenience_store") >= 1
 
 
 func _load_textures() -> void:
@@ -83,21 +101,36 @@ func _process(delta: float) -> void:
 		if _emote_timer <= 0.0:
 			emote_sprite.visible = false
 
+	# Strict lock guard: if store is locked, pedestrians cannot stay in store modes or inside the footprint
+	if not is_store_unlocked():
+		if mode != Mode.ROAMING:
+			mode = Mode.ROAMING
+			_pause_timer = 0.0
+			_set_exterior_destination(Vector2(204.0, STORE_SIDEWALK_Y))
+		elif STORE_FORBIDDEN_RECT.has_point(position):
+			position = Vector2(204.0, STORE_SIDEWALK_Y)
+			_pick_next_destination()
+
 	var is_walking: bool = false
 	if _pause_timer > 0.0:
 		_pause_timer -= delta
 		if _pause_timer <= 0.0:
 			_on_pause_finished()
 	else:
-		var dist: float = position.distance_to(target_pos)
+		var next_pt: Vector2 = _waypoints[0] if not _waypoints.is_empty() else target_pos
+		var dist: float = position.distance_to(next_pt)
 		if dist > 1.5:
 			is_walking = true
-			var dir: Vector2 = (target_pos - position).normalized()
+			var dir: Vector2 = (next_pt - position).normalized()
 			position += dir * walk_speed * delta
 			sprite.flip_h = dir.x < 0.0
 			bag_sprite.position.x = -6.0 if sprite.flip_h else 6.0
 		else:
-			_on_reached_target()
+			position = next_pt
+			if not _waypoints.is_empty():
+				_waypoints.remove_at(0)
+			if _waypoints.is_empty():
+				_on_reached_target()
 
 	_anim_timer += delta
 	var interval: float = 0.15 if is_walking else 0.42
@@ -118,8 +151,14 @@ func _on_reached_target() -> void:
 			if randf() < 0.35:
 				_show_emote(_tex_happy, 1.4)
 		Mode.ENTERING_STORE:
+			if not is_store_unlocked():
+				mode = Mode.ROAMING
+				_pick_next_destination()
+				return
 			mode = Mode.BROWSING_SHELF
-			target_pos = STORE_SHELF_SPOTS[randi() % STORE_SHELF_SPOTS.size()]
+			var shelf_pt: Vector2 = STORE_SHELF_SPOTS[randi() % STORE_SHELF_SPOTS.size()]
+			_waypoints = [STORE_DOOR_IN, shelf_pt]
+			target_pos = shelf_pt
 		Mode.BROWSING_SHELF:
 			_pause_timer = randf_range(1.4, 2.6)
 			_show_emote(_tex_happy, 1.4)
@@ -135,20 +174,27 @@ func _on_reached_target() -> void:
 func _on_pause_finished() -> void:
 	match mode:
 		Mode.ROAMING:
-			var store_unlocked: bool = GameState.get_upgrade_level("convenience_store") >= 1
+			var store_unlocked: bool = is_store_unlocked()
 			var shop_chance: float = EconomyManager.get_store_shop_chance() if store_unlocked else 0.0
 			if store_unlocked and randf() < shop_chance:
 				mode = Mode.ENTERING_STORE
-				target_pos = STORE_DOOR_OUT
+				_set_exterior_destination(STORE_DOOR_OUT)
 			else:
 				_pick_next_destination()
 		Mode.BROWSING_SHELF:
+			if not is_store_unlocked():
+				mode = Mode.ROAMING
+				_set_exterior_destination(Vector2(204.0, STORE_SIDEWALK_Y))
+				return
 			mode = Mode.WALKING_TO_CHECKOUT
 			target_pos = STORE_CHECKOUT_POS + Vector2(randf_range(-4.0, 3.0), randf_range(-2.0, 2.0))
+			_waypoints = [target_pos]
 		Mode.PAYING_AT_COUNTER:
-			_complete_store_purchase()
+			if is_store_unlocked():
+				_complete_store_purchase()
 			mode = Mode.EXITING_STORE
 			target_pos = STORE_DOOR_OUT
+			_waypoints = [STORE_DOOR_IN, STORE_DOOR_OUT]
 		_:
 			_pick_next_destination()
 
@@ -188,10 +234,51 @@ func _pick_next_destination() -> void:
 		Vector2(88.0, 98.0),    # Parking kiosks
 		Vector2(154.0, 76.0),   # Top village trail gate
 		Vector2(154.0, 98.0),   # Zebra crosswalk
-		Vector2(198.0, 98.0),   # Center plaza near dumpsters
-		Vector2(202.0, 162.0),  # Plaza near price totem
-		Vector2(268.0, 168.0),  # Front of Tạp Hóa doorway
+		Vector2(198.0, 98.0),   # Center plaza near tank
+		Vector2(202.0, 168.0),  # Plaza near price totem
 		Vector2(442.0, 174.0),  # Right side beside Rửa Xe
 	]
+	if is_store_unlocked():
+		spots.append(Vector2(268.0, 170.0)) # Front of Tạp Hóa doorway
+		if GameState != null and GameState.store_land_level >= 1:
+			for patio_pt: Vector2 in STORE_ANNEX_PATIO_SPOTS:
+				spots.append(patio_pt)
 	var chosen: Vector2 = spots[randi() % spots.size()]
-	target_pos = chosen + Vector2(randf_range(-8.0, 8.0), randf_range(-4.0, 4.0))
+	var dest: Vector2 = chosen + Vector2(randf_range(-6.0, 6.0), randf_range(-3.0, 3.0))
+	if STORE_FORBIDDEN_RECT.has_point(dest):
+		dest = Vector2(204.0, STORE_SIDEWALK_Y)
+	_set_exterior_destination(dest)
+
+
+func _set_exterior_destination(dest: Vector2) -> void:
+	target_pos = dest
+	_waypoints.clear()
+	# Route around the store building via exterior sidewalks instead of clipping diagonally through walls!
+	var starts_north: bool = position.y < 64.0
+	var ends_north: bool = dest.y < 64.0
+	if starts_north and not ends_north:
+		_waypoints.append(Vector2(STORE_WEST_CORRIDOR_X, 26.0))
+		_waypoints.append(Vector2(STORE_WEST_CORRIDOR_X, minf(dest.y, STORE_SIDEWALK_Y)))
+		if dest.x > STORE_FORBIDDEN_RECT.position.x and dest.y >= 158.0:
+			_waypoints.append(Vector2(STORE_WEST_CORRIDOR_X, STORE_SIDEWALK_Y))
+	elif not starts_north and ends_north:
+		if position.x > STORE_FORBIDDEN_RECT.position.x:
+			_waypoints.append(Vector2(STORE_WEST_CORRIDOR_X, STORE_SIDEWALK_Y))
+		_waypoints.append(Vector2(STORE_WEST_CORRIDOR_X, 26.0))
+	elif _segment_hits_store(position, dest):
+		var start_left: bool = position.x < STORE_FORBIDDEN_RECT.get_center().x
+		var first_x: float = STORE_WEST_CORRIDOR_X if start_left else STORE_EAST_CORRIDOR_X
+		var second_x: float = STORE_EAST_CORRIDOR_X if dest.x > STORE_FORBIDDEN_RECT.get_center().x else STORE_WEST_CORRIDOR_X
+		_waypoints.append(Vector2(first_x, STORE_SIDEWALK_Y))
+		if absf(first_x - second_x) > 8.0:
+			_waypoints.append(Vector2(second_x, STORE_SIDEWALK_Y))
+	_waypoints.append(dest)
+
+
+func _segment_hits_store(a: Vector2, b: Vector2) -> bool:
+	# Sample 6 points along the segment to detect crossing STORE_FORBIDDEN_RECT
+	for step_i: int in range(1, 7):
+		var t: float = float(step_i) / 7.0
+		if STORE_FORBIDDEN_RECT.has_point(a.lerp(b, t)):
+			return true
+	return false

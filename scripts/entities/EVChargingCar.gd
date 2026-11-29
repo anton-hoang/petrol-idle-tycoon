@@ -17,8 +17,9 @@ const BAY_POSITIONS: Array[Vector2] = [
 	Vector2(488.0, 152.0),
 	Vector2(528.0, 152.0)
 ]
-const ROAD_Y: float = 232.0
-const EXIT_END_X: float = 612.0
+const SPAWN_X: float = -168.0
+const ROAD_Y: float = 274.0
+const EXIT_END_X: float = 736.0
 
 var bay_index: int = 0
 var state: State = State.ENTERING
@@ -26,9 +27,9 @@ var charge_duration: float = 14.0
 var charge_elapsed: float = 0.0
 var fee_due: float = 0.0
 var auto_collect_timer: float = 8.0
-var speed_px: float = 52.0
+var speed_px: float = 68.0
 var _bay_pos: Vector2 = Vector2(488.0, 152.0)
-var _exit_phase: int = 0
+var _waypoints: Array[Vector2] = []
 var _progress_ring: CircularProgressIcon = null
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -57,11 +58,12 @@ func setup(b_idx: int, variant_idx: int, duration: float) -> void:
 	_bay_pos = BAY_POSITIONS[bay_index]
 	var v_id: int = clampi(variant_idx, 1, 2)
 	sprite.texture = load("res://assets/sprites/vehicles/vehicle_ev_park_0%d_up.png" % v_id) as Texture2D
+	sprite.rotation = PI * 0.5
 	charge_duration = maxf(4.0, duration)
 	charge_elapsed = 0.0
 	fee_due = 0.0
-	_exit_phase = 0
-	position = Vector2(_bay_pos.x, ROAD_Y)
+	position = Vector2(SPAWN_X, ROAD_Y)
+	_waypoints = [Vector2(_bay_pos.x, ROAD_Y), _bay_pos]
 	state = State.ENTERING
 	bolt_particles.emitting = false
 	pay_button.visible = false
@@ -74,9 +76,10 @@ func setup(b_idx: int, variant_idx: int, duration: float) -> void:
 func _process(delta: float) -> void:
 	match state:
 		State.ENTERING:
-			position = position.move_toward(_bay_pos, speed_px * delta)
-			if position.distance_to(_bay_pos) <= 1.0:
+			var spd_in: float = speed_px * (1.28 if _waypoints.size() >= 2 else 0.85)
+			if _advance_waypoints(spd_in, delta, false):
 				position = _bay_pos
+				sprite.rotation = 0.0
 				state = State.CHARGING
 				if _progress_ring != null:
 					_progress_ring.visible = true
@@ -104,16 +107,34 @@ func _process(delta: float) -> void:
 				_collect_and_exit(0.85)
 
 		State.EXITING:
-			var turn_pt: Vector2 = Vector2(_bay_pos.x, 246.0)
-			if _exit_phase == 0:
-				position = position.move_toward(turn_pt, speed_px * delta)
-				if position.distance_to(turn_pt) <= 1.0:
-					_exit_phase = 1
-			else:
-				position = position.move_toward(Vector2(EXIT_END_X, 246.0), speed_px * 1.3 * delta)
-				if position.x >= EXIT_END_X - 2.0:
-					charge_finished_and_exited.emit(bay_index, self)
-					queue_free()
+			var is_backing_out: bool = _waypoints.size() >= 2
+			var spd_out: float = speed_px * (0.78 if is_backing_out else 1.32)
+			if _advance_waypoints(spd_out, delta, is_backing_out):
+				charge_finished_and_exited.emit(bay_index, self)
+				queue_free()
+
+
+func _advance_waypoints(spd: float, delta: float, backing_out: bool) -> bool:
+	if _waypoints.is_empty():
+		return true
+	var wp: Vector2 = _waypoints[0]
+	var diff: Vector2 = wp - position
+	if diff.length() <= 1.2:
+		position = wp
+		_waypoints.remove_at(0)
+		return _waypoints.is_empty()
+	if backing_out:
+		sprite.rotation = lerp_angle(sprite.rotation, 0.0, minf(1.0, delta * 12.0))
+	elif absf(diff.x) >= absf(diff.y):
+		var target_rot: float = (PI * 0.5) if diff.x >= 0.0 else (-PI * 0.5)
+		sprite.rotation = lerp_angle(sprite.rotation, target_rot, minf(1.0, delta * 14.0))
+	else:
+		sprite.rotation = lerp_angle(sprite.rotation, 0.0, minf(1.0, delta * 14.0))
+	position = position.move_toward(wp, spd * delta)
+	if position.distance_to(wp) <= 1.2:
+		position = wp
+		_waypoints.remove_at(0)
+	return _waypoints.is_empty()
 
 
 func _finish_charge() -> void:
@@ -151,4 +172,4 @@ func _collect_and_exit(ratio: float) -> void:
 		)
 		AudioManager.play_sfx("coin", 0.08)
 	state = State.EXITING
-	_exit_phase = 0
+	_waypoints = [Vector2(_bay_pos.x, ROAD_Y), Vector2(EXIT_END_X, ROAD_Y)]

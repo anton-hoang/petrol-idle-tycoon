@@ -18,6 +18,7 @@ var branch_levels: Dictionary = {"branch_village": 1} # branch_id -> int (0 = lo
 var staff_roster_levels: Dictionary = {} # hero_id -> int (0 = unhired, >=1 = hired level)
 var tea_bar_level: int = 0
 var store_shelf_levels: Dictionary = {} # shelf_id -> int (0 = locked, >=1 = unlocked level)
+var store_land_level: int = 0 # 0 = base store, 1 = cafe patio annex, 2 = full mini-mart wing
 var featured_shelf_id: String = ""
 var staff_stamina: Dictionary = {} # runtime hero_id -> float (0..100)
 var staff_fever_remaining: Dictionary = {} # runtime hero_id -> float seconds
@@ -25,6 +26,15 @@ var rush_combo: int = 0
 var rush_hour_remaining_sec: float = 0.0
 var vehicles_served_run: int = 0
 var upgrades_bought_run: int = 0
+
+# Rival competition & player pricing strategy (run-scoped, persisted)
+var player_price_offset: float = 0.0 # -0.15..+0.15 relative to market price
+var active_promo_id: String = ""
+var active_promo_discount: float = 0.0 # 0.0, 0.10, or 0.20
+var active_promo_remaining_sec: float = 0.0
+var promo_cooldowns: Dictionary = {} # promo_id -> remaining cooldown seconds
+var rival_states: Dictionary = {} # branch_id -> runtime/persisted rival state dict
+var current_queue_length: int = 0 # runtime queue length updated by VehicleSpawner
 
 # Persistent meta resources (kept on Prestige)
 var gold_badges: int = 0
@@ -309,11 +319,19 @@ func reset_for_prestige(badges_earned: int) -> void:
 	staff_roster_levels.clear()
 	tea_bar_level = 0
 	store_shelf_levels.clear()
+	store_land_level = 0
 	featured_shelf_id = ""
 	staff_stamina.clear()
 	staff_fever_remaining.clear()
 	rush_combo = 0
 	rush_hour_remaining_sec = 0.0
+	player_price_offset = 0.0
+	active_promo_id = ""
+	active_promo_discount = 0.0
+	active_promo_remaining_sec = 0.0
+	promo_cooldowns.clear()
+	rival_states.clear()
+	current_queue_length = 0
 	_income_window.clear()
 	init_default_upgrades()
 	if EventBus != null:
@@ -330,11 +348,19 @@ func reset_all() -> void:
 	staff_roster_levels.clear()
 	tea_bar_level = 0
 	store_shelf_levels.clear()
+	store_land_level = 0
 	featured_shelf_id = ""
 	staff_stamina.clear()
 	staff_fever_remaining.clear()
 	rush_combo = 0
 	rush_hour_remaining_sec = 0.0
+	player_price_offset = 0.0
+	active_promo_id = ""
+	active_promo_discount = 0.0
+	active_promo_remaining_sec = 0.0
+	promo_cooldowns.clear()
+	rival_states.clear()
+	current_queue_length = 0
 	max_branches_unlocked_total = 1
 	gold_badges = 0
 	total_badges_earned = 0
@@ -375,9 +401,16 @@ func to_save_dict() -> Dictionary:
 		"staff_roster_levels": staff_roster_levels.duplicate(true),
 		"tea_bar_level": tea_bar_level,
 		"store_shelf_levels": store_shelf_levels.duplicate(true),
+		"store_land_level": store_land_level,
 		"featured_shelf_id": featured_shelf_id,
 		"vehicles_served_run": vehicles_served_run,
 		"upgrades_bought_run": upgrades_bought_run,
+		"player_price_offset": player_price_offset,
+		"active_promo_id": active_promo_id,
+		"active_promo_discount": active_promo_discount,
+		"active_promo_remaining_sec": active_promo_remaining_sec,
+		"promo_cooldowns": promo_cooldowns.duplicate(true),
+		"rival_states": rival_states.duplicate(true),
 		"gold_badges": gold_badges,
 		"total_badges_earned": total_badges_earned,
 		"skill_levels": skill_levels.duplicate(true),
@@ -435,6 +468,7 @@ func from_save_dict(data: Dictionary) -> void:
 	var saved_shelves: Dictionary = data.get("store_shelf_levels", {}) as Dictionary
 	for k: Variant in saved_shelves.keys():
 		store_shelf_levels[str(k)] = maxi(0, int(saved_shelves[k]))
+	store_land_level = maxi(0, int(data.get("store_land_level", 0)))
 	featured_shelf_id = str(data.get("featured_shelf_id", ""))
 	rush_combo = 0
 	rush_hour_remaining_sec = 0.0
@@ -443,6 +477,20 @@ func from_save_dict(data: Dictionary) -> void:
 	fuel_liters = clampf(float(data.get("fuel_liters", max_cap)), 0.0, max_cap)
 	vehicles_served_run = maxi(0, int(data.get("vehicles_served_run", 0)))
 	upgrades_bought_run = maxi(0, int(data.get("upgrades_bought_run", 0)))
+	player_price_offset = clampf(float(data.get("player_price_offset", 0.0)), -0.15, 0.15)
+	active_promo_id = str(data.get("active_promo_id", ""))
+	active_promo_discount = clampf(float(data.get("active_promo_discount", 0.0)), 0.0, 0.30)
+	active_promo_remaining_sec = maxf(0.0, float(data.get("active_promo_remaining_sec", 0.0)))
+	promo_cooldowns.clear()
+	var saved_cds: Dictionary = data.get("promo_cooldowns", {}) as Dictionary
+	for k: Variant in saved_cds.keys():
+		promo_cooldowns[str(k)] = maxf(0.0, float(saved_cds[k]))
+	rival_states.clear()
+	var saved_rivals: Dictionary = data.get("rival_states", {}) as Dictionary
+	for k: Variant in saved_rivals.keys():
+		if typeof(saved_rivals[k]) == TYPE_DICTIONARY:
+			rival_states[str(k)] = (saved_rivals[k] as Dictionary).duplicate(true)
+	current_queue_length = 0
 	gold_badges = maxi(0, int(data.get("gold_badges", 0)))
 	total_badges_earned = maxi(gold_badges, int(data.get("total_badges_earned", gold_badges)))
 	skill_levels.clear()

@@ -34,10 +34,23 @@ func rebuild_crowd() -> void:
 		var idx: int = (_guests.size() % MAX_GUESTS) + 1
 		var p: Pedestrian = _ped_scene.instantiate() as Pedestrian
 		_container.add_child(p)
-		var start_x: float = randf_range(36.0, 290.0)
-		var start_y: float = randf_range(86.0, 104.0) if randf() < 0.6 else randf_range(162.0, 174.0)
-		p.setup(idx, Vector2(start_x, start_y))
+		var spawn_pos: Vector2 = _pick_safe_exterior_spawn()
+		p.setup(idx, spawn_pos)
 		_guests.append(p)
+
+
+func _pick_safe_exterior_spawn() -> Vector2:
+	# Strictly spawn on exterior sidewalks — NEVER inside the Convenience Store footprint!
+	var zone: int = randi() % 3
+	if zone == 0:
+		# West sidewalk (bus shelter, parking kiosks, crosswalk, plaza left of tank)
+		return Vector2(randf_range(34.0, 214.0), randf_range(86.0, 104.0))
+	elif zone == 1:
+		# Front-left forecourt sidewalk near PriceTotem
+		return Vector2(randf_range(186.0, 232.0), randf_range(164.0, 176.0))
+	else:
+		# Front-right sidewalk south of store & beside car wash
+		return Vector2(randf_range(318.0, 446.0), randf_range(168.0, 178.0))
 
 
 func _on_upgrade_purchased(uid: String, _lvl: int, _added: int, _cost: float) -> void:

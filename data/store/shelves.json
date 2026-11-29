@@ -1,5 +1,27 @@
 {
   "featured_bonus_mult": 1.25,
+  "land_expansions": [
+    {
+      "level": 1,
+      "id": "store_land_1",
+      "name_key": "store_land_lv1_name",
+      "desc_key": "store_land_lv1_desc",
+      "cost": 650.0,
+      "basket_mult_bonus": 0.35,
+      "shop_chance_bonus": 0.12,
+      "fame_bonus": 15
+    },
+    {
+      "level": 2,
+      "id": "store_land_2",
+      "name_key": "store_land_lv2_name",
+      "desc_key": "store_land_lv2_desc",
+      "cost": 2600.0,
+      "basket_mult_bonus": 0.75,
+      "shop_chance_bonus": 0.22,
+      "fame_bonus": 35
+    }
+  ],
   "rush_hour": {
     "combo_target": 12,
     "duration_sec": 30.0,

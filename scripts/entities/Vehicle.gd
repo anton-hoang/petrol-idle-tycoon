@@ -13,7 +13,9 @@ enum State {
 	MOVING_TO_PUMP,
 	PUMPING,
 	LEAVING,
-	ANGRY_LEAVING
+	ANGRY_LEAVING,
+	DEFECTING_TO_RIVAL,
+	RIVAL_PUMPING
 }
 
 var vehicle_id: String = "motorbike"
@@ -28,6 +30,12 @@ var vip_tapped_already: bool = false
 var patience_max: float = 18.0
 var patience_remaining: float = 18.0
 var assigned_pump: Pump = null
+var _rival_view: RivalStationView = null
+var _rival_bay_idx: int = -1
+var _rival_pump_timer: float = 0.0
+var _rival_pump_dur: float = 2.6
+var _checked_price_defection: bool = false
+var _checked_wait_defection: bool = false
 
 var _run_frames: Array[Texture2D] = []
 var _idle_tex: Texture2D = null
@@ -39,8 +47,14 @@ var _tex_emote_angry: Texture2D = null
 var _tex_emote_wait: Texture2D = null
 var _tex_emote_money: Texture2D = null
 
-const EXIT_X: float = 612.0
-const EXIT_LANE_Y: float = 246.0
+const EXIT_X: float = 736.0
+const ENTRY_ROAD_Y: float = 264.0
+const FORECOURT_TURN_X: float = 188.0
+const FORECOURT_LANE_Y: float = 216.0
+const EXIT_LANE_Y: float = 248.0
+const RIVAL_EXIT_LANE_Y: float = 304.0
+
+var _waypoints: Array[Vector2] = []
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var patience_bg: ColorRect = $PatienceBg
@@ -77,6 +91,10 @@ func setup(v_id: String, v_def: Dictionary, spawn_pos: Vector2) -> void:
 	patience_max = float(v_def.get("patience_sec", 18.0)) * EconomyManager.get_patience_multiplier()
 	patience_remaining = patience_max
 	assigned_pump = null
+	release_rival_bay()
+	_checked_price_defection = false
+	_checked_wait_defection = false
+	_waypoints.clear()
 	state = State.APPROACHING
 
 	# Choose primary or alt variant (e.g., cargo motorbike or Tet kumquat truck!)
@@ -129,8 +147,30 @@ func setup(v_id: String, v_def: Dictionary, spawn_pos: Vector2) -> void:
 		vip_button.visible = false
 
 
-func set_queue_target(qx: float) -> void:
-	target_pos = Vector2(qx, 218.0)
+func set_rival_station_view(rv: RivalStationView) -> void:
+	_rival_view = rv
+
+
+func release_rival_bay() -> void:
+	if _rival_bay_idx >= 0 and is_instance_valid(_rival_view):
+		_rival_view.release_defector_bay(_rival_bay_idx)
+	_rival_bay_idx = -1
+
+
+func force_defect_to_rival(reason: String = "high_price") -> bool:
+	return _defect_to_rival(reason)
+
+
+func set_queue_target(qx: float, qy: float = FORECOURT_LANE_Y) -> void:
+	target_pos = Vector2(qx, qy)
+	_waypoints.clear()
+	# If still on the main boulevard west of the forecourt entrance and heading into forecourt,
+	# stay on the boulevard past the Parking Lot & Garage before turning up into the station!
+	if qy < ENTRY_ROAD_Y - 8.0 and global_position.y >= ENTRY_ROAD_Y - 12.0 and global_position.x < FORECOURT_TURN_X:
+		var turn_x: float = minf(qx, FORECOURT_TURN_X)
+		_waypoints.append(Vector2(turn_x, ENTRY_ROAD_Y))
+		_waypoints.append(Vector2(turn_x, qy))
+	_waypoints.append(target_pos)
 	if state == State.APPROACHING or state == State.QUEUING:
 		state = State.APPROACHING
 
@@ -139,6 +179,16 @@ func assign_pump(pump: Pump) -> void:
 	assigned_pump = pump
 	pump.reserve_for_vehicle(self)
 	target_pos = Vector2(pump.global_position.x, pump.global_position.y + 20.0)
+	_waypoints.clear()
+	# Follow road -> forecourt entrance -> pump lane cleanly without cutting through buildings
+	if global_position.y >= ENTRY_ROAD_Y - 12.0 and global_position.x < FORECOURT_TURN_X:
+		_waypoints.append(Vector2(FORECOURT_TURN_X, ENTRY_ROAD_Y))
+		_waypoints.append(Vector2(FORECOURT_TURN_X, FORECOURT_LANE_Y))
+	elif global_position.y > FORECOURT_LANE_Y + 8.0:
+		_waypoints.append(Vector2(maxf(global_position.x, FORECOURT_TURN_X), FORECOURT_LANE_Y))
+	if absf(global_position.x - target_pos.x) > 10.0:
+		_waypoints.append(Vector2(target_pos.x, FORECOURT_LANE_Y))
+	_waypoints.append(target_pos)
 	state = State.MOVING_TO_PUMP
 	patience_bg.visible = false
 	if randf() < (0.75 if is_vip else 0.42):
@@ -155,10 +205,10 @@ func on_fueling_complete() -> float:
 		GameState.vips_served_total += 1
 	EventBus.vehicle_served.emit(vehicle_id, liters_needed, earnings, is_vip, global_position)
 	assigned_pump = null
-	state = State.LEAVING
 	patience_bg.visible = false
 	status_icon.texture = _tex_emote_happy
 	status_icon.visible = true
+	_begin_leaving(State.LEAVING)
 	return earnings
 
 
@@ -169,20 +219,25 @@ func _process(delta: float) -> void:
 	match state:
 		State.APPROACHING:
 			_animate_wheels(delta)
-			global_position = global_position.move_toward(target_pos, speed_px * delta)
-			if global_position.distance_to(target_pos) <= 1.0:
+			if _follow_waypoints(speed_px * delta):
 				state = State.QUEUING
 				patience_bg.visible = true
 				if _idle_tex != null:
 					sprite.texture = _idle_tex
+				return
+			# Price-shock check once vehicle passes the price totem view
+			if not _checked_price_defection and global_position.x >= 176.0:
+				_checked_price_defection = true
+				if _should_defect_for_high_price():
+					if _defect_to_rival("high_price"):
+						return
 
 		State.QUEUING:
 			_tick_patience(delta, "queue_timeout")
 
 		State.MOVING_TO_PUMP:
 			_animate_wheels(delta)
-			global_position = global_position.move_toward(target_pos, speed_px * delta)
-			if global_position.distance_to(target_pos) <= 1.0 and assigned_pump != null:
+			if _follow_waypoints(speed_px * delta) and assigned_pump != null:
 				state = State.PUMPING
 				if _idle_tex != null:
 					sprite.texture = _idle_tex
@@ -196,15 +251,35 @@ func _process(delta: float) -> void:
 			else:
 				patience_bg.visible = false
 
+		State.DEFECTING_TO_RIVAL:
+			_animate_wheels(delta)
+			if _follow_waypoints(speed_px * 1.15 * delta):
+				state = State.RIVAL_PUMPING
+				_rival_pump_timer = 0.0
+				_rival_pump_dur = randf_range(2.2, 3.2)
+				if _idle_tex != null:
+					sprite.texture = _idle_tex
+				if is_instance_valid(_rival_view) and _rival_bay_idx >= 0:
+					_rival_view.notify_defector_arrived(_rival_bay_idx, _rival_pump_dur)
+
+		State.RIVAL_PUMPING:
+			_rival_pump_timer += delta
+			var ratio_r: float = clampf(_rival_pump_timer / maxf(0.5, _rival_pump_dur), 0.0, 1.0)
+			if is_instance_valid(_rival_view) and _rival_bay_idx >= 0:
+				_rival_view.update_defector_progress(_rival_bay_idx, ratio_r)
+			if ratio_r >= 1.0:
+				if is_instance_valid(_rival_view) and _rival_bay_idx >= 0:
+					_rival_view.notify_defector_finished(_rival_bay_idx)
+				_rival_bay_idx = -1
+				status_icon.texture = _tex_emote_happy
+				status_icon.visible = true
+				_begin_leaving(State.LEAVING)
+
 		State.LEAVING, State.ANGRY_LEAVING:
 			_animate_wheels(delta)
-			var exit_target: Vector2 = Vector2(EXIT_X, EXIT_LANE_Y)
-			if global_position.y < EXIT_LANE_Y - 2.0:
-				var merge_pt: Vector2 = Vector2(global_position.x + 38.0, EXIT_LANE_Y)
-				global_position = global_position.move_toward(merge_pt, speed_px * 1.15 * delta)
-			else:
-				global_position = global_position.move_toward(exit_target, speed_px * 1.3 * delta)
-			if global_position.x >= EXIT_X - 2.0:
+			if _waypoints.is_empty():
+				_begin_leaving(state)
+			if _follow_waypoints(speed_px * 1.25 * delta) or global_position.x >= EXIT_X - 2.0:
 				state = State.INACTIVE
 				vip_button.visible = false
 				finished_and_exited.emit(self)
@@ -224,15 +299,76 @@ func _tick_patience(delta: float, reason: String) -> void:
 	else:
 		patience_fill.color = Color("#429442")
 
+	if ratio < 0.28 and not _checked_wait_defection and reason == "queue_timeout":
+		_checked_wait_defection = true
+		if EconomyManager != null and EconomyManager.is_rival_active_in_branch() and randf() < 0.55:
+			if _defect_to_rival("long_wait"):
+				return
+
 	if patience_remaining <= 0.0:
+		if reason == "queue_timeout" and EconomyManager != null and EconomyManager.is_rival_active_in_branch():
+			if _defect_to_rival("long_wait"):
+				return
 		_leave_angry(reason)
+
+
+func _should_defect_for_high_price() -> bool:
+	if EconomyManager == null or not EconomyManager.is_rival_active_in_branch():
+		return false
+	if not is_instance_valid(_rival_view) or not _rival_view.has_free_rival_bay():
+		return false
+	var snap: Dictionary = EconomyManager.get_competition_snapshot()
+	var w_price: float = float((snap.get("weights", {}) as Dictionary).get("price", 0.35))
+	var chance: float = EconomyManager.compute_price_defection_chance(
+		float(snap.get("player_price", 5.0)),
+		float(snap.get("rival_price", 5.0)),
+		float(snap.get("market_price", 5.0)),
+		w_price
+	)
+	return chance > 0.0 and randf() < chance
+
+
+func _defect_to_rival(reason: String) -> bool:
+	if not is_instance_valid(_rival_view) or not _rival_view.has_free_rival_bay():
+		return false
+	var res: Dictionary = _rival_view.reserve_rival_bay_for_defector(self)
+	if not bool(res.get("ok", false)):
+		return false
+
+	if assigned_pump != null:
+		assigned_pump.cancel_pumping()
+		assigned_pump = null
+
+	_rival_bay_idx = int(res.get("bay_idx", -1))
+	target_pos = res.get("world_pos", Vector2(308.0, 340.0)) as Vector2
+	_waypoints.clear()
+	# Cross down to south boulevard lane first, then pull smoothly into rival pump bay
+	_waypoints.append(Vector2(maxf(global_position.x, 212.0), RIVAL_EXIT_LANE_Y))
+	_waypoints.append(Vector2(target_pos.x, RIVAL_EXIT_LANE_Y))
+	_waypoints.append(target_pos)
+	state = State.DEFECTING_TO_RIVAL
+	patience_bg.visible = false
+	vip_button.visible = false
+	status_icon.texture = _tex_emote_angry
+	status_icon.visible = true
+
+	var rdef: Dictionary = EconomyManager.get_rival_def() if EconomyManager != null else {}
+	var rname: String = str(rdef.get("name", "Tân Phát Oil"))
+	var key: String = "rival_defect_price" if reason == "high_price" else "rival_defect_wait"
+	var bark: String = Localization.tr_key(key, {"name": rname}) if Localization != null else ("Sang %s!" % rname)
+	var accent: Color = Color("#ff8a7a") if reason == "high_price" else Color("#ffd066")
+	EventBus.speech_bubble_requested.emit(bark, global_position + Vector2(0.0, -34.0), accent)
+	EventBus.vehicle_defected_to_rival.emit(vehicle_id, reason, global_position)
+	AudioManager.play_sfx("angry", 0.08)
+	left_queue_or_pump.emit(self)
+	return true
 
 
 func _leave_angry(reason: String) -> void:
 	if assigned_pump != null:
 		assigned_pump.cancel_pumping()
 		assigned_pump = null
-	state = State.ANGRY_LEAVING
+	_begin_leaving(State.ANGRY_LEAVING)
 	patience_bg.visible = false
 	vip_button.visible = false
 	status_icon.texture = _tex_emote_angry
@@ -240,6 +376,40 @@ func _leave_angry(reason: String) -> void:
 	AudioManager.play_sfx("angry", 0.08)
 	EventBus.vehicle_left_angry.emit(vehicle_id, reason, global_position)
 	left_queue_or_pump.emit(self)
+
+
+func _begin_leaving(leave_state: State) -> void:
+	state = leave_state
+	_waypoints.clear()
+	if global_position.y > ENTRY_ROAD_Y + 20.0:
+		# Exiting from opposite-street Rival station -> pull out onto south lane and drive east
+		_waypoints.append(Vector2(global_position.x + 26.0, RIVAL_EXIT_LANE_Y))
+		_waypoints.append(Vector2(EXIT_X, RIVAL_EXIT_LANE_Y))
+	else:
+		# Exiting from our pumps/queue -> merge smoothly onto forecourt exit lane & boulevard
+		if global_position.y < EXIT_LANE_Y - 2.0:
+			_waypoints.append(Vector2(global_position.x + 28.0, EXIT_LANE_Y))
+		_waypoints.append(Vector2(maxf(global_position.x + 56.0, 444.0), EXIT_LANE_Y))
+		_waypoints.append(Vector2(maxf(global_position.x + 86.0, 474.0), ENTRY_ROAD_Y))
+		_waypoints.append(Vector2(EXIT_X, ENTRY_ROAD_Y))
+
+
+func _follow_waypoints(step_px: float) -> bool:
+	if _waypoints.is_empty():
+		global_position = global_position.move_toward(target_pos, step_px)
+		return global_position.distance_to(target_pos) <= 1.2
+	var remaining: float = step_px
+	while remaining > 0.0 and not _waypoints.is_empty():
+		var wp: Vector2 = _waypoints[0]
+		var dist: float = global_position.distance_to(wp)
+		if dist <= remaining or dist <= 1.2:
+			global_position = wp
+			remaining = maxf(0.0, remaining - dist)
+			_waypoints.remove_at(0)
+		else:
+			global_position = global_position.move_toward(wp, remaining)
+			remaining = 0.0
+	return _waypoints.is_empty()
 
 
 func _on_vip_tapped() -> void:

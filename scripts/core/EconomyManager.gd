@@ -29,9 +29,14 @@ var guard_patrol_config: Dictionary = {}
 var dialogue_barks: Dictionary = {}
 var shelves_by_id: Dictionary = {}
 var shelf_order: Array[String] = []
+var store_land_expansions: Array[Dictionary] = []
 var featured_shelf_bonus_mult: float = 1.25
 var rush_hour_config: Dictionary = {}
 var interactive_events_config: Dictionary = {}
+var rivals_config: Dictionary = {}
+var rivals_by_branch: Dictionary = {} # branch_id -> rival def
+var rival_personalities: Dictionary = {} # personality_id -> def
+var rival_promotions: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -40,6 +45,7 @@ func _ready() -> void:
 		EventBus.upgrade_purchased.connect(func(_id: String, _l: int, _a: int, _c: float) -> void: notify_reputation_update(true))
 		EventBus.staff_hero_hired.connect(func(_h: String, _c: float) -> void: notify_reputation_update(true))
 		EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: notify_reputation_update(true))
+		EventBus.store_land_expanded.connect(func(_l: int, _c: float) -> void: notify_reputation_update(true))
 		EventBus.branch_unlocked.connect(func(_b: String, _c: float) -> void: notify_reputation_update(true))
 		EventBus.vehicle_served.connect(func(_v: String, _l: float, _e: float, _vip: bool, _p: Vector2) -> void: notify_reputation_update(true))
 		EventBus.prestige_completed.connect(func(_e: int, _t: int) -> void:
@@ -134,8 +140,13 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 
 	shelves_by_id.clear()
 	shelf_order.clear()
+	store_land_expansions.clear()
 	var shelf_doc: Dictionary = DataLoader.load_json("res://data/store/shelves.json")
 	featured_shelf_bonus_mult = float(shelf_doc.get("featured_bonus_mult", 1.25))
+	var land_list: Array = shelf_doc.get("land_expansions", []) as Array
+	for ld_raw: Variant in land_list:
+		if typeof(ld_raw) == TYPE_DICTIONARY:
+			store_land_expansions.append(ld_raw as Dictionary)
 	rush_hour_config = shelf_doc.get("rush_hour", {}) as Dictionary
 	interactive_events_config = shelf_doc.get("interactive_events", {}) as Dictionary
 	var sh_list: Array = shelf_doc.get("shelves", []) as Array
@@ -146,6 +157,26 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 			if not sid.is_empty():
 				shelves_by_id[sid] = sd
 				shelf_order.append(sid)
+
+	rivals_by_branch.clear()
+	rival_personalities.clear()
+	rival_promotions.clear()
+	rivals_config = DataLoader.load_json("res://data/rivals/rivals.json")
+	var pers_doc: Dictionary = rivals_config.get("personalities", {}) as Dictionary
+	for pk: Variant in pers_doc.keys():
+		if typeof(pers_doc[pk]) == TYPE_DICTIONARY:
+			rival_personalities[str(pk)] = pers_doc[pk] as Dictionary
+	var promo_arr: Array = rivals_config.get("promotions", []) as Array
+	for pr: Variant in promo_arr:
+		if typeof(pr) == TYPE_DICTIONARY:
+			rival_promotions.append(pr as Dictionary)
+	var riv_arr: Array = rivals_config.get("rivals", []) as Array
+	for r_raw: Variant in riv_arr:
+		if typeof(r_raw) == TYPE_DICTIONARY:
+			var rd: Dictionary = r_raw as Dictionary
+			var bid_r: String = str(rd.get("branch_id", ""))
+			if not bid_r.is_empty():
+				rivals_by_branch[bid_r] = rd
 
 
 func get_stage_upgrade_ids() -> Array[String]:
@@ -322,7 +353,77 @@ func get_store_shop_chance() -> float:
 			if GameState.get_shelf_level(sid) >= 1:
 				var sd: Dictionary = get_shelf_def(sid)
 				base_ch += float(sd.get("shop_chance_bonus", 0.0))
-	return clampf(base_ch, 0.25, 0.90)
+		base_ch += get_store_land_shop_chance_bonus()
+	return clampf(base_ch, 0.25, 0.94)
+
+
+func get_store_land_max_level() -> int:
+	return store_land_expansions.size()
+
+
+func get_store_land_def(level: int) -> Dictionary:
+	for ld: Dictionary in store_land_expansions:
+		if int(ld.get("level", 0)) == level:
+			return ld
+	return {}
+
+
+func get_store_land_next_def() -> Dictionary:
+	if GameState == null:
+		return {}
+	return get_store_land_def(GameState.store_land_level + 1)
+
+
+func get_store_land_next_cost() -> float:
+	var nxt: Dictionary = get_store_land_next_def()
+	if nxt.is_empty():
+		return 0.0
+	var raw_c: float = float(nxt.get("cost", 650.0))
+	return maxf(1.0, raw_c * (1.0 - get_upgrade_discount_ratio()))
+
+
+func get_store_land_basket_multiplier() -> float:
+	if GameState == null or GameState.store_land_level <= 0:
+		return 1.0
+	var cur: Dictionary = get_store_land_def(mini(GameState.store_land_level, get_store_land_max_level()))
+	return 1.0 + float(cur.get("basket_mult_bonus", 0.0))
+
+
+func get_store_land_shop_chance_bonus() -> float:
+	if GameState == null or GameState.store_land_level <= 0:
+		return 0.0
+	var cur: Dictionary = get_store_land_def(mini(GameState.store_land_level, get_store_land_max_level()))
+	return float(cur.get("shop_chance_bonus", 0.0))
+
+
+func get_store_land_fame_bonus() -> int:
+	if GameState == null or GameState.store_land_level <= 0:
+		return 0
+	var cur: Dictionary = get_store_land_def(mini(GameState.store_land_level, get_store_land_max_level()))
+	return int(cur.get("fame_bonus", 0))
+
+
+func can_expand_store_land() -> bool:
+	if GameState == null or GameState.get_upgrade_level("convenience_store") <= 0:
+		return false
+	if GameState.store_land_level >= get_store_land_max_level():
+		return false
+	return GameState.money + 0.0001 >= get_store_land_next_cost()
+
+
+func buy_store_land_expansion() -> bool:
+	if GameState == null or GameState.get_upgrade_level("convenience_store") <= 0:
+		return false
+	if GameState.store_land_level >= get_store_land_max_level():
+		return false
+	var cost: float = get_store_land_next_cost()
+	if cost <= 0.0 or not GameState.spend_money(cost):
+		return false
+	GameState.store_land_level += 1
+	GameState.upgrades_bought_run += 1
+	if EventBus != null:
+		EventBus.store_land_expanded.emit(GameState.store_land_level, cost)
+	return true
 
 
 func get_shelf_next_cost(shelf_id: String) -> float:
@@ -657,6 +758,7 @@ func get_reputation_score() -> int:
 	var store_l: int = GameState.get_upgrade_level("convenience_store")
 	if store_l >= 1:
 		score += 18 + (store_l - 1) * 3
+		score += get_store_land_fame_bonus()
 	var park_l: int = GameState.get_upgrade_level("parking_lot")
 	if park_l >= 1:
 		score += 15 + (park_l - 1) * 2
@@ -845,11 +947,21 @@ func grant_free_upgrade_level(upgrade_id: String, count: int = 1) -> bool:
 	return true
 
 
-func get_effective_fuel_price() -> float:
+func get_market_reference_fuel_price() -> float:
+	## Standard market fuel price before player ±15% pricing and temporary promotions.
 	var base_p: float = float(stage_config.get("base_fuel_price", economy_config.get("base_fuel_price", 5.0)))
 	if GameState == null:
 		return base_p
 	return base_p * GameState.market_multiplier * GameState.event_fuel_price_mult
+
+
+func get_effective_fuel_price() -> float:
+	var market_p: float = get_market_reference_fuel_price()
+	if GameState == null:
+		return market_p
+	var adj: float = 1.0 + clampf(GameState.player_price_offset, -0.15, 0.15)
+	var promo_mult: float = 1.0 - clampf(GameState.active_promo_discount, 0.0, 0.30) if GameState.active_promo_remaining_sec > 0.0 else 1.0
+	return maxf(0.5, market_p * adj * promo_mult)
 
 
 func get_prestige_multiplier() -> float:
@@ -873,6 +985,10 @@ func get_global_income_multiplier() -> float:
 			mult *= 2.0
 		if GameState.is_rush_hour_active():
 			mult *= float(rush_hour_config.get("income_mult", 3.0))
+		var bought_rivals: int = get_bought_out_rival_count()
+		if bought_rivals > 0:
+			var bonus_each: float = float((rivals_config.get("defaults", {}) as Dictionary).get("buyout_income_bonus_pct", 0.15))
+			mult *= (1.0 + float(bought_rivals) * bonus_each)
 	return mult
 
 
@@ -898,7 +1014,7 @@ func get_convenience_store_income_per_car() -> float:
 	var s_def: Dictionary = get_upgrade_def("convenience_store")
 	var per_lvl: float = float(s_def.get("effect_per_level", 12.0))
 	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
-	return float(store_lvl) * per_lvl * skill_mult * get_global_income_multiplier()
+	return float(store_lvl) * per_lvl * skill_mult * get_store_land_basket_multiplier() * get_global_income_multiplier()
 
 
 func get_store_customer_basket_value() -> float:
@@ -909,7 +1025,7 @@ func get_store_customer_basket_value() -> float:
 	var store_lvl: int = GameState.get_upgrade_level("convenience_store") if GameState != null else 0
 	var shelves_val: float = get_total_store_shelves_value()
 	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
-	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_global_income_multiplier()
+	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_store_land_basket_multiplier() * get_global_income_multiplier()
 
 
 func get_parking_slot_count() -> int:
@@ -1145,7 +1261,8 @@ func get_spawn_interval_sec() -> float:
 	var sign_lvl: int = GameState.get_upgrade_level("signage_lights") if GameState != null else 0
 	var sign_def: Dictionary = get_upgrade_def("signage_lights")
 	var fame_mult: float = get_fame_spawn_multiplier()
-	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult") + get_branch_empire_bonus("spawn_rate_mult")) * fame_mult
+	var rival_mult: float = get_rival_traffic_multiplier()
+	var rate_mult: float = (1.0 + float(sign_lvl) * float(sign_def.get("effect_per_level", 0.12))) * (1.0 + get_skill_effect_total("spawn_rate_mult") + get_branch_empire_bonus("spawn_rate_mult")) * fame_mult * rival_mult
 	var interval: float = clampf(base_int / maxf(0.15, rate_mult), min_int, 10.5)
 	if GameState != null and GameState.is_rush_hour_active():
 		interval = maxf(0.35, interval * float(rush_hour_config.get("spawn_interval_mult", 0.45)))
@@ -1363,3 +1480,264 @@ func get_station_ground_tier() -> int:
 		GameState.get_upgrade_level("pump_speed")
 	)
 	return get_visual_tier(best_lvl)
+
+
+# =============================================================================
+# RIVAL COMPETITION & MARKET SHARE MATH
+# =============================================================================
+
+static func compute_attractiveness(
+	base_price: float,
+	selling_price: float,
+	service_score: float,
+	brand_score: float,
+	queue_len: float,
+	weights: Dictionary = {}
+) -> float:
+	## Exact market-share attractiveness formula:
+	##   Hấp_dẫn = w_giá * (giá_chuẩn / giá_bán)
+	##           + w_dv  * điểm_dịch_vụ
+	##           + w_hiệu * điểm_thương_hiệu
+	##           + w_chờ * (1 / (1 + độ_dài_hàng_chờ))
+	var w_price: float = float(weights.get("price", 0.35))
+	var w_svc: float = float(weights.get("service", 0.25))
+	var w_brand: float = float(weights.get("brand", 0.20))
+	var w_wait: float = float(weights.get("wait", 0.20))
+	var price_term: float = maxf(0.1, base_price) / maxf(0.1, selling_price)
+	var wait_term: float = 1.0 / (1.0 + maxf(0.0, queue_len))
+	return maxf(0.05,
+		w_price * price_term
+		+ w_svc * maxf(0.0, service_score)
+		+ w_brand * maxf(0.0, brand_score)
+		+ w_wait * wait_term
+	)
+
+
+static func compute_market_share(
+	player_attr: float,
+	rival_attr: float,
+	floor_share: float = 0.25,
+	max_cap: float = 0.95
+) -> float:
+	## Thị_phần_của_bạn = Hấp_dẫn_bạn / (Hấp_dẫn_bạn + Hấp_dẫn_đối_thủ),
+	## protected by a 25% minimum floor to prevent death spirals.
+	var p: float = maxf(0.0, player_attr)
+	var r: float = maxf(0.0, rival_attr)
+	var denom: float = p + r
+	if denom <= 0.0001:
+		return clampf(0.5, floor_share, max_cap)
+	return clampf(p / denom, floor_share, max_cap)
+
+
+func get_rival_def(branch_id: String = "") -> Dictionary:
+	var bid: String = branch_id if not branch_id.is_empty() else (GameState.active_branch_id if GameState != null else "branch_village")
+	return rivals_by_branch.get(bid, rivals_by_branch.get("branch_village", {})) as Dictionary
+
+
+func get_rival_personality_def(personality_id: String) -> Dictionary:
+	return rival_personalities.get(personality_id, rival_personalities.get("gentle", {})) as Dictionary
+
+
+func get_rival_promotions() -> Array[Dictionary]:
+	return rival_promotions
+
+
+func get_promotion_def(promo_id: String) -> Dictionary:
+	for pr: Dictionary in rival_promotions:
+		if str(pr.get("id", "")) == promo_id:
+			return pr
+	return {}
+
+
+func ensure_rival_state(branch_id: String = "") -> Dictionary:
+	var bid: String = branch_id if not branch_id.is_empty() else (GameState.active_branch_id if GameState != null else "branch_village")
+	var rdef: Dictionary = get_rival_def(bid)
+	if GameState == null:
+		return {}
+	if not GameState.rival_states.has(bid):
+		var pers: Dictionary = get_rival_personality_def(str(rdef.get("personality", "gentle")))
+		var init_timer: float = lerpf(
+			float(pers.get("interval_min_sec", 360.0)),
+			float(pers.get("interval_max_sec", 540.0)),
+			0.45
+		)
+		GameState.rival_states[bid] = {
+			"bought_out": false,
+			"service_score": float(rdef.get("base_service_score", 1.05)),
+			"brand_score": float(rdef.get("base_brand_score", 1.00)),
+			"price_ratio": float(rdef.get("base_price_ratio", 1.00)),
+			"temp_price_cut": 0.0,
+			"temp_price_timer": 0.0,
+			"temp_brand_boost": 0.0,
+			"temp_brand_timer": 0.0,
+			"next_action_timer": init_timer,
+			"pending_action": "",
+			"telegraph_remaining": 0.0
+		}
+	return GameState.rival_states[bid] as Dictionary
+
+
+func is_rival_stage_unlocked(branch_id: String = "") -> bool:
+	## Rivals enter starting in Stage 2:
+	## - Active/target branch index >= 2 (Branch 2+), OR
+	## - Player has unlocked >= 2 branches, OR
+	## - Station Reputation reached >= 50 ("Đông Đúc" / Stage 2).
+	if GameState == null:
+		return false
+	var bid: String = branch_id if not branch_id.is_empty() else GameState.active_branch_id
+	var bdef: Dictionary = get_branch_def(bid)
+	var b_index: int = int(bdef.get("index", 1))
+	var defs: Dictionary = rivals_config.get("defaults", {}) as Dictionary
+	var min_rep: int = int(defs.get("unlock_min_reputation", 50))
+	var min_br: int = int(defs.get("unlock_min_branches", 2))
+	if b_index >= 2:
+		return true
+	if GameState.get_unlocked_branch_count() >= min_br:
+		return true
+	return get_reputation_score() >= min_rep
+
+
+func is_rival_bought_out(branch_id: String = "") -> bool:
+	if GameState == null:
+		return false
+	var bid: String = branch_id if not branch_id.is_empty() else GameState.active_branch_id
+	if not GameState.rival_states.has(bid):
+		return false
+	return bool((GameState.rival_states[bid] as Dictionary).get("bought_out", false))
+
+
+func is_rival_active_in_branch(branch_id: String = "") -> bool:
+	return is_rival_stage_unlocked(branch_id) and not is_rival_bought_out(branch_id)
+
+
+func can_buyout_rival_stage() -> bool:
+	## Buyout unlocks at Stage 4+: >=4 branches unlocked, visiting branch 4+, or prestiged.
+	if GameState == null:
+		return false
+	var min_stage: int = int((rivals_config.get("defaults", {}) as Dictionary).get("buyout_min_stage_index", 4))
+	var active_idx: int = int(get_active_branch_def().get("index", 1))
+	return GameState.get_unlocked_branch_count() >= min_stage or active_idx >= min_stage or GameState.prestige_count >= 1
+
+
+func get_bought_out_rival_count() -> int:
+	if GameState == null:
+		return 0
+	var count: int = 0
+	for k: Variant in GameState.rival_states.keys():
+		var st: Dictionary = GameState.rival_states[k] as Dictionary
+		if bool(st.get("bought_out", false)):
+			count += 1
+	return count
+
+
+func get_player_service_score() -> float:
+	## Service score from amenities: Mini-Mart + Coffee/Shelves + Car Wash + Garage + EV + Parking + Canopy.
+	if GameState == null:
+		return 0.85
+	var score: float = 0.65
+	score += minf(0.55, float(GameState.get_upgrade_level("convenience_store")) * 0.08)
+	score += minf(0.45, float(GameState.get_upgrade_level("car_wash")) * 0.08)
+	score += minf(0.45, float(GameState.get_upgrade_level("tire_garage")) * 0.08)
+	score += minf(0.45, float(GameState.get_upgrade_level("ev_charger")) * 0.10)
+	score += minf(0.30, float(GameState.get_upgrade_level("parking_lot")) * 0.05)
+	score += minf(0.35, float(GameState.get_upgrade_level("canopy")) * 0.025)
+	for sid: String in shelf_order:
+		if GameState.get_shelf_level(sid) >= 1:
+			score += 0.12 + minf(0.12, float(GameState.get_shelf_level(sid) - 1) * 0.015)
+	return snappedf(score, 0.01)
+
+
+func get_player_brand_score() -> float:
+	## Brand score from Reputation/Ratings, Gold Badges, Signage & Staff Heroes.
+	if GameState == null:
+		return 0.85
+	var rep_pts: int = get_reputation_score()
+	var score: float = 0.60 + minf(1.40, float(rep_pts) / 140.0)
+	score += minf(0.70, float(GameState.gold_badges) * 0.05)
+	score += minf(0.45, float(GameState.get_upgrade_level("signage_lights")) * 0.03)
+	return snappedf(score, 0.01)
+
+
+func get_competition_snapshot(branch_id: String = "") -> Dictionary:
+	var bid: String = branch_id if not branch_id.is_empty() else (GameState.active_branch_id if GameState != null else "branch_village")
+	var rdef: Dictionary = get_rival_def(bid)
+	var defs: Dictionary = rivals_config.get("defaults", {}) as Dictionary
+	var weights: Dictionary = (rdef.get("weights", defs.get("weights", {})) as Dictionary)
+	var floor_share: float = float(defs.get("min_share_floor", 0.25))
+	var max_cap: float = float(defs.get("max_share_cap", 0.95))
+
+	var is_unlocked: bool = is_rival_stage_unlocked(bid)
+	var st: Dictionary = ensure_rival_state(bid)
+	var bought_out: bool = bool(st.get("bought_out", false))
+	var is_active: bool = is_unlocked and not bought_out
+
+	var market_price: float = get_market_reference_fuel_price()
+	var player_price: float = get_effective_fuel_price()
+	var rival_price_ratio: float = maxf(0.65, float(st.get("price_ratio", 1.0)) - float(st.get("temp_price_cut", 0.0)))
+	var rival_price: float = maxf(0.5, market_price * rival_price_ratio)
+
+	var p_service: float = get_player_service_score()
+	var r_service: float = float(st.get("service_score", float(rdef.get("base_service_score", 1.05))))
+	var p_brand: float = get_player_brand_score()
+	var r_brand: float = float(st.get("brand_score", float(rdef.get("base_brand_score", 1.00)))) + float(st.get("temp_brand_boost", 0.0))
+	var p_queue: float = float(GameState.current_queue_length if GameState != null else 0)
+	var r_queue: float = float(rdef.get("base_queue_len", 1.2))
+
+	var p_attr: float = compute_attractiveness(market_price, player_price, p_service, p_brand, p_queue, weights)
+	var r_attr: float = compute_attractiveness(market_price, rival_price, r_service, r_brand, r_queue, weights)
+
+	var player_share: float = 1.0
+	if is_active:
+		player_share = compute_market_share(p_attr, r_attr, floor_share, max_cap)
+
+	return {
+		"branch_id": bid,
+		"is_unlocked": is_unlocked,
+		"is_active": is_active,
+		"is_bought_out": bought_out,
+		"rival_def": rdef,
+		"rival_state": st,
+		"weights": weights,
+		"market_price": market_price,
+		"player_price": player_price,
+		"rival_price": rival_price,
+		"player_service": p_service,
+		"rival_service": r_service,
+		"player_brand": p_brand,
+		"rival_brand": r_brand,
+		"player_queue": p_queue,
+		"rival_queue": r_queue,
+		"player_attr": p_attr,
+		"rival_attr": r_attr,
+		"player_share": player_share,
+		"rival_share": 0.0 if not is_active else (1.0 - player_share),
+		"buyout_cost": float(rdef.get("buyout_cost", 45000.0)),
+		"can_buyout_stage": can_buyout_rival_stage()
+	}
+
+
+func get_rival_traffic_multiplier(branch_id: String = "") -> float:
+	var snap: Dictionary = get_competition_snapshot(branch_id)
+	if bool(snap.get("is_bought_out", false)):
+		return 1.12
+	if not bool(snap.get("is_active", false)):
+		return 1.0
+	var share: float = float(snap.get("player_share", 0.5))
+	# Maps [0.25 .. 0.95] -> [0.55x .. 1.38x] customer traffic smoothly
+	var t: float = clampf((share - 0.25) / 0.70, 0.0, 1.0)
+	return lerpf(0.55, 1.38, t)
+
+
+static func compute_price_defection_chance(
+	player_price: float,
+	rival_price: float,
+	market_price: float,
+	w_price: float = 0.35
+) -> float:
+	## Returns probability [0.0..0.65] that an arriving customer defects across the street
+	## to the rival station because our fuel price is higher than the rival's.
+	var gap: float = (player_price - rival_price) / maxf(0.1, market_price)
+	if gap <= 0.04:
+		return 0.0
+	var sensitivity: float = clampf(w_price / 0.35, 0.4, 1.8)
+	return clampf((gap - 0.04) * 2.2 * sensitivity, 0.0, 0.65)

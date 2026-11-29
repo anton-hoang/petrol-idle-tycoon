@@ -1,0 +1,189 @@
+{
+  "defaults": {
+    "weights": {
+      "price": 0.35,
+      "service": 0.25,
+      "brand": 0.20,
+      "wait": 0.20
+    },
+    "min_share_floor": 0.25,
+    "max_share_cap": 0.95,
+    "price_adjust_min": -0.15,
+    "price_adjust_max": 0.15,
+    "telegraph_sec": 15.0,
+    "unlock_min_reputation": 50,
+    "unlock_min_branches": 2,
+    "buyout_min_stage_index": 4,
+    "buyout_income_bonus_pct": 0.15
+  },
+  "promotions": [
+    {
+      "id": "promo_10",
+      "name_key": "rival_promo_10_name",
+      "discount": 0.10,
+      "duration_sec": 120.0,
+      "cooldown_sec": 240.0
+    },
+    {
+      "id": "promo_20",
+      "name_key": "rival_promo_20_name",
+      "discount": 0.20,
+      "duration_sec": 300.0,
+      "cooldown_sec": 480.0
+    }
+  ],
+  "personalities": {
+    "gentle": {
+      "name_key": "rival_pers_gentle",
+      "interval_min_sec": 480.0,
+      "interval_max_sec": 600.0,
+      "price_cut_amount": 0.10,
+      "price_cut_duration_sec": 90.0,
+      "upgrade_step": 0.14,
+      "ad_boost_amount": 0.25,
+      "ad_duration_sec": 110.0,
+      "action_weights": {
+        "price_cut": 0.25,
+        "upgrade": 0.45,
+        "ad_campaign": 0.30
+      }
+    },
+    "competitive": {
+      "name_key": "rival_pers_competitive",
+      "interval_min_sec": 360.0,
+      "interval_max_sec": 480.0,
+      "price_cut_amount": 0.14,
+      "price_cut_duration_sec": 110.0,
+      "upgrade_step": 0.18,
+      "ad_boost_amount": 0.35,
+      "ad_duration_sec": 120.0,
+      "action_weights": {
+        "price_cut": 0.40,
+        "upgrade": 0.30,
+        "ad_campaign": 0.30
+      }
+    },
+    "ruthless": {
+      "name_key": "rival_pers_ruthless",
+      "interval_min_sec": 300.0,
+      "interval_max_sec": 390.0,
+      "price_cut_amount": 0.18,
+      "price_cut_duration_sec": 135.0,
+      "upgrade_step": 0.22,
+      "ad_boost_amount": 0.48,
+      "ad_duration_sec": 140.0,
+      "action_weights": {
+        "price_cut": 0.48,
+        "upgrade": 0.22,
+        "ad_campaign": 0.30
+      }
+    }
+  },
+  "rivals": [
+    {
+      "branch_id": "branch_village",
+      "id": "rival_tan_phat",
+      "name": "Tân Phát Oil",
+      "short_tag": "TÂN PHÁT",
+      "personality": "gentle",
+      "primary_color": "#d93b3b",
+      "accent_color": "#f5c23b",
+      "district_trait_key": "rival_trait_balanced",
+      "weights": {
+        "price": 0.35,
+        "service": 0.25,
+        "brand": 0.20,
+        "wait": 0.20
+      },
+      "base_price_ratio": 1.00,
+      "base_service_score": 1.05,
+      "base_brand_score": 1.00,
+      "base_queue_len": 1.2,
+      "buyout_cost": 25000.0
+    },
+    {
+      "branch_id": "branch_town",
+      "id": "rival_tan_phat_town",
+      "name": "Tân Phát Oil",
+      "short_tag": "TÂN PHÁT",
+      "personality": "gentle",
+      "primary_color": "#e04438",
+      "accent_color": "#ffd04c",
+      "district_trait_key": "rival_trait_market_price",
+      "weights": {
+        "price": 0.50,
+        "service": 0.20,
+        "brand": 0.15,
+        "wait": 0.15
+      },
+      "base_price_ratio": 0.96,
+      "base_service_score": 1.25,
+      "base_brand_score": 1.15,
+      "base_queue_len": 1.5,
+      "buyout_cost": 45000.0
+    },
+    {
+      "branch_id": "branch_highway",
+      "id": "rival_quoc_lo",
+      "name": "Quốc Lộ Petro",
+      "short_tag": "QL PETRO",
+      "personality": "competitive",
+      "primary_color": "#7444e6",
+      "accent_color": "#d9e4f5",
+      "district_trait_key": "rival_trait_highway_wait",
+      "weights": {
+        "price": 0.35,
+        "service": 0.15,
+        "brand": 0.15,
+        "wait": 0.35
+      },
+      "base_price_ratio": 0.98,
+      "base_service_score": 1.55,
+      "base_brand_score": 1.40,
+      "base_queue_len": 1.0,
+      "buyout_cost": 120000.0
+    },
+    {
+      "branch_id": "branch_downtown",
+      "id": "rival_hoang_gia",
+      "name": "Hoàng Gia Fuel",
+      "short_tag": "HOÀNG GIA",
+      "personality": "ruthless",
+      "primary_color": "#1c9466",
+      "accent_color": "#f5c94c",
+      "district_trait_key": "rival_trait_luxury_service",
+      "weights": {
+        "price": 0.15,
+        "service": 0.40,
+        "brand": 0.30,
+        "wait": 0.15
+      },
+      "base_price_ratio": 1.04,
+      "base_service_score": 2.15,
+      "base_brand_score": 1.95,
+      "base_queue_len": 1.3,
+      "buyout_cost": 320000.0
+    },
+    {
+      "branch_id": "branch_ecoport",
+      "id": "rival_novagreen",
+      "name": "NovaGreen Energy",
+      "short_tag": "NOVAGREEN",
+      "personality": "ruthless",
+      "primary_color": "#18a8bd",
+      "accent_color": "#b46bff",
+      "district_trait_key": "rival_trait_eco_brand",
+      "weights": {
+        "price": 0.20,
+        "service": 0.38,
+        "brand": 0.27,
+        "wait": 0.15
+      },
+      "base_price_ratio": 1.02,
+      "base_service_score": 2.65,
+      "base_brand_score": 2.35,
+      "base_queue_len": 1.1,
+      "buyout_cost": 850000.0
+    }
+  ]
+}

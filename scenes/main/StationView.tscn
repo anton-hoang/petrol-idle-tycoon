@@ -26,21 +26,21 @@ color = Color(1, 1, 1, 1)
 [node name="GroundLayer" type="Node2D" parent="."]
 
 [node name="TopForestFill" type="ColorRect" parent="GroundLayer"]
-offset_left = -240.0
-offset_top = -420.0
-offset_right = 840.0
-offset_bottom = -132.0
+offset_left = -360.0
+offset_top = -540.0
+offset_right = 960.0
+offset_bottom = -256.0
 color = Color(0.290196, 0.596078, 0.282353, 1)
 
 [node name="BottomRoadFill" type="ColorRect" parent="GroundLayer"]
-offset_left = -240.0
-offset_top = 402.0
-offset_right = 840.0
-offset_bottom = 680.0
+offset_left = -360.0
+offset_top = 696.0
+offset_right = 960.0
+offset_bottom = 980.0
 color = Color(0.227451, 0.52549, 0.258824, 1)
 
 [node name="PlazaBg" type="Sprite2D" parent="GroundLayer"]
-position = Vector2(0, -135)
+position = Vector2(-120, -260)
 texture = ExtResource("5")
 centered = false
 
@@ -116,7 +116,7 @@ y_sort_enabled = true
 y_sort_enabled = true
 
 [node name="TankerTruck" parent="YSortWorld" instance=ExtResource("4")]
-position = Vector2(-64, 212)
+position = Vector2(-176, 260)
 
 [node name="CanopyOverlay" type="Node2D" parent="."]
 z_index = 5

@@ -29,6 +29,8 @@ var _hud_money_screen_pos: Vector2 = Vector2(180.0, 28.0)
 var _ground_tier_overlay: StationGroundTierOverlay = null
 var _canopy_led_strip: CanopyLedStrip = null
 var _price_totem_display: PriceTotemDisplay = null
+var _rival_station_view: RivalStationView = null
+var _store_expansion_plot: StoreExpansionPlot = null
 var _canopy_tier: int = 1
 var _active_branch_roof_path: String = "res://assets/sprites/buildings/bld_roof_branch_village_01.png"
 
@@ -83,6 +85,7 @@ func _ready() -> void:
 	EventBus.money_changed.connect(func(_n: float, _d: float) -> void: _refresh_upgrade_alert_bubbles())
 	EventBus.upgrade_purchased.connect(_on_upgrade_purchased_visuals)
 	EventBus.store_shelf_updated.connect(func(_s: String, _l: int) -> void: _refresh_upgrade_alert_bubbles())
+	EventBus.store_land_expanded.connect(_on_store_land_expanded)
 	EventBus.language_changed.connect(func(_l: String) -> void:
 		for ov: Variant in _lock_overlays.values():
 			if ov is LockedBuildingOverlay:
@@ -107,6 +110,10 @@ func get_pump_nodes() -> Array[Pump]:
 		if child is Pump:
 			out.append(child as Pump)
 	return out
+
+
+func get_rival_station_view() -> RivalStationView:
+	return _rival_station_view
 
 
 func apply_branch_theme(branch_id: String) -> void:
@@ -188,6 +195,10 @@ func refresh_all_visual_upgrades() -> void:
 	_update_ground_visual()
 	if is_instance_valid(_price_totem_display):
 		_price_totem_display.refresh_all()
+	if is_instance_valid(_rival_station_view):
+		_rival_station_view.refresh_visual()
+	if is_instance_valid(_store_expansion_plot):
+		_store_expansion_plot.refresh_visual()
 	for p: Pump in get_pump_nodes():
 		p._load_tier_textures(false)
 	_refresh_lock_overlays()
@@ -207,6 +218,23 @@ func _build_visual_progression_layers() -> void:
 	if is_instance_valid(totem_sprite):
 		_price_totem_display = PriceTotemDisplay.new()
 		totem_sprite.add_child(_price_totem_display)
+
+	# 4. Opposite-street fictional Rival gas station (visible from Stage 2+)
+	_rival_station_view = RivalStationView.new()
+	add_child(_rival_station_view)
+
+	# 5. Expandable adjacent land plot for Convenience Store ("Mua Đất Mở Rộng Tạp Hóa")
+	_store_expansion_plot = StoreExpansionPlot.new()
+	ground_layer.add_child(_store_expansion_plot)
+	EventBus.rival_bought_out.connect(func(_bid: String, _rname: String) -> void:
+		if is_instance_valid(_rival_station_view):
+			var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
+			fx_container.add_child(fx)
+			fx.launch(_rival_station_view.get_world_rect(), func() -> void:
+				if is_instance_valid(_rival_station_view):
+					_rival_station_view.refresh_visual()
+			)
+	)
 
 
 func _update_canopy_visual(canopy_lvl: int, animate_bounce: bool = false) -> void:
@@ -329,7 +357,21 @@ func _update_store_visual(lvl: int) -> void:
 	facade_sprite.texture = load("res://assets/sprites/buildings/bld_topdown_facade_lv%d_01.png" % tier) as Texture2D
 	if is_instance_valid(store_counter_sprite):
 		store_counter_sprite.visible = lvl >= 1
+	if is_instance_valid(_store_expansion_plot):
+		_store_expansion_plot.refresh_visual()
 	_refresh_lock_overlays()
+
+
+func _on_store_land_expanded(_new_level: int, _cost: float) -> void:
+	_refresh_upgrade_alert_bubbles()
+	if is_instance_valid(_store_expansion_plot):
+		var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
+		fx_container.add_child(fx)
+		fx.launch(_store_expansion_plot.get_world_rect(), func() -> void:
+			if is_instance_valid(_store_expansion_plot):
+				_store_expansion_plot.refresh_visual()
+				_bounce_node(_store_expansion_plot, Vector2(1.08, 0.92))
+		)
 
 
 func _build_lock_overlays() -> void:
@@ -621,6 +663,9 @@ func _refresh_upgrade_alert_bubbles() -> void:
 				can_upg = true
 				break
 		if key_s == "store" and not can_upg:
+			if EconomyManager.can_expand_store_land():
+				can_upg = true
+		if key_s == "store" and not can_upg:
 			for sid: String in EconomyManager.get_shelf_ids():
 				var sd: Dictionary = EconomyManager.get_shelf_def(sid)
 				var lvl: int = GameState.get_shelf_level(sid)
@@ -653,6 +698,12 @@ func _on_world_tapped(world_pos: Vector2) -> void:
 		UIFeedbackHelper.trigger_haptic(12)
 		EventBus.ui_building_tapped.emit("store")
 		return
+	if is_instance_valid(_store_expansion_plot) and _store_expansion_plot.visible:
+		if _store_expansion_plot.get_world_rect().grow(6.0).has_point(world_pos):
+			AudioManager.play_sfx("click", 0.05)
+			UIFeedbackHelper.trigger_haptic(12)
+			EventBus.ui_building_tapped.emit("store")
+			return
 	if Rect2(292.0, 146.0, 108.0, 64.0).has_point(world_pos):
 		AudioManager.play_sfx("click", 0.05)
 		UIFeedbackHelper.trigger_haptic(12)
@@ -668,6 +719,14 @@ func _on_world_tapped(world_pos: Vector2) -> void:
 		UIFeedbackHelper.trigger_haptic(12)
 		EventBus.ui_building_tapped.emit("car_wash")
 		return
+
+	# 2b. Check opposite-street Rival station (Stage 2+)
+	if is_instance_valid(_rival_station_view) and _rival_station_view.visible:
+		if _rival_station_view.get_world_rect().grow(8.0).has_point(world_pos):
+			AudioManager.play_sfx("click", 0.05)
+			UIFeedbackHelper.trigger_haptic(12)
+			EventBus.ui_rival_panel_requested.emit()
+			return
 
 	# 3. Tap open ground -> collapse BottomSheet or close popups
 	EventBus.ui_scene_tapped.emit()

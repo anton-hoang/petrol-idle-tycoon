@@ -1,0 +1,258 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/RivalPanel.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_icon_event_oil_0.png" id="2"]
+
+[node name="RivalPanel" type="PanelContainer"]
+anchors_preset = -1
+anchor_left = 0.03
+anchor_top = 0.16
+anchor_right = 0.97
+anchor_bottom = 1.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PanelBottomSheet"
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HandleArea" type="CenterContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_default_cursor_shape = 9
+
+[node name="HandlePill" type="ColorRect" parent="VBox/HandleArea"]
+custom_minimum_size = Vector2(44, 5)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.76, 0.58, 0.54, 0.72)
+
+[node name="HeaderRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="RivalIcon" type="TextureRect" parent="VBox/HeaderRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleCol" type="VBoxContainer" parent="VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="TitleLabel" type="Label" parent="VBox/HeaderRow/TitleCol"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Tân Phát Oil"
+clip_text = true
+
+[node name="SubLabel" type="Label" parent="VBox/HeaderRow/TitleCol"]
+layout_mode = 2
+theme_type_variation = &"LabelMuted"
+text = "Hiền • Khu chợ: Nhạy giá (50%)"
+clip_text = true
+
+[node name="BtnClose" type="Button" parent="VBox/HeaderRow"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnDangerRed"
+text = "X"
+
+[node name="Scroll" type="ScrollContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TelegraphCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"PillEventRed"
+
+[node name="TelegraphLabel" type="Label" parent="VBox/Scroll/ContentVBox/TelegraphCard"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "! Tân Phát Oil sắp giảm giá sau 15s!"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ShareCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_type_variation = &"CardRecommended"
+
+[node name="ShareVBox" type="VBoxContainer" parent="VBox/Scroll/ContentVBox/ShareCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShareSummaryLabel" type="Label" parent="VBox/Scroll/ContentVBox/ShareCard/ShareVBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Bạn: 58%  |  Tân Phát Oil: 42%"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="ShareBarTrack" type="Control" parent="VBox/Scroll/ContentVBox/ShareCard/ShareVBox"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+
+[node name="RivalFill" type="ColorRect" parent="VBox/Scroll/ContentVBox/ShareCard/ShareVBox/ShareBarTrack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.85, 0.23, 0.23, 1)
+
+[node name="PlayerFill" type="ColorRect" parent="VBox/Scroll/ContentVBox/ShareCard/ShareVBox/ShareBarTrack"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.58
+anchor_bottom = 1.0
+grow_vertical = 2
+color = Color(0.32, 0.78, 0.42, 1)
+
+[node name="FloorTick" type="ColorRect" parent="VBox/Scroll/ContentVBox/ShareCard/ShareVBox/ShareBarTrack"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25
+anchor_right = 0.25
+anchor_bottom = 1.0
+offset_right = 2.0
+grow_vertical = 2
+color = Color(1, 0.94, 0.65, 0.9)
+
+[node name="FloorNoteLabel" type="Label" parent="VBox/Scroll/ContentVBox/ShareCard/ShareVBox"]
+layout_mode = 2
+theme_type_variation = &"LabelMuted"
+text = "Sàn bảo vệ tối thiểu: 25% thị phần"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="CompareCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_type_variation = &"CardUpgrade"
+
+[node name="CompareVBox" type="VBoxContainer" parent="VBox/Scroll/ContentVBox/CompareCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PriceCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_type_variation = &"CardUpgrade"
+
+[node name="PriceVBox" type="VBoxContainer" parent="VBox/Scroll/ContentVBox/PriceCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PriceTitle" type="Label" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Điều chỉnh giá bán (±15% thị trường)"
+clip_text = true
+
+[node name="PriceValueLabel" type="Label" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox"]
+layout_mode = 2
+theme_type_variation = &"LabelGainGreen"
+text = "Giá bán: $5.0/L (0%) • Chuẩn: $5.0/L"
+autowrap_mode = 2
+
+[node name="PriceSlider" type="HSlider" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+min_value = -15.0
+max_value = 15.0
+step = 1.0
+
+[node name="PriceBtnRow" type="HBoxContainer" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnMinus5" type="Button" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox/PriceBtnRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnNavDark"
+text = "-5%"
+
+[node name="BtnResetPrice" type="Button" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox/PriceBtnRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnNavBlue"
+text = "0%"
+
+[node name="BtnPlus5" type="Button" parent="VBox/Scroll/ContentVBox/PriceCard/PriceVBox/PriceBtnRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnNavDark"
+text = "+5%"
+
+[node name="PromoCard" type="PanelContainer" parent="VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_type_variation = &"CardUpgrade"
+
+[node name="PromoVBox" type="VBoxContainer" parent="VBox/Scroll/ContentVBox/PromoCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PromoTitle" type="Label" parent="VBox/Scroll/ContentVBox/PromoCard/PromoVBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Khuyến mãi tạm thời"
+clip_text = true
+
+[node name="PromoBtnRow" type="HBoxContainer" parent="VBox/Scroll/ContentVBox/PromoCard/PromoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnPromo10" type="Button" parent="VBox/Scroll/ContentVBox/PromoCard/PromoVBox/PromoBtnRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
+text = "Giảm -10% (2p)"
+
+[node name="BtnPromo20" type="Button" parent="VBox/Scroll/ContentVBox/PromoCard/PromoVBox/PromoBtnRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
+text = "Giảm -20% (5p)"
+
+[node name="ActionsVBox" type="VBoxContainer" parent="VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnUpgradeLongTerm" type="Button" parent="VBox/Scroll/ContentVBox/ActionsVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnNavBlue"
+text = "Nâng DV & Thương hiệu"
+
+[node name="BtnBuyout" type="Button" parent="VBox/Scroll/ContentVBox/ActionsVBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BtnBuyGreen"
+text = "Mua lại đối thủ"

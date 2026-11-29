@@ -13,18 +13,23 @@ enum State {
 	EXITING
 }
 
-const ENTRY_START: Vector2 = Vector2(458.0, 212.0)
+const SPAWN_POS: Vector2 = Vector2(-168.0, 274.0)
+const ROAD_TURN_PT: Vector2 = Vector2(458.0, 274.0)
+const DRIVEWAY_TOP_PT: Vector2 = Vector2(458.0, 124.0)
+const WASH_ENTRY_TOP_PT: Vector2 = Vector2(418.0, 124.0)
 const BAY_CENTER: Vector2 = Vector2(418.0, 146.0)
-const EXIT_TURN_PT: Vector2 = Vector2(418.0, 244.0)
-const EXIT_END: Vector2 = Vector2(612.0, 244.0)
+const EXIT_TURN_PT: Vector2 = Vector2(418.0, 274.0)
+const EXIT_END: Vector2 = Vector2(736.0, 274.0)
 
 var state: State = State.ENTERING
 var wash_duration: float = 5.0
 var wash_elapsed: float = 0.0
 var fee_due: float = 0.0
 var auto_collect_timer: float = 8.0
-var speed_px: float = 56.0
-var _exit_phase: int = 0
+var speed_px: float = 70.0
+var _tex_up: Texture2D = null
+var _tex_down: Texture2D = null
+var _waypoints: Array[Vector2] = []
 var _roller_timer: float = 0.0
 var _roller_idx: int = 0
 var _roller_frames: Array[Texture2D] = []
@@ -67,14 +72,17 @@ func _ready() -> void:
 
 func setup(variant_idx: int, duration: float) -> void:
 	var v_id: int = clampi(variant_idx, 1, 4)
-	sprite.texture = load("res://assets/sprites/vehicles/vehicle_park_0%d_down.png" % v_id) as Texture2D
+	_tex_up = load("res://assets/sprites/vehicles/vehicle_park_0%d_up.png" % v_id) as Texture2D
+	_tex_down = load("res://assets/sprites/vehicles/vehicle_park_0%d_down.png" % v_id) as Texture2D
+	sprite.texture = _tex_up
+	sprite.rotation = PI * 0.5
 	if _shader_mat != null:
 		_shader_mat.set_shader_parameter("dirt_amount", 0.42)
 	wash_duration = maxf(1.2, duration)
 	wash_elapsed = 0.0
 	fee_due = 0.0
-	_exit_phase = 0
-	position = ENTRY_START
+	position = SPAWN_POS
+	_waypoints = [ROAD_TURN_PT, DRIVEWAY_TOP_PT, WASH_ENTRY_TOP_PT, BAY_CENTER]
 	state = State.ENTERING
 	roller_sprite.visible = false
 	soap_particles.emitting = false
@@ -86,9 +94,11 @@ func setup(variant_idx: int, duration: float) -> void:
 func _process(delta: float) -> void:
 	match state:
 		State.ENTERING:
-			position = position.move_toward(BAY_CENTER, speed_px * delta)
-			if position.distance_to(BAY_CENTER) <= 1.0:
+			var spd_in: float = speed_px * (1.28 if _waypoints.size() >= 4 else 0.85)
+			if _advance_waypoints(spd_in, delta):
 				position = BAY_CENTER
+				sprite.texture = _tex_down
+				sprite.rotation = 0.0
 				state = State.WASHING
 				roller_sprite.visible = true
 				soap_particles.emitting = true
@@ -124,15 +134,40 @@ func _process(delta: float) -> void:
 				_collect_and_exit(0.80)
 
 		State.EXITING:
-			if _exit_phase == 0:
-				position = position.move_toward(EXIT_TURN_PT, speed_px * 1.05 * delta)
-				if position.distance_to(EXIT_TURN_PT) <= 1.0:
-					_exit_phase = 1
-			else:
-				position = position.move_toward(EXIT_END, speed_px * 1.25 * delta)
-				if position.x >= EXIT_END.x - 2.0:
-					wash_finished_and_exited.emit(self)
-					queue_free()
+			var spd_out: float = speed_px * (0.95 if _waypoints.size() >= 2 else 1.3)
+			if _advance_waypoints(spd_out, delta):
+				wash_finished_and_exited.emit(self)
+				queue_free()
+
+
+func _advance_waypoints(spd: float, delta: float) -> bool:
+	if _waypoints.is_empty():
+		return true
+	var wp: Vector2 = _waypoints[0]
+	var diff: Vector2 = wp - position
+	if diff.length() <= 1.2:
+		position = wp
+		_waypoints.remove_at(0)
+		return _waypoints.is_empty()
+	_orient_sprite(diff, delta)
+	position = position.move_toward(wp, spd * delta)
+	if position.distance_to(wp) <= 1.2:
+		position = wp
+		_waypoints.remove_at(0)
+	return _waypoints.is_empty()
+
+
+func _orient_sprite(dir: Vector2, delta: float) -> void:
+	if absf(dir.x) >= absf(dir.y):
+		sprite.texture = _tex_up
+		var target_rot: float = (PI * 0.5) if dir.x >= 0.0 else (-PI * 0.5)
+		sprite.rotation = lerp_angle(sprite.rotation, target_rot, minf(1.0, delta * 14.0))
+	elif dir.y < 0.0:
+		sprite.texture = _tex_up
+		sprite.rotation = lerp_angle(sprite.rotation, 0.0, minf(1.0, delta * 14.0))
+	else:
+		sprite.texture = _tex_down
+		sprite.rotation = lerp_angle(sprite.rotation, 0.0, minf(1.0, delta * 14.0))
 
 
 func _finish_wash() -> void:
@@ -172,4 +207,6 @@ func _collect_and_exit(ratio: float) -> void:
 		)
 		AudioManager.play_sfx("coin", 0.06)
 	state = State.EXITING
-	_exit_phase = 0
+	_waypoints = [EXIT_TURN_PT, EXIT_END]
+	sprite.texture = _tex_down
+	sprite.rotation = 0.0

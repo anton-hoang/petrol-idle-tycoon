@@ -25,6 +25,7 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var staff_roster_system: StaffRosterSystem = $Systems/StaffRosterSystem
 @onready var rush_hour_system: RushHourSystem = $Systems/RushHourSystem
 @onready var interactive_event_system: InteractiveEventSystem = $Systems/InteractiveEventSystem
+@onready var rival_system: RivalSystem = $Systems/RivalSystem
 
 @onready var hud: HUD = $UILayer/HUD
 @onready var event_banner: EventBanner = $UILayer/EventBanner
@@ -37,6 +38,7 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var staff_panel: StaffPanel = $UILayer/StaffPanel
 @onready var store_panel: StorePanel = $UILayer/StorePanel
 @onready var city_map_panel: CityMapPanel = $UILayer/CityMapPanel
+@onready var rival_panel: RivalPanel = $UILayer/RivalPanel
 @onready var prestige_panel: PrestigePanel = $UILayer/PrestigePanel
 @onready var mission_panel: MissionPanel = $UILayer/MissionPanel
 @onready var settings_panel: SettingsPanel = $UILayer/SettingsPanel
@@ -56,6 +58,7 @@ func _ready() -> void:
 		staff_panel,
 		store_panel,
 		city_map_panel,
+		rival_panel,
 		prestige_panel,
 		mission_panel,
 		settings_panel,
@@ -76,6 +79,7 @@ func _ready() -> void:
 	var pumps: Array[Pump] = station_view.get_pump_nodes()
 	pump_system.initialize(pumps, station_view.tanker_node)
 	vehicle_spawner.initialize(station_view.vehicles_container, pump_system)
+	vehicle_spawner.set_rival_station_view(station_view.get_rival_station_view())
 	staff_system.initialize(station_view.staff_container, pumps, staff_roster_system)
 	pedestrian_system.initialize(station_view.pedestrians_container)
 	parking_system.initialize(station_view.parking_cars_container)
@@ -84,11 +88,13 @@ func _ready() -> void:
 	ev_charging_system.initialize(station_view.ev_cars_container)
 	event_system.initialize(vehicle_spawner, pump_system, hud)
 	interactive_event_system.initialize(station_view.ysort_world, vehicle_spawner, hud)
+	rival_system.initialize(vehicle_spawner)
 	tutorial_system.initialize(tutorial_overlay)
 
 	prestige_panel.bind_system(prestige_system)
 	mission_panel.bind_system(mission_system)
 	city_map_panel.bind_system(branch_system)
+	rival_panel.bind_system(rival_system)
 	staff_panel.bind_system(staff_roster_system)
 	fuel_popup.bind_system(pump_system)
 	_configure_non_fullscreen_sheets()
@@ -195,6 +201,11 @@ func _connect_signals() -> void:
 		if city_map_panel.visible:
 			city_map_panel.refresh_all()
 	)
+	EventBus.ui_rival_panel_requested.connect(func() -> void:
+		_toggle_modal(rival_panel)
+		if rival_panel.visible:
+			rival_panel.refresh_all()
+	)
 	EventBus.ui_ad_boost_requested.connect(_on_ad_boost_requested)
 	EventBus.ui_fuel_popup_requested.connect(func() -> void:
 		if fuel_popup.visible:
@@ -228,6 +239,9 @@ func _connect_signals() -> void:
 		_sync_camera_modal_lock()
 	)
 	EventBus.ui_event_banner_action_pressed.connect(func(action_type: String) -> void:
+		if action_type == "open_rival_panel":
+			EventBus.ui_rival_panel_requested.emit()
+			return
 		if not interactive_event_system.handle_hud_action(action_type):
 			event_system.handle_hud_action(action_type)
 	)
@@ -246,6 +260,12 @@ func _connect_signals() -> void:
 	staff_panel.close_requested.connect(_hide_all_modals)
 	store_panel.close_requested.connect(_hide_all_modals)
 	city_map_panel.close_requested.connect(_hide_all_modals)
+	rival_panel.close_requested.connect(_hide_all_modals)
+	rival_panel.open_upgrades_requested.connect(func() -> void:
+		_hide_all_modals()
+		bottom_sheet.open_sheet(true, true)
+		tab_bar.set_active_tab("upgrades")
+	)
 	prestige_panel.close_requested.connect(_hide_all_modals)
 	mission_panel.close_requested.connect(_hide_all_modals)
 	settings_panel.close_requested.connect(_hide_all_modals)
@@ -349,13 +369,13 @@ func _on_reset_save() -> void:
 func _configure_non_fullscreen_sheets() -> void:
 	## Keeps ALL secondary panels as comfortable Art Bible slide-up sheets between HUD and TabBar
 	## (never covering the top HUD or full screen, letting players swipe down or tap scene to close).
-	for panel: Control in [staff_panel, store_panel, city_map_panel, prestige_panel, mission_panel, settings_panel, minigame_panel]:
+	for panel: Control in [staff_panel, store_panel, city_map_panel, rival_panel, prestige_panel, mission_panel, settings_panel, minigame_panel]:
 		if is_instance_valid(panel):
 			panel.anchor_left = 0.03
 			panel.anchor_right = 0.97
 			if panel == minigame_panel:
 				panel.anchor_top = 0.28
-			elif panel in [city_map_panel, staff_panel, prestige_panel, mission_panel]:
+			elif panel in [city_map_panel, rival_panel, staff_panel, prestige_panel, mission_panel]:
 				panel.anchor_top = 0.16
 			else:
 				panel.anchor_top = 0.22
