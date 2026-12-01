@@ -44,6 +44,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/RivalPanel.tscn" id="42"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FinanceReportPanel.tscn" id="43"]
 [ext_resource type="Script" path="res://scripts/systems/B2BContractSystem.gd" id="44"]
+[ext_resource type="Script" path="res://scripts/systems/WeatherSystem.gd" id="45"]
+[ext_resource type="Script" path="res://scripts/systems/DailySystem.gd" id="46"]
 
 [node name="Main" type="Node" unique_id=152903147]
 script = ExtResource("1")
@@ -114,6 +116,12 @@ script = ExtResource("41")
 
 [node name="B2BContractSystem" type="Node" parent="Systems"]
 script = ExtResource("44")
+
+[node name="WeatherSystem" type="Node" parent="Systems"]
+script = ExtResource("45")
+
+[node name="DailySystem" type="Node" parent="Systems"]
+script = ExtResource("46")
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=206861342]
 

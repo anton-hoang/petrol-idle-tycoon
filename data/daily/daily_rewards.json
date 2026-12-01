@@ -1,0 +1,116 @@
+{
+  "login_rewards": [
+    {
+      "day": 1,
+      "title_key": "daily_day_1",
+      "reward_type": "cash_minutes",
+      "amount": 8.0,
+      "min_cash": 250.0
+    },
+    {
+      "day": 2,
+      "title_key": "daily_day_2",
+      "reward_type": "boost_minutes",
+      "amount": 15.0
+    },
+    {
+      "day": 3,
+      "title_key": "daily_day_3",
+      "reward_type": "badges",
+      "amount": 3.0
+    },
+    {
+      "day": 4,
+      "title_key": "daily_day_4",
+      "reward_type": "cash_minutes",
+      "amount": 15.0,
+      "min_cash": 800.0
+    },
+    {
+      "day": 5,
+      "title_key": "daily_day_5",
+      "reward_type": "badges",
+      "amount": 6.0
+    },
+    {
+      "day": 6,
+      "title_key": "daily_day_6",
+      "reward_type": "boost_minutes",
+      "amount": 30.0
+    },
+    {
+      "day": 7,
+      "title_key": "daily_day_7",
+      "reward_type": "jackpot",
+      "badges": 15,
+      "cash_minutes": 30.0,
+      "min_cash": 2500.0
+    }
+  ],
+  "quest_pool": [
+    {
+      "id": "dq_serve_cars",
+      "name_key": "dq_serve_cars_name",
+      "event": "vehicle_served",
+      "target": 12,
+      "reward_type": "badges",
+      "reward_amount": 2.0,
+      "requires": ""
+    },
+    {
+      "id": "dq_collect_cash",
+      "name_key": "dq_collect_cash_name",
+      "event": "cash_collected",
+      "target": 8,
+      "reward_type": "boost_minutes",
+      "reward_amount": 10.0,
+      "requires": ""
+    },
+    {
+      "id": "dq_upgrade_buy",
+      "name_key": "dq_upgrade_buy_name",
+      "event": "upgrade_purchased",
+      "target": 3,
+      "reward_type": "badges",
+      "reward_amount": 2.0,
+      "requires": ""
+    },
+    {
+      "id": "dq_minigames",
+      "name_key": "dq_minigames_name",
+      "event": "minigame_completed",
+      "target": 2,
+      "reward_type": "badges",
+      "reward_amount": 3.0,
+      "requires": ""
+    },
+    {
+      "id": "dq_store_sales",
+      "name_key": "dq_store_sales_name",
+      "event": "store_sale_completed",
+      "target": 5,
+      "reward_type": "cash_minutes",
+      "reward_amount": 10.0,
+      "min_cash": 350.0,
+      "requires": "convenience_store"
+    },
+    {
+      "id": "dq_car_wash",
+      "name_key": "dq_car_wash_name",
+      "event": "car_wash_completed",
+      "target": 3,
+      "reward_type": "badges",
+      "reward_amount": 2.0,
+      "requires": "car_wash"
+    },
+    {
+      "id": "dq_garage_ev",
+      "name_key": "dq_garage_ev_name",
+      "event": "garage_or_ev",
+      "target": 3,
+      "reward_type": "badges",
+      "reward_amount": 3.0,
+      "requires": "garage_or_ev"
+    }
+  ]
+}

@@ -49,6 +49,12 @@ var _last_money: float = -1.0
 @onready var fame_fill: ColorRect = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack/FameFillHost/FameFill
 @onready var fame_label: Label = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/FameTrack/FameLabel
 @onready var btn_fame_tap: Button = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap/BtnFameTap
+@onready var status_row: HBoxContainer = $TopBarPanel/SafeMargin/HudVBox/StatusRow
+@onready var fame_pill_wrap: Control = $TopBarPanel/SafeMargin/HudVBox/StatusRow/FamePillWrap
+
+var _weather_btn: Button = null
+var _weather_fill: ColorRect = null
+var _weather_label: Label = null
 
 
 func _ready() -> void:
@@ -87,9 +93,11 @@ func _ready() -> void:
 	EventBus.fuel_changed.connect(_on_fuel_changed)
 	EventBus.badges_changed.connect(_on_badges_changed)
 	EventBus.reputation_changed.connect(_on_reputation_changed)
+	EventBus.weather_changed.connect(_on_weather_changed)
 	EventBus.language_changed.connect(_on_language_changed)
 	EventBus.game_loaded.connect(_on_game_loaded)
 
+	_build_weather_pill()
 	fill_host.resized.connect(_update_fuel_bar_width)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -133,6 +141,7 @@ func refresh_all() -> void:
 	_on_fuel_changed(GameState.fuel_liters, EconomyManager.get_tank_capacity())
 	_on_badges_changed(GameState.gold_badges, 0)
 	_refresh_reputation_pill(false)
+	_refresh_weather_pill(false)
 
 
 func set_zoom_state(_is_overview: bool) -> void:
@@ -213,6 +222,71 @@ func _on_badges_changed(new_badges: int, delta: int) -> void:
 
 func _on_reputation_changed(_score: int, _tier_idx: int, leveled_up: bool) -> void:
 	_refresh_reputation_pill(leveled_up)
+
+
+func _build_weather_pill() -> void:
+	if is_instance_valid(_weather_btn) or not is_instance_valid(status_row):
+		return
+	if is_instance_valid(fame_pill_wrap):
+		fame_pill_wrap.custom_minimum_size = Vector2(114.0, 22.0)
+
+	var wrap: Control = Control.new()
+	wrap.name = "WeatherPillWrap"
+	wrap.custom_minimum_size = Vector2(76.0, 22.0)
+	status_row.add_child(wrap)
+
+	var track: PanelContainer = PanelContainer.new()
+	track.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.theme_type_variation = &"FuelTrack"
+	wrap.add_child(track)
+
+	_weather_fill = ColorRect.new()
+	_weather_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_weather_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_fill.color = Color("#e0a63a")
+	track.add_child(_weather_fill)
+
+	_weather_label = Label.new()
+	_weather_label.theme_type_variation = &"LabelBody"
+	_weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_weather_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_weather_label.clip_text = true
+	_weather_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(_weather_label)
+
+	_weather_btn = Button.new()
+	_weather_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_weather_btn.offset_top = -6.0
+	_weather_btn.offset_bottom = 14.0
+	_weather_btn.focus_mode = Control.FOCUS_NONE
+	_weather_btn.flat = true
+	_weather_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		UIFeedbackHelper.trigger_haptic(10)
+		var info: Dictionary = EconomyManager.get_weather_info()
+		var t: String = Localization.tr_key(str(info.get("name_key", "weather_sunny")))
+		var eff: String = Localization.tr_key(str(info.get("effect_key", "weather_sunny_effect")))
+		var col: Color = info.get("color", Color("#ffe066")) as Color
+		EventBus.floating_text_requested.emit("%s: %s" % [t, eff], Vector2(288.0, 124.0), col)
+	)
+	wrap.add_child(_weather_btn)
+	_refresh_weather_pill(false)
+
+
+func _on_weather_changed(_weather_id: String, _dur: float) -> void:
+	_refresh_weather_pill(true)
+
+
+func _refresh_weather_pill(pop_anim: bool) -> void:
+	if not is_instance_valid(_weather_label) or not is_instance_valid(_weather_fill):
+		return
+	var info: Dictionary = EconomyManager.get_weather_info()
+	var col: Color = info.get("color", Color("#e0a63a")) as Color
+	_weather_fill.color = Color(col.r, col.g, col.b, 0.82)
+	_weather_label.text = Localization.tr_key(str(info.get("name_key", "weather_sunny")))
+	if pop_anim:
+		UIFeedbackHelper.pop_label(_weather_label, Color("#ffffff"))
 
 
 func _refresh_reputation_pill(pop_anim: bool) -> void:

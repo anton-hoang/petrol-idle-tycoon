@@ -348,11 +348,11 @@ func _enter_seated_pose() -> void:
 	_show_emote(_tex_heart if randf() < 0.5 else _tex_happy, 2.2)
 	if randf() < 0.45 and EventBus != null and Localization != null:
 		var bkeys: Array[String] = ["sit_bark_1", "sit_bark_2", "sit_bark_3"]
-		var chosen_k: String = bkeys[randi() % bkeys.size()]
+		var chosen_k: String = "weather_rain_sit_bark" if (GameState != null and GameState.is_raining_weather() and randf() < 0.65) else bkeys[randi() % bkeys.size()]
 		EventBus.speech_bubble_requested.emit(
 			Localization.tr_key(chosen_k),
 			global_position + Vector2(0.0, -32.0),
-			Color("#ffe066")
+			Color("#88e0f8") if chosen_k == "weather_rain_sit_bark" else Color("#ffe066")
 		)
 
 
@@ -499,8 +499,12 @@ func _on_pause_finished() -> void:
 			var seating_open: bool = is_minimart_seating_open()
 			var rest_open: bool = is_rest_stop_open()
 			var shop_chance: float = EconomyManager.get_store_shop_chance() if store_unlocked else 0.0
+			var is_raining: bool = GameState != null and GameState.is_raining_weather()
 			if minimart_open:
 				shop_chance = clampf(shop_chance + 0.14, 0.0, 0.80)
+			if is_raining and store_unlocked:
+				shop_chance = clampf(shop_chance + 0.28, 0.0, 0.94)
+			var sit_chance: float = 0.62 if is_raining else 0.36
 			if store_unlocked and randf() < shop_chance:
 				if minimart_open and randf() < 0.55:
 					mode = Mode.ENTERING_MINIMART
@@ -509,7 +513,7 @@ func _on_pause_finished() -> void:
 				else:
 					mode = Mode.ENTERING_STORE
 					_set_exterior_destination(STORE_DOOR_OUT)
-			elif seating_open and randf() < 0.36 and _try_go_sit_at_minimart():
+			elif seating_open and randf() < sit_chance and _try_go_sit_at_minimart():
 				return
 			elif rest_open and randf() < 0.44:
 				mode = Mode.ENTERING_REST_STOP

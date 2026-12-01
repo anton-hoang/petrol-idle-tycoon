@@ -20,6 +20,7 @@ func initialize(container: Node2D) -> void:
 	EventBus.store_land_expanded.connect(func(_l: int, _c: float) -> void: rebuild_crowd())
 	EventBus.store_seating_upgraded.connect(func(_l: int, _c: float) -> void: rebuild_crowd())
 	EventBus.map_land_upgraded.connect(_on_map_land_upgraded)
+	EventBus.weather_changed.connect(func(_w: String, _d: float) -> void: rebuild_crowd())
 	EventBus.prestige_completed.connect(_on_prestige_completed)
 	EventBus.game_loaded.connect(func(_ok: bool) -> void: rebuild_crowd())
 	rebuild_crowd()
@@ -33,6 +34,8 @@ func rebuild_crowd() -> void:
 	if GameState != null:
 		if GameState.get_upgrade_level("convenience_store") >= 1 and GameState.store_land_level >= 1:
 			desired += 2 + mini(2, GameState.store_seating_level)
+		if GameState.get_upgrade_level("convenience_store") >= 1 and GameState.is_raining_weather():
+			desired += 2 # Extra rain-sheltering customers rush into Mini-Mart & seating!
 		if GameState.get_map_land_level("land_rest_stop") >= 1:
 			desired += 2
 	desired = clampi(desired, 1, MAX_GUESTS)

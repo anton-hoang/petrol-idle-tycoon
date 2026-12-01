@@ -114,3 +114,9 @@ signal rival_promo_poach_requested(reason: String)
 signal ui_rival_panel_requested()
 signal ui_finance_report_requested(initial_tab: String)
 signal ui_b2b_contracts_requested()
+
+# Retention Pack: Dynamic Weather, Daily Login/Quests & Service Mini-Games
+signal weather_changed(weather_id: String, duration_sec: float)
+signal daily_updated()
+signal minigame_completed(minigame_id: String, multiplier: float, reward: float)
+signal ui_service_minigame_requested(minigame_id: String)

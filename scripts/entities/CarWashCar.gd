@@ -34,6 +34,7 @@ var _roller_timer: float = 0.0
 var _roller_idx: int = 0
 var _roller_frames: Array[Texture2D] = []
 var _shader_mat: ShaderMaterial = null
+var _initial_dirt: float = 0.42
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var roller_sprite: Sprite2D = $RollerSprite
@@ -76,8 +77,9 @@ func setup(variant_idx: int, duration: float) -> void:
 	_tex_down = load("res://assets/sprites/vehicles/vehicle_park_0%d_down.png" % v_id) as Texture2D
 	sprite.texture = _tex_up
 	sprite.rotation = PI * 0.5
+	_initial_dirt = 0.72 if (GameState != null and GameState.is_after_rain_weather()) else 0.42
 	if _shader_mat != null:
-		_shader_mat.set_shader_parameter("dirt_amount", 0.42)
+		_shader_mat.set_shader_parameter("dirt_amount", _initial_dirt)
 	wash_duration = maxf(1.2, duration)
 	wash_elapsed = 0.0
 	fee_due = 0.0
@@ -105,7 +107,7 @@ func _process(delta: float) -> void:
 				bar_bg.visible = true
 				AudioManager.play_sfx_throttled("wash_spray", 1.2, 0.08)
 				if randf() < 0.78:
-					var bark: String = EconomyManager.get_random_bark("wash_arrive")
+					var bark: String = Localization.tr_key("weather_mud_wash_bark") if (GameState != null and GameState.is_after_rain_weather() and Localization != null) else EconomyManager.get_random_bark("wash_arrive")
 					if not bark.is_empty():
 						EventBus.speech_bubble_requested.emit(bark, global_position + Vector2(0.0, -36.0), Color("#88e0f8"))
 
@@ -115,7 +117,7 @@ func _process(delta: float) -> void:
 			bar_fill.size.x = bar_bg.size.x * ratio
 			# Visually wash the mud off in real time!
 			if _shader_mat != null:
-				_shader_mat.set_shader_parameter("dirt_amount", 0.42 * (1.0 - ratio))
+				_shader_mat.set_shader_parameter("dirt_amount", _initial_dirt * (1.0 - ratio))
 			# Spin twin blue wash rollers
 			_roller_timer += delta
 			if _roller_timer >= 0.12:

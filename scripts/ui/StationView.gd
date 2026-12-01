@@ -38,6 +38,7 @@ var _ambient_trees: AmbientSwayTrees = null
 var _truck_park_traffic: TruckParkTraffic = null
 var _b2b_convoy: B2BConvoyView = null
 var _tycoon_trophy: TycoonTrophyView = null
+var _weather_overlay: WeatherOverlayView = null
 var _roof_skin_overlay: Node2D = null
 var _canopy_tier: int = 1
 var _active_branch_roof_path: String = "res://assets/sprites/buildings/bld_roof_branch_village_01.png"
@@ -90,6 +91,7 @@ func _ready() -> void:
 	EventBus.coin_burst_requested.connect(_on_coin_burst_requested)
 	EventBus.event_started.connect(_on_event_started)
 	EventBus.event_ended.connect(_on_event_ended)
+	EventBus.weather_changed.connect(_on_weather_changed)
 	EventBus.active_branch_changed.connect(_on_active_branch_changed)
 	EventBus.broken_car_dragging.connect(_on_broken_car_dragging)
 	EventBus.money_changed.connect(func(_n: float, _d: float) -> void:
@@ -306,6 +308,10 @@ func _build_visual_progression_layers() -> void:
 	ysort_world.add_child(_b2b_convoy)
 	_tycoon_trophy = TycoonTrophyView.new()
 	ysort_world.add_child(_tycoon_trophy)
+	_weather_overlay = WeatherOverlayView.new()
+	fx_container.add_child(_weather_overlay)
+	_weather_overlay.attach_puddle_layer(ground_layer, plaza_bg.get_index() + 2)
+	_on_weather_changed(GameState.current_weather if GameState != null else "sunny", 0.0)
 	EventBus.rival_bought_out.connect(func(_bid: String, _rname: String) -> void:
 		if is_instance_valid(_rival_station_view):
 			var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
@@ -744,7 +750,14 @@ func _on_event_started(event_id: String, _dur: float) -> void:
 
 func _on_event_ended(event_id: String) -> void:
 	if event_id == "rainstorm":
-		rain_particles.emitting = false
+		rain_particles.emitting = GameState != null and GameState.is_raining_weather()
+
+
+func _on_weather_changed(weather_id: String, _dur: float) -> void:
+	var is_rain: bool = weather_id == "rain" or weather_id == "storm"
+	if is_instance_valid(rain_particles):
+		rain_particles.emitting = is_rain
+		rain_particles.amount = 110 if weather_id == "storm" else 65
 
 
 func _on_active_branch_changed(branch_id: String) -> void:

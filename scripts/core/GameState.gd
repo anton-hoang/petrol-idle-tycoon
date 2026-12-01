@@ -60,10 +60,17 @@ var unlocked_skins: Array[String] = ["default", "roof_default", "uniform_default
 var equipped_roof_skin: String = "roof_default"
 var equipped_uniform_skin: String = "uniform_default"
 var trophy_placed: bool = false
+var minigames_won_total: int = 0
+var daily_login_day: int = 0
+var daily_last_claim_day_key: String = ""
+var daily_quest_day_key: String = ""
+var daily_quests: Array = [] # Array of daily quest dicts
 var tutorial_step: int = 0
 var tutorial_completed: bool = false
 
 # Active runtime modifiers & events
+var current_weather: String = "sunny" # sunny, rain, storm, after_rain
+var weather_remaining_sec: float = 75.0
 var market_multiplier: float = 1.0
 var event_fuel_price_mult: float = 1.0
 var event_restock_cost_mult: float = 1.0
@@ -369,8 +376,18 @@ func get_stat_value(stat_key: String) -> float:
 			return 0.0
 		"rivals_bought_out":
 			return float(EconomyManager.get_bought_out_rival_count()) if EconomyManager != null else 0.0
+		"minigames_won":
+			return float(minigames_won_total)
 		_:
 			return 0.0
+
+
+func is_raining_weather() -> bool:
+	return current_weather == "rain" or current_weather == "storm"
+
+
+func is_after_rain_weather() -> bool:
+	return current_weather == "after_rain"
 
 
 func _record_income_sample(amount: float) -> void:
@@ -485,9 +502,16 @@ func reset_all() -> void:
 	equipped_roof_skin = "roof_default"
 	equipped_uniform_skin = "uniform_default"
 	trophy_placed = false
+	minigames_won_total = 0
+	daily_login_day = 0
+	daily_last_claim_day_key = ""
+	daily_quest_day_key = ""
+	daily_quests.clear()
 	tutorial_step = 0
 	tutorial_completed = false
 	ad_boost_remaining_sec = 0.0
+	current_weather = "sunny"
+	weather_remaining_sec = 75.0
 	market_multiplier = 1.0
 	event_fuel_price_mult = 1.0
 	event_restock_cost_mult = 1.0
@@ -544,6 +568,13 @@ func to_save_dict() -> Dictionary:
 		"equipped_roof_skin": equipped_roof_skin,
 		"equipped_uniform_skin": equipped_uniform_skin,
 		"trophy_placed": trophy_placed,
+		"minigames_won_total": minigames_won_total,
+		"daily_login_day": daily_login_day,
+		"daily_last_claim_day_key": daily_last_claim_day_key,
+		"daily_quest_day_key": daily_quest_day_key,
+		"daily_quests": daily_quests.duplicate(true),
+		"current_weather": current_weather,
+		"weather_remaining_sec": weather_remaining_sec,
 		"tutorial_step": tutorial_step,
 		"tutorial_completed": tutorial_completed,
 		"ad_boost_remaining_sec": ad_boost_remaining_sec,
@@ -667,6 +698,18 @@ func from_save_dict(data: Dictionary) -> void:
 	equipped_roof_skin = str(data.get("equipped_roof_skin", "roof_default"))
 	equipped_uniform_skin = str(data.get("equipped_uniform_skin", "uniform_default"))
 	trophy_placed = bool(data.get("trophy_placed", false))
+	minigames_won_total = maxi(0, int(data.get("minigames_won_total", 0)))
+	daily_login_day = clampi(int(data.get("daily_login_day", 0)), 0, 7)
+	daily_last_claim_day_key = str(data.get("daily_last_claim_day_key", ""))
+	daily_quest_day_key = str(data.get("daily_quest_day_key", ""))
+	daily_quests.clear()
+	var saved_dq: Array = data.get("daily_quests", []) as Array
+	for dq_raw: Variant in saved_dq:
+		if typeof(dq_raw) == TYPE_DICTIONARY:
+			daily_quests.append((dq_raw as Dictionary).duplicate(true))
+	var saved_w: String = str(data.get("current_weather", "sunny"))
+	current_weather = saved_w if saved_w in ["sunny", "rain", "storm", "after_rain"] else "sunny"
+	weather_remaining_sec = clampf(float(data.get("weather_remaining_sec", 75.0)), 5.0, 180.0)
 	tutorial_step = maxi(0, int(data.get("tutorial_step", 0)))
 	tutorial_completed = bool(data.get("tutorial_completed", false))
 	ad_boost_remaining_sec = maxf(0.0, float(data.get("ad_boost_remaining_sec", 0.0)))

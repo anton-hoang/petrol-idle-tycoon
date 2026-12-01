@@ -354,4 +354,93 @@ func run_all() -> void:
 	assert_eq(GameState.equipped_roof_skin, "roof_golden", "Save/Load restores equipped_roof_skin")
 	assert_true(GameState.trophy_placed, "Save/Load restores placed Golden Trophy")
 
+	# 13. Retention Pack: Dynamic Weather, 7-Day Login & Daily Quests, Garage/EV x3 Mini-Games
+	GameState.reset_all()
+	GameState.set_upgrade_level("convenience_store", 2)
+	GameState.store_land_level = 1
+	GameState.store_seating_level = 2
+	GameState.set_upgrade_level("car_wash", 2)
+	GameState.set_upgrade_level("tire_garage", 2)
+	GameState.set_upgrade_level("ev_charger", 2)
+
+	var ws: WeatherSystem = WeatherSystem.new()
+	ws.set_weather("sunny", 60.0, true)
+	var sunny_store: float = EconomyManager.get_store_customer_basket_value()
+	var sunny_seat: float = EconomyManager.get_store_seating_sit_tip()
+	var sunny_wash: float = EconomyManager.get_car_wash_fee()
+	var sunny_garage: float = EconomyManager.get_garage_service_fee()
+
+	ws.set_weather("rain", 40.0, true)
+	assert_true(GameState.is_raining_weather(), "Rain weather flag active")
+	assert_true(EconomyManager.get_store_customer_basket_value() > sunny_store * 1.75, "Rain boosts Mini-Mart sales by x1.8")
+	assert_true(EconomyManager.get_store_seating_sit_tip() > sunny_seat * 1.75, "Rain boosts Mini-Mart seating tips by x1.8")
+	assert_true(EconomyManager.get_car_wash_fee() < sunny_wash, "Rain lowers Car Wash demand/fee")
+
+	ws.set_weather("storm", 1.0, true)
+	assert_true(EconomyManager.get_garage_service_fee() > sunny_garage * 1.45, "Storm boosts Garage emergency repairs by x1.5")
+	ws._process(2.0) # Storm expires -> automatically transitions to after_rain muddy boom!
+	assert_eq(GameState.current_weather, "after_rain", "Storm transitions cleanly to after_rain muddy boom")
+	assert_true(GameState.is_after_rain_weather(), "After-rain weather flag active")
+	assert_true(EconomyManager.get_car_wash_fee() > sunny_wash * 2.15, "After-rain boosts Car Wash muddy fee by x2.2")
+	assert_true(EconomyManager.get_weather_car_wash_spawn_mult() < 0.6, "After-rain accelerates Car Wash spawn rate >2x")
+	ws.free()
+
+	var ds: DailySystem = DailySystem.new()
+	ds._load_data()
+	ds.ensure_today_initialized()
+	assert_eq(ds.login_rewards.size(), 7, "7-day login rewards loaded")
+	assert_eq(GameState.daily_quests.size(), 3, "3 daily quests rolled for today")
+	assert_true(ds.can_claim_login_today(), "Day 1 login check-in available")
+	assert_eq(ds.count_claimable(), 1, "1 claimable daily reward initially (login)")
+	var login_res: Dictionary = ds.claim_login_reward()
+	assert_eq(int(login_res.get("day", 0)), 1, "Claimed Day 1 login reward")
+	assert_true(not ds.can_claim_login_today(), "Cannot double-claim login on same day")
+
+	var first_q: Dictionary = GameState.daily_quests[0] as Dictionary
+	var q_evt: String = str(first_q.get("event", ""))
+	var q_tgt: int = int(first_q.get("target", 1))
+	var q_id: String = str(first_q.get("id", ""))
+	ds.record_event(q_evt, q_tgt)
+	assert_true(ds.count_claimable() >= 1, "Completed daily quest becomes claimable")
+	assert_true(ds.claim_daily_quest(q_id), "Claiming completed daily quest succeeds")
+	assert_true(not ds.claim_daily_quest(q_id), "Cannot double-claim daily quest")
+
+	var daily_save: Dictionary = GameState.to_save_dict()
+	GameState.reset_all()
+	GameState.from_save_dict(daily_save)
+	assert_eq(GameState.daily_login_day, 1, "Save/Load restores daily_login_day")
+	assert_eq(GameState.daily_quests.size(), 3, "Save/Load restores today's daily quests")
+	# Simulate next calendar day (+86400s) -> Day 2 check-in unlocks and quests reset!
+	GameState.time_manager.debug_time_offset_sec += 86400.0
+	ds.ensure_today_initialized()
+	assert_true(ds.can_claim_login_today(), "Next calendar day unlocks Day 2 check-in")
+	assert_eq(ds.get_next_login_day(), 2, "Next login day advances to Day 2")
+	GameState.time_manager.debug_time_offset_sec = 0.0
+	ds.free()
+
+	# Garage Tire Torque & EV Voltage Balance Mini-Games (x3 Tip)
+	var mg: ManualPumpMinigame = ManualPumpMinigame.new()
+	mg.set_mode("tire_torque")
+	assert_eq(mg.get_active_mode(), "tire_torque", "Mini-game switches to Garage Tire Torque mode")
+	var money_before_tire: float = GameState.money
+	var wins_before: int = GameState.minigames_won_total
+	for _b: int in range(4):
+		mg._tire_needle = 0.50 # Dead-center sweet spot
+		assert_eq(mg.evaluate_tire_tap(), 2, "Center tap scores perfect lug nut tighten")
+	assert_true(GameState.money > money_before_tire + EconomyManager.get_garage_service_fee() * 2.9, "4/4 perfect Tire Torque awards x3 Garage Tip")
+	assert_eq(GameState.minigames_won_total, wins_before + 1, "Winning Tire Torque increments minigames_won_total")
+
+	mg.set_mode("ev_balance")
+	assert_eq(mg.get_active_mode(), "ev_balance", "Mini-game switches to EV Voltage Balance mode")
+	var money_before_ev: float = GameState.money
+	mg._ev_voltage = 0.52
+	for _s: int in range(25):
+		mg._ev_voltage = 0.52
+		mg.step_ev_balance(0.15, false)
+		if mg._ev_cooldown > 0.0:
+			break
+	assert_true(GameState.money > money_before_ev + EconomyManager.get_ev_charge_fee() * 2.9, "Completing EV Balance awards x3 EV Tip")
+	assert_eq(GameState.minigames_won_total, wins_before + 2, "Winning EV Balance increments minigames_won_total")
+	mg.free()
+
 	GameState.from_save_dict(saved)

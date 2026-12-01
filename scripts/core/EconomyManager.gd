@@ -542,7 +542,102 @@ func get_store_seating_sit_tip() -> float:
 		return 0.0
 	var cur: Dictionary = get_store_seating_def(mini(GameState.store_seating_level, get_store_seating_max_level()))
 	var base_tip: float = float(cur.get("sit_tip_base", 18.0))
-	return base_tip * (1.0 + get_hero_bonus("staff_chi_lan")) * get_global_income_multiplier()
+	return base_tip * (1.0 + get_hero_bonus("staff_chi_lan")) * get_global_income_multiplier() * get_weather_store_multiplier()
+
+
+func get_weather_store_multiplier(weather_id: String = "") -> float:
+	var w: String = weather_id if not weather_id.is_empty() else (GameState.current_weather if GameState != null else "sunny")
+	match w:
+		"rain":
+			return 1.8
+		"storm":
+			return 2.2
+		"after_rain":
+			return 1.15
+		_:
+			return 1.0
+
+
+func get_weather_car_wash_multiplier(weather_id: String = "") -> float:
+	var w: String = weather_id if not weather_id.is_empty() else (GameState.current_weather if GameState != null else "sunny")
+	match w:
+		"after_rain":
+			return 2.2
+		"rain":
+			return 0.7
+		"storm":
+			return 0.5
+		_:
+			return 1.0
+
+
+func get_weather_car_wash_spawn_mult(weather_id: String = "") -> float:
+	var w: String = weather_id if not weather_id.is_empty() else (GameState.current_weather if GameState != null else "sunny")
+	match w:
+		"after_rain":
+			return 0.48
+		"rain":
+			return 1.45
+		"storm":
+			return 1.75
+		_:
+			return 1.0
+
+
+func get_weather_garage_multiplier(weather_id: String = "") -> float:
+	var w: String = weather_id if not weather_id.is_empty() else (GameState.current_weather if GameState != null else "sunny")
+	match w:
+		"storm":
+			return 1.5
+		"rain":
+			return 1.2
+		_:
+			return 1.0
+
+
+func get_weather_info(weather_id: String = "") -> Dictionary:
+	var w: String = weather_id if not weather_id.is_empty() else (GameState.current_weather if GameState != null else "sunny")
+	match w:
+		"rain":
+			return {
+				"id": "rain",
+				"name_key": "weather_rain",
+				"effect_key": "weather_rain_effect",
+				"color": Color("#4fa3e0"),
+				"store_mult": 1.8,
+				"wash_mult": 0.7,
+				"garage_mult": 1.2
+			}
+		"storm":
+			return {
+				"id": "storm",
+				"name_key": "weather_storm",
+				"effect_key": "weather_storm_effect",
+				"color": Color("#6d5bd0"),
+				"store_mult": 2.2,
+				"wash_mult": 0.5,
+				"garage_mult": 1.5
+			}
+		"after_rain":
+			return {
+				"id": "after_rain",
+				"name_key": "weather_after_rain",
+				"effect_key": "weather_after_rain_effect",
+				"color": Color("#4cc99b"),
+				"store_mult": 1.15,
+				"wash_mult": 2.2,
+				"garage_mult": 1.0
+			}
+		_:
+			return {
+				"id": "sunny",
+				"name_key": "weather_sunny",
+				"effect_key": "weather_sunny_effect",
+				"color": Color("#e0a63a"),
+				"store_mult": 1.0,
+				"wash_mult": 1.0,
+				"garage_mult": 1.0
+			}
 
 
 func can_upgrade_store_seating() -> bool:
@@ -1159,7 +1254,7 @@ func get_convenience_store_income_per_car() -> float:
 	var s_def: Dictionary = get_upgrade_def("convenience_store")
 	var per_lvl: float = float(s_def.get("effect_per_level", 12.0))
 	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
-	return float(store_lvl) * per_lvl * skill_mult * get_store_land_basket_multiplier() * get_store_seating_basket_multiplier() * get_global_income_multiplier()
+	return float(store_lvl) * per_lvl * skill_mult * get_store_land_basket_multiplier() * get_store_seating_basket_multiplier() * get_global_income_multiplier() * get_weather_store_multiplier()
 
 
 func get_store_customer_basket_value() -> float:
@@ -1170,7 +1265,7 @@ func get_store_customer_basket_value() -> float:
 	var store_lvl: int = GameState.get_upgrade_level("convenience_store") if GameState != null else 0
 	var shelves_val: float = get_total_store_shelves_value()
 	var skill_mult: float = 1.0 + get_skill_effect_total("store_income_mult") + get_hero_bonus("staff_chi_lan")
-	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_store_land_basket_multiplier() * get_store_seating_basket_multiplier() * get_global_income_multiplier()
+	return (base_b + float(store_lvl) * per_lvl + shelves_val) * skill_mult * get_store_land_basket_multiplier() * get_store_seating_basket_multiplier() * get_global_income_multiplier() * get_weather_store_multiplier()
 
 
 func get_parking_slot_count() -> int:
@@ -1219,7 +1314,7 @@ func get_car_wash_fee() -> float:
 		float(cfg.get("base_wash_fee", 45.0)),
 		lvl,
 		float(cfg.get("fee_bonus_per_level", 0.18)),
-		get_global_income_multiplier() * hero_mult
+		get_global_income_multiplier() * hero_mult * get_weather_car_wash_multiplier()
 	)
 
 
@@ -1271,7 +1366,7 @@ func get_garage_service_fee() -> float:
 		float(cfg.get("base_service_fee", 75.0)),
 		lvl,
 		float(cfg.get("fee_bonus_per_level", 0.20)),
-		get_global_income_multiplier() * hero_mult
+		get_global_income_multiplier() * hero_mult * get_weather_garage_multiplier()
 	)
 
 

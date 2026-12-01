@@ -61,14 +61,22 @@ text = "X"
 
 [node name="Tabs" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
+
+[node name="BtnTabDaily" type="Button" parent="VBox/Tabs"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"BtnChipActive"
+text = "Hàng ngày"
 
 [node name="BtnTabMissions" type="Button" parent="VBox/Tabs"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_type_variation = &"BtnChipActive"
+theme_type_variation = &"BtnChipInactive"
 text = "Nhiệm vụ"
 
 [node name="BtnTabAch" type="Button" parent="VBox/Tabs"]

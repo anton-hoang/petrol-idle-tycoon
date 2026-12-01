@@ -14,6 +14,7 @@ func initialize(container: Node2D) -> void:
 	_container = container
 	_scene = load(CAR_WASH_SCENE) as PackedScene
 	EventBus.prestige_completed.connect(_on_prestige_completed)
+	EventBus.weather_changed.connect(_on_weather_changed)
 	_spawn_timer = 1.8
 
 
@@ -28,8 +29,14 @@ func _process(delta: float) -> void:
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		var cfg: Dictionary = EconomyManager.economy_config.get("car_wash", {}) as Dictionary
-		_spawn_timer = float(cfg.get("spawn_interval_sec", 7.0)) * randf_range(0.75, 1.15)
+		var w_mult: float = EconomyManager.get_weather_car_wash_spawn_mult()
+		_spawn_timer = maxf(1.5, float(cfg.get("spawn_interval_sec", 7.0)) * w_mult) * randf_range(0.75, 1.15)
 		_spawn_wash_car()
+
+
+func _on_weather_changed(weather_id: String, _dur: float) -> void:
+	if weather_id == "after_rain":
+		_spawn_timer = minf(_spawn_timer, 0.8)
 
 
 func _spawn_wash_car() -> void:

@@ -27,6 +27,8 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var interactive_event_system: InteractiveEventSystem = $Systems/InteractiveEventSystem
 @onready var rival_system: RivalSystem = $Systems/RivalSystem
 @onready var b2b_contract_system: B2BContractSystem = $Systems/B2BContractSystem
+@onready var weather_system: WeatherSystem = $Systems/WeatherSystem
+@onready var daily_system: DailySystem = $Systems/DailySystem
 
 @onready var hud: HUD = $UILayer/HUD
 @onready var event_banner: EventBanner = $UILayer/EventBanner
@@ -95,7 +97,7 @@ func _ready() -> void:
 	tutorial_system.initialize(tutorial_overlay)
 
 	prestige_panel.bind_system(prestige_system, b2b_contract_system)
-	mission_panel.bind_system(mission_system)
+	mission_panel.bind_system(mission_system, daily_system)
 	city_map_panel.bind_system(branch_system)
 	rival_panel.bind_system(rival_system)
 	staff_panel.bind_system(staff_roster_system)
@@ -225,6 +227,13 @@ func _connect_signals() -> void:
 		tab_bar.set_active_tab("empire")
 		_sync_camera_modal_lock()
 	)
+	EventBus.ui_service_minigame_requested.connect(func(mode_id: String) -> void:
+		_hide_all_modals()
+		minigame_panel.set_mode(mode_id)
+		UIFeedbackHelper.animate_sheet_open(minigame_panel)
+		tab_bar.set_active_tab("pump")
+		_sync_camera_modal_lock()
+	)
 	EventBus.ui_ad_boost_requested.connect(_on_ad_boost_requested)
 	EventBus.ui_fuel_popup_requested.connect(func() -> void:
 		if fuel_popup.visible:
@@ -283,6 +292,8 @@ func _connect_signals() -> void:
 	EventBus.b2b_contract_ready.connect(func(_id: String, _t: int) -> void: _refresh_hud_badges())
 	EventBus.b2b_contract_claimed.connect(func(_id: String, _t: int, _b: int, _l: float) -> void: _refresh_hud_badges())
 	EventBus.branch_unlocked.connect(func(_b: String, _c: float) -> void: _refresh_hud_badges())
+	EventBus.daily_updated.connect(func() -> void: _refresh_hud_badges())
+	EventBus.minigame_completed.connect(func(_m: String, _x: float, _r: float) -> void: _refresh_hud_badges())
 	_refresh_hud_badges()
 
 	upgrade_panel.close_requested.connect(_hide_all_modals)
@@ -516,6 +527,8 @@ func _sync_camera_modal_lock() -> void:
 
 func _refresh_hud_badges() -> void:
 	var claimable_missions: int = mission_system.count_claimable() if is_instance_valid(mission_system) else 0
+	if is_instance_valid(daily_system):
+		claimable_missions += daily_system.count_claimable()
 	var staff_alerts: int = GameState.count_thirsty_heroes()
 	for hid: String in EconomyManager.get_hero_ids():
 		if GameState.get_hero_level(hid) == 0 and GameState.money >= EconomyManager.get_hero_hire_cost(hid):
