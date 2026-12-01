@@ -84,7 +84,7 @@ func _emit_weather_toast(weather_id: String) -> void:
 	var title: String = Localization.tr_key(str(info.get("name_key", "weather_sunny")))
 	var eff: String = Localization.tr_key(str(info.get("effect_key", "weather_sunny_effect")))
 	var col: Color = info.get("color", Color("#ffe066")) as Color
-	EventBus.floating_text_requested.emit("%s: %s" % [title, eff], Vector2(288.0, 126.0), col)
+	EventBus.ui_toast_requested.emit(title, eff, col)
 
 
 func _on_event_started(event_id: String, duration_sec: float) -> void:

@@ -30,6 +30,7 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var weather_system: WeatherSystem = $Systems/WeatherSystem
 @onready var daily_system: DailySystem = $Systems/DailySystem
 
+@onready var ui_layer: CanvasLayer = $UILayer
 @onready var hud: HUD = $UILayer/HUD
 @onready var event_banner: EventBanner = $UILayer/EventBanner
 @onready var scene_quick_actions: SceneQuickActions = $UILayer/SceneQuickActions
@@ -54,6 +55,14 @@ const AD_BOOST_DURATION_SEC: float = 1800.0 # 30 minutes
 @onready var mock_ad_label: Label = $UILayer/MockAdOverlay/AdLabel
 
 var _modal_panels: Array[Control] = []
+var _modal_backdrop: ColorRect = null
+var _backdrop_tween: Tween = null
+var _quick_actions_tween: Tween = null
+var _toast_banner: ToastBanner = null
+var _branch_transition: ColorRect = null
+var _branch_transition_label: Label = null
+var _branch_transition_tween: Tween = null
+var _is_initialized: bool = false
 
 
 func _ready() -> void:
@@ -103,8 +112,10 @@ func _ready() -> void:
 	staff_panel.bind_system(staff_roster_system)
 	fuel_popup.bind_system(pump_system)
 	_configure_non_fullscreen_sheets()
+	_build_ux_overlays()
 
 	_connect_signals()
+	_is_initialized = true
 	bottom_sheet.set_tab_bar_height(tab_bar.get_bar_height())
 	get_viewport().size_changed.connect(func() -> void:
 		bottom_sheet.set_tab_bar_height(tab_bar.get_bar_height())
@@ -241,6 +252,7 @@ func _connect_signals() -> void:
 		else:
 			_hide_all_modals()
 			fuel_popup.open_popup()
+		_sync_camera_modal_lock()
 	)
 	EventBus.ui_fame_popup_requested.connect(func() -> void:
 		if fame_popup.visible:
@@ -248,12 +260,43 @@ func _connect_signals() -> void:
 		else:
 			_hide_all_modals()
 			fame_popup.open_popup()
+		_sync_camera_modal_lock()
 	)
+	fuel_popup.visibility_changed.connect(_sync_camera_modal_lock)
+	fame_popup.visibility_changed.connect(_sync_camera_modal_lock)
 	EventBus.ui_scene_tapped.connect(func() -> void:
 		for p: Control in _modal_panels:
 			if is_instance_valid(p) and p.visible:
-				_hide_all_modals()
+				_close_modals_animated()
 				return
+	)
+	EventBus.active_branch_changed.connect(_on_branch_changed_transition)
+	EventBus.mission_completed.connect(func(mid: String) -> void:
+		if not _is_initialized:
+			return
+		var title: String = Localization.tr_key("toast_mission_done_title")
+		var detail: String = Localization.tr_key(mid + "_name")
+		if detail == mid + "_name":
+			detail = Localization.tr_key("toast_mission_done_hint")
+		EventBus.ui_toast_requested.emit(title, detail, Color("#58cf7a"))
+	)
+	EventBus.b2b_contract_ready.connect(func(_cid: String, _tier: int) -> void:
+		if not _is_initialized:
+			return
+		EventBus.ui_toast_requested.emit(
+			Localization.tr_key("toast_b2b_ready_title"),
+			Localization.tr_key("toast_b2b_ready_detail"),
+			Color("#ffe066")
+		)
+	)
+	EventBus.rival_bought_out.connect(func(_bid: String, rname: String) -> void:
+		if not _is_initialized:
+			return
+		EventBus.ui_toast_requested.emit(
+			Localization.tr_key("toast_rival_bought_title"),
+			rname,
+			Color("#ffe066")
+		)
 	)
 	event_banner.visibility_changed_banner.connect(func(shown: bool) -> void:
 		scene_quick_actions.set_banner_visible(shown)
@@ -296,22 +339,22 @@ func _connect_signals() -> void:
 	EventBus.minigame_completed.connect(func(_m: String, _x: float, _r: float) -> void: _refresh_hud_badges())
 	_refresh_hud_badges()
 
-	upgrade_panel.close_requested.connect(_hide_all_modals)
-	staff_panel.close_requested.connect(_hide_all_modals)
-	store_panel.close_requested.connect(_hide_all_modals)
-	city_map_panel.close_requested.connect(_hide_all_modals)
-	rival_panel.close_requested.connect(_hide_all_modals)
-	finance_report_panel.close_requested.connect(_hide_all_modals)
+	upgrade_panel.close_requested.connect(_close_modals_animated)
+	staff_panel.close_requested.connect(_close_modals_animated)
+	store_panel.close_requested.connect(_close_modals_animated)
+	city_map_panel.close_requested.connect(_close_modals_animated)
+	rival_panel.close_requested.connect(_close_modals_animated)
+	finance_report_panel.close_requested.connect(_close_modals_animated)
 	rival_panel.open_upgrades_requested.connect(func() -> void:
 		_hide_all_modals()
 		bottom_sheet.open_sheet(true, true)
 		tab_bar.set_active_tab("upgrades")
 	)
-	prestige_panel.close_requested.connect(_hide_all_modals)
-	mission_panel.close_requested.connect(_hide_all_modals)
-	settings_panel.close_requested.connect(_hide_all_modals)
-	minigame_panel.close_requested.connect(_hide_all_modals)
-	debug_panel.close_requested.connect(_hide_all_modals)
+	prestige_panel.close_requested.connect(_close_modals_animated)
+	mission_panel.close_requested.connect(_close_modals_animated)
+	settings_panel.close_requested.connect(_close_modals_animated)
+	minigame_panel.close_requested.connect(_close_modals_animated)
+	debug_panel.close_requested.connect(_close_modals_animated)
 
 	tutorial_overlay.next_pressed.connect(tutorial_system.advance_step)
 
@@ -431,10 +474,151 @@ func _configure_non_fullscreen_sheets() -> void:
 
 func _toggle_modal(target: Control) -> void:
 	var was_open: bool = target.visible
+	if was_open:
+		_close_modals_animated()
+		return
 	_hide_all_modals()
-	if not was_open:
-		UIFeedbackHelper.animate_sheet_open(target)
+	UIFeedbackHelper.animate_sheet_open(target)
 	_sync_camera_modal_lock()
+
+
+func _close_modals_animated() -> void:
+	var any_animated: bool = false
+	for panel: Control in _modal_panels:
+		if is_instance_valid(panel) and panel.visible:
+			any_animated = true
+			UIFeedbackHelper.animate_sheet_close(panel, func() -> void:
+				_sync_camera_modal_lock()
+			)
+	if is_instance_valid(bottom_sheet) and bottom_sheet.visible:
+		bottom_sheet.close_sheet(true)
+	if is_instance_valid(fuel_popup) and fuel_popup.visible:
+		fuel_popup.visible = false
+	if is_instance_valid(fame_popup) and fame_popup.visible:
+		fame_popup.visible = false
+	if is_instance_valid(tab_bar):
+		tab_bar.set_active_tab("")
+	_set_backdrop_visible(false)
+	_set_quick_actions_visible(true)
+	if not any_animated:
+		_sync_camera_modal_lock()
+
+
+func _build_ux_overlays() -> void:
+	if not is_instance_valid(ui_layer):
+		return
+	# 1. Focused Modal Backdrop Dimmer (index 0: dims world scene behind HUD/TabBar/Sheets)
+	_modal_backdrop = ColorRect.new()
+	_modal_backdrop.name = "ModalBackdrop"
+	_modal_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_backdrop.color = Color(0.06, 0.04, 0.09, 0.50)
+	_modal_backdrop.visible = false
+	_modal_backdrop.modulate.a = 0.0
+	_modal_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal_backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed) or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed):
+			AudioManager.play_sfx("click", 0.04)
+			_close_modals_animated()
+	)
+	ui_layer.add_child(_modal_backdrop)
+	ui_layer.move_child(_modal_backdrop, 0)
+
+	# 2. Top Toast Notification Banner docked right below HUD
+	_toast_banner = ToastBanner.new()
+	_toast_banner.name = "ToastBanner"
+	ui_layer.add_child(_toast_banner)
+
+	# 3. Smooth Branch Map Transition Overlay
+	_branch_transition = ColorRect.new()
+	_branch_transition.name = "BranchTransitionOverlay"
+	_branch_transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_branch_transition.color = Color(0.07, 0.05, 0.11, 0.92)
+	_branch_transition.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_branch_transition.visible = false
+	_branch_transition.modulate.a = 0.0
+	_branch_transition.z_index = 220
+	ui_layer.add_child(_branch_transition)
+
+	var cc: CenterContainer = CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_branch_transition.add_child(cc)
+
+	_branch_transition_label = Label.new()
+	_branch_transition_label.theme = UIThemeHelper.get_pixel_theme()
+	_branch_transition_label.theme_type_variation = &"LabelMoneyHero"
+	_branch_transition_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_branch_transition_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.add_child(_branch_transition_label)
+
+
+func _has_any_modal_open() -> bool:
+	for p: Control in _modal_panels:
+		if is_instance_valid(p) and p.visible:
+			return true
+	if is_instance_valid(fuel_popup) and fuel_popup.visible:
+		return true
+	if is_instance_valid(fame_popup) and fame_popup.visible:
+		return true
+	return false
+
+
+func _set_backdrop_visible(shown: bool) -> void:
+	if not is_instance_valid(_modal_backdrop):
+		return
+	if _backdrop_tween != null and _backdrop_tween.is_valid():
+		_backdrop_tween.kill()
+	if shown:
+		_modal_backdrop.visible = true
+		_backdrop_tween = _modal_backdrop.create_tween()
+		_backdrop_tween.tween_property(_modal_backdrop, "modulate:a", 1.0, 0.16)
+	else:
+		if not _modal_backdrop.visible:
+			return
+		_backdrop_tween = _modal_backdrop.create_tween()
+		_backdrop_tween.tween_property(_modal_backdrop, "modulate:a", 0.0, 0.14)
+		_backdrop_tween.tween_callback(func() -> void:
+			if is_instance_valid(_modal_backdrop):
+				_modal_backdrop.visible = false
+		)
+
+
+func _set_quick_actions_visible(shown: bool) -> void:
+	if not is_instance_valid(scene_quick_actions):
+		return
+	if _quick_actions_tween != null and _quick_actions_tween.is_valid():
+		_quick_actions_tween.kill()
+	if shown:
+		scene_quick_actions.visible = true
+		_quick_actions_tween = scene_quick_actions.create_tween()
+		_quick_actions_tween.tween_property(scene_quick_actions, "modulate:a", 1.0, 0.16)
+	else:
+		_quick_actions_tween = scene_quick_actions.create_tween()
+		_quick_actions_tween.tween_property(scene_quick_actions, "modulate:a", 0.0, 0.12)
+		_quick_actions_tween.tween_callback(func() -> void:
+			if is_instance_valid(scene_quick_actions) and _has_any_modal_open():
+				scene_quick_actions.visible = false
+		)
+
+
+func _on_branch_changed_transition(branch_id: String) -> void:
+	if not _is_initialized or not is_instance_valid(_branch_transition):
+		return
+	var bd: Dictionary = EconomyManager.get_branch_def(branch_id)
+	var bname: String = Localization.tr_key(str(bd.get("name_key", branch_id))) if not bd.is_empty() else branch_id
+	_branch_transition_label.text = "★ " + bname + " ★"
+	if _branch_transition_tween != null and _branch_transition_tween.is_valid():
+		_branch_transition_tween.kill()
+	_branch_transition.visible = true
+	_branch_transition.modulate.a = 0.0
+	_branch_transition_tween = _branch_transition.create_tween()
+	_branch_transition_tween.tween_property(_branch_transition, "modulate:a", 1.0, 0.12)
+	_branch_transition_tween.tween_interval(0.24)
+	_branch_transition_tween.tween_property(_branch_transition, "modulate:a", 0.0, 0.22)
+	_branch_transition_tween.tween_callback(func() -> void:
+		if is_instance_valid(_branch_transition):
+			_branch_transition.visible = false
+	)
 
 
 func _on_ui_building_tapped(building_id: String) -> void:
@@ -518,10 +702,13 @@ func _hide_all_modals() -> void:
 
 
 func _sync_camera_modal_lock() -> void:
+	var modal_open: bool = _has_any_modal_open()
+	_set_backdrop_visible(modal_open)
+	_set_quick_actions_visible(not modal_open)
 	if not is_instance_valid(station_view) or not is_instance_valid(station_view.camera):
 		return
 	# Keep scene tap active while non-fullscreen sheets are open so tapping the visible scene closes them!
-	var hard_lock: bool = offline_popup.visible or mock_ad_overlay.visible
+	var hard_lock: bool = offline_popup.visible or mock_ad_overlay.visible or modal_open
 	station_view.camera.set_modal_open(hard_lock)
 
 
