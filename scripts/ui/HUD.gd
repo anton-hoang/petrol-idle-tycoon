@@ -32,6 +32,8 @@ var _rate_refresh_timer: float = 0.0
 var _fuel_ratio: float = 1.0
 var _fuel_blink_time: float = 0.0
 var _last_money: float = -1.0
+var _displayed_money: float = -1.0
+var _weather_id_visual: String = "sunny"
 
 @onready var top_bar_panel: PanelContainer = $TopBarPanel
 @onready var safe_margin: MarginContainer = $TopBarPanel/SafeMargin
@@ -54,6 +56,7 @@ var _last_money: float = -1.0
 
 var _weather_btn: Button = null
 var _weather_fill: ColorRect = null
+var _weather_icon: Control = null
 var _weather_label: Label = null
 
 
@@ -116,6 +119,17 @@ func _process(delta: float) -> void:
 		_rate_refresh_timer = 0.0
 		_refresh_income_rate()
 
+	# Smooth rolling money counter interpolation
+	if _displayed_money >= 0.0 and GameState != null:
+		var diff: float = GameState.money - _displayed_money
+		if absf(diff) > 0.01:
+			var snap_eps: float = maxf(0.5, absf(GameState.money) * 0.002)
+			if absf(diff) <= snap_eps:
+				_displayed_money = GameState.money
+			else:
+				_displayed_money = lerpf(_displayed_money, GameState.money, minf(1.0, delta * 14.0))
+			money_label.text = NumberFormatter.format_currency(_displayed_money)
+
 	# Blink red fuel bar urgently when below 15%
 	if _fuel_ratio < 0.15:
 		_fuel_blink_time += delta * 8.5
@@ -136,6 +150,7 @@ func get_money_screen_center() -> Vector2:
 
 func refresh_all() -> void:
 	_last_money = GameState.money
+	_displayed_money = GameState.money
 	money_label.text = NumberFormatter.format_currency(GameState.money)
 	_refresh_income_rate()
 	_on_fuel_changed(GameState.fuel_liters, EconomyManager.get_tank_capacity())
@@ -188,9 +203,13 @@ func _emit_money_screen_target() -> void:
 
 
 func _on_money_changed(new_amount: float, delta: float) -> void:
-	money_label.text = NumberFormatter.format_currency(new_amount)
+	if _displayed_money < 0.0:
+		_displayed_money = new_amount
+		money_label.text = NumberFormatter.format_currency(new_amount)
 	if _last_money >= 0.0 and absf(delta) > 0.01:
 		if delta < 0.0:
+			_displayed_money = new_amount
+			money_label.text = NumberFormatter.format_currency(new_amount)
 			UIFeedbackHelper.pop_label(money_label, Color("#ffcf70"))
 		elif delta >= maxf(15.0, _last_money * 0.05):
 			UIFeedbackHelper.pop_label(money_label, Color("#8cf5a8"))
@@ -228,11 +247,11 @@ func _build_weather_pill() -> void:
 	if is_instance_valid(_weather_btn) or not is_instance_valid(status_row):
 		return
 	if is_instance_valid(fame_pill_wrap):
-		fame_pill_wrap.custom_minimum_size = Vector2(114.0, 22.0)
+		fame_pill_wrap.custom_minimum_size = Vector2(106.0, 22.0)
 
 	var wrap: Control = Control.new()
 	wrap.name = "WeatherPillWrap"
-	wrap.custom_minimum_size = Vector2(76.0, 22.0)
+	wrap.custom_minimum_size = Vector2(88.0, 22.0)
 	status_row.add_child(wrap)
 
 	var track: PanelContainer = PanelContainer.new()
@@ -247,13 +266,29 @@ func _build_weather_pill() -> void:
 	_weather_fill.color = Color("#e0a63a")
 	track.add_child(_weather_fill)
 
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 4)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(hb)
+
+	_weather_icon = Control.new()
+	_weather_icon.custom_minimum_size = Vector2(14.0, 14.0)
+	_weather_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_weather_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_icon.draw.connect(_on_draw_weather_icon)
+	hb.add_child(_weather_icon)
+
 	_weather_label = Label.new()
 	_weather_label.theme_type_variation = &"LabelBody"
+	_weather_label.add_theme_color_override("font_color", Color("#fffdf5"))
+	_weather_label.add_theme_color_override("font_shadow_color", Color(0.06, 0.04, 0.10, 0.95))
+	_weather_label.add_theme_constant_override("shadow_offset_x", 1)
+	_weather_label.add_theme_constant_override("shadow_offset_y", 1)
 	_weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_weather_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_weather_label.clip_text = true
 	_weather_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	track.add_child(_weather_label)
+	hb.add_child(_weather_label)
 
 	_weather_btn = Button.new()
 	_weather_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -268,10 +303,50 @@ func _build_weather_pill() -> void:
 		var t: String = Localization.tr_key(str(info.get("name_key", "weather_sunny")))
 		var eff: String = Localization.tr_key(str(info.get("effect_key", "weather_sunny_effect")))
 		var col: Color = info.get("color", Color("#ffe066")) as Color
-		EventBus.floating_text_requested.emit("%s: %s" % [t, eff], Vector2(288.0, 124.0), col)
+		EventBus.ui_toast_requested.emit(t, eff, col)
 	)
 	wrap.add_child(_weather_btn)
 	_refresh_weather_pill(false)
+
+
+func _on_draw_weather_icon() -> void:
+	if not is_instance_valid(_weather_icon):
+		return
+	var c: Vector2 = _weather_icon.size * 0.5
+	match _weather_id_visual:
+		"rain":
+			# Crisp pixel cloud + 3 bright cyan drops
+			_weather_icon.draw_rect(Rect2(c.x - 5.0, c.y - 4.0, 10.0, 4.0), Color("#eef6ff"))
+			_weather_icon.draw_rect(Rect2(c.x - 3.0, c.y - 6.0, 6.0, 2.0), Color("#eef6ff"))
+			_weather_icon.draw_rect(Rect2(c.x - 4.0, c.y + 2.0, 1.5, 3.0), Color("#7ee8ff"))
+			_weather_icon.draw_rect(Rect2(c.x - 0.5, c.y + 3.0, 1.5, 3.0), Color("#7ee8ff"))
+			_weather_icon.draw_rect(Rect2(c.x + 3.0, c.y + 2.0, 1.5, 3.0), Color("#7ee8ff"))
+		"storm":
+			# Dark storm cloud + bright gold lightning bolt
+			_weather_icon.draw_rect(Rect2(c.x - 5.0, c.y - 5.0, 10.0, 4.5), Color("#cfd4e8"))
+			_weather_icon.draw_rect(Rect2(c.x - 3.0, c.y - 6.5, 6.0, 2.0), Color("#cfd4e8"))
+			var bolt: PackedVector2Array = PackedVector2Array([
+				Vector2(c.x + 1.0, c.y - 1.0),
+				Vector2(c.x - 2.0, c.y + 2.5),
+				Vector2(c.x + 0.5, c.y + 2.5),
+				Vector2(c.x - 1.5, c.y + 6.5),
+				Vector2(c.x + 3.0, c.y + 1.5),
+				Vector2(c.x + 0.5, c.y + 1.5),
+			])
+			_weather_icon.draw_colored_polygon(bolt, Color("#ffe066"))
+		"after_rain":
+			# Mini 3-band pixel rainbow arc
+			var rc: Vector2 = Vector2(c.x, c.y + 4.5)
+			_weather_icon.draw_arc(rc, 6.2, PI, TAU, 12, Color("#ff6b6b"), 1.6)
+			_weather_icon.draw_arc(rc, 4.6, PI, TAU, 12, Color("#ffe066"), 1.6)
+			_weather_icon.draw_arc(rc, 3.0, PI, TAU, 12, Color("#63e6be"), 1.6)
+		_:
+			# Sunny warm gold disc + 4 cardinal pixel rays
+			_weather_icon.draw_circle(c, 3.5, Color("#fff3a1"))
+			_weather_icon.draw_rect(Rect2(c.x - 0.8, c.y - 6.5, 1.6, 2.0), Color("#fff3a1"))
+			_weather_icon.draw_rect(Rect2(c.x - 0.8, c.y + 4.5, 1.6, 2.0), Color("#fff3a1"))
+			_weather_icon.draw_rect(Rect2(c.x - 6.5, c.y - 0.8, 2.0, 1.6), Color("#fff3a1"))
+			_weather_icon.draw_rect(Rect2(c.x + 4.5, c.y - 0.8, 2.0, 1.6), Color("#fff3a1"))
 
 
 func _on_weather_changed(_weather_id: String, _dur: float) -> void:
@@ -282,9 +357,12 @@ func _refresh_weather_pill(pop_anim: bool) -> void:
 	if not is_instance_valid(_weather_label) or not is_instance_valid(_weather_fill):
 		return
 	var info: Dictionary = EconomyManager.get_weather_info()
+	_weather_id_visual = str(info.get("id", "sunny"))
 	var col: Color = info.get("color", Color("#e0a63a")) as Color
-	_weather_fill.color = Color(col.r, col.g, col.b, 0.82)
+	_weather_fill.color = Color(col.r, col.g, col.b, 0.85)
 	_weather_label.text = Localization.tr_key(str(info.get("name_key", "weather_sunny")))
+	if is_instance_valid(_weather_icon):
+		_weather_icon.queue_redraw()
 	if pop_anim:
 		UIFeedbackHelper.pop_label(_weather_label, Color("#ffffff"))
 
