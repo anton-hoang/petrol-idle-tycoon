@@ -286,6 +286,72 @@ func run_all() -> void:
 	GameState.from_save_dict(b2b_save)
 	assert_eq(GameState.b2b_total_contracts, 3, "Save/Load restores B2B total contracts")
 	assert_eq(int(GameState.b2b_tiers.get("b2b_airline", 0)), 1, "Save/Load restores per-client B2B tiers")
+
+	# 11. B2B Offline Delivery Progression + New Seating/Branch/B2B Missions
+	GameState.money = 90000000.0
+	for bid_all2: String in EconomyManager.get_branch_ids():
+		GameState.set_branch_level(bid_all2, 1)
+	assert_true(b2b.sign_contract("b2b_taxi_fleet"), "Sign Taxi contract before going offline")
+	var off_sys: OfflineSystem = OfflineSystem.new()
+	var off_res: Dictionary = off_sys.evaluate_offline_interval(1000.0, 1200.0) # 200s away
+	assert_eq(int(off_res.get("b2b_completed_offline", 0)), 1, "Offline elapsed time finishes active B2B contract automatically")
+	assert_true(bool(b2b.get_contract_snapshot("b2b_taxi_fleet")["is_ready"]), "Offline-finished B2B contract is immediately claimable")
+	off_sys.free()
+
+	GameState.store_seating_level = 3
+	assert_eq(int(GameState.get_stat_value("store_seating_level")), 3, "store_seating_level mission stat returns 3")
+	assert_eq(int(GameState.get_stat_value("branches_unlocked")), 5, "branches_unlocked mission stat returns 5")
+	assert_eq(int(GameState.get_stat_value("b2b_contracts_completed")), 3, "b2b_contracts_completed achievement stat returns 3")
+	var msys2: MissionSystem = MissionSystem.new()
+	msys2.load_missions()
+	assert_true(msys2.missions.size() >= 12, "Missions include Mini-Mart seating & 5-branch milestones")
+	assert_true(msys2.achievements.size() >= 11, "Achievements include 3 & 10 B2B contract milestones")
+	assert_true(bool(msys2.get_item_status(msys2.missions[msys2.missions.size() - 1]).get("completed", false)), "5-branch mission is completed")
+	assert_true(bool(msys2.get_item_status(msys2.achievements[msys2.achievements.size() - 2]).get("completed", false)), "3 B2B contracts achievement is completed")
+	msys2.free()
 	b2b.free()
+
+	# 12. 4 Map-Specific Regional Events, Live B2B Convoy Tanker & Gold Badge Skin Shop / Trophy
+	var ev_sys: EventSystem = EventSystem.new()
+	ev_sys._load_events()
+	assert_true("evt_market_morning" in ev_sys.get_eligible_random_event_ids("branch_town"), "Town includes Phiên Chợ Sáng event")
+	assert_true(not ("evt_market_morning" in ev_sys.get_eligible_random_event_ids("branch_ecoport")), "EcoPort excludes Town-only event")
+	assert_true("evt_highway_convoy" in ev_sys.get_eligible_random_event_ids("branch_highway"), "Highway includes Đoàn Container Xuyên Việt")
+	assert_true("evt_office_rush" in ev_sys.get_eligible_random_event_ids("branch_downtown"), "Downtown includes Giờ Cao Điểm Văn Phòng")
+	assert_true("evt_ship_docked" in ev_sys.get_eligible_random_event_ids("branch_ecoport"), "EcoPort includes Tàu Cập Cảng Xanh")
+	ev_sys.free()
+
+	var convoy: B2BConvoyView = B2BConvoyView.new()
+	convoy._ready()
+	assert_true(not convoy.is_active(), "B2B Convoy starts idle")
+	convoy.dispatch_for_contract("b2b_airline")
+	assert_true(convoy.is_active(), "B2B Convoy dispatches Aviation Jet-A1 fueler on contract")
+	for _cs: int in range(120):
+		convoy._process(0.05)
+	assert_eq(int(convoy.phase), int(B2BConvoyView.Phase.LOADING_FUEL), "B2B Convoy arrives at underground tank port to pump fuel")
+	convoy.free()
+
+	GameState.gold_badges = 100
+	var base_mult_cos: float = EconomyManager.get_global_income_multiplier()
+	assert_eq(EconomyManager.get_cosmetic_ids().size(), 8, "8 Gold Badge cosmetic items configured")
+	assert_true(EconomyManager.buy_or_equip_cosmetic("roof_golden"), "Buying Golden Tycoon Roof succeeds")
+	assert_eq(GameState.equipped_roof_skin, "roof_golden", "Golden Tycoon Roof equipped")
+	assert_true(EconomyManager.buy_or_equip_cosmetic("uniform_gold_vip"), "Buying Golden VIP Uniform succeeds")
+	assert_eq(GameState.equipped_uniform_skin, "uniform_gold_vip", "Golden VIP Uniform equipped")
+	assert_true(EconomyManager.buy_or_equip_cosmetic("trophy_tycoon_gold"), "Buying Golden Tycoon Trophy succeeds")
+	assert_true(GameState.trophy_placed, "Golden Tycoon Trophy automatically placed on plaza")
+	assert_true(EconomyManager.get_cosmetic_income_bonus() >= 0.34, "Owned Golden Roof + Trophy grant >= +35% income bonus")
+	assert_true(EconomyManager.get_cosmetic_tip_bonus() >= 0.12, "Owned VIP Uniform + Trophy grant >= +13% tip bonus")
+	GameState.gold_badges = 100 # Compare global multiplier at equal badge count
+	assert_true(EconomyManager.get_global_income_multiplier() > base_mult_cos, "Cosmetics boost global income multiplier")
+
+	var cos_save: Dictionary = GameState.to_save_dict()
+	GameState.reset_for_prestige(1)
+	assert_true(GameState.has_skin("trophy_tycoon_gold") and GameState.trophy_placed, "Prestige preserves purchased skins and placed trophy")
+	GameState.reset_all()
+	assert_true(not GameState.trophy_placed, "Full reset clears placed trophy")
+	GameState.from_save_dict(cos_save)
+	assert_eq(GameState.equipped_roof_skin, "roof_golden", "Save/Load restores equipped_roof_skin")
+	assert_true(GameState.trophy_placed, "Save/Load restores placed Golden Trophy")
 
 	GameState.from_save_dict(saved)

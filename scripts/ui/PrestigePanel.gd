@@ -10,13 +10,15 @@ signal close_requested()
 var prestige_system: PrestigeSystem = null
 var b2b_system: B2BContractSystem = null
 var _confirming: bool = false
-var _active_tab: String = "brand" # "brand" | "b2b"
+var _active_tab: String = "brand" # "brand" | "b2b" | "skins"
 var _b2b_tick_accum: float = 0.0
 
 var _tab_row: HBoxContainer = null
 var _btn_tab_brand: Button = null
 var _btn_tab_b2b: Button = null
+var _btn_tab_skins: Button = null
 var _b2b_container: VBoxContainer = null
+var _skins_container: VBoxContainer = null
 
 @onready var main_vbox: VBoxContainer = $VBox
 @onready var handle_area: Control = $VBox/HandleArea
@@ -87,6 +89,10 @@ func _ready() -> void:
 		if visible:
 			refresh_all()
 	)
+	EventBus.cosmetic_updated.connect(func(_cat: String, _sid: String) -> void:
+		if visible:
+			refresh_all()
+	)
 	EventBus.language_changed.connect(func(_l: String) -> void:
 		if visible:
 			refresh_all()
@@ -121,11 +127,28 @@ func _build_tab_bar_and_b2b_container() -> void:
 	)
 	_tab_row.add_child(_btn_tab_b2b)
 
+	_btn_tab_skins = Button.new()
+	_btn_tab_skins.custom_minimum_size = Vector2(0, 40)
+	_btn_tab_skins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_tab_skins.focus_mode = Control.FOCUS_NONE
+	UIFeedbackHelper.wire_tactile_button(_btn_tab_skins, 10)
+	_btn_tab_skins.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.05)
+		set_tab("skins")
+	)
+	_tab_row.add_child(_btn_tab_skins)
+
 	_b2b_container = VBoxContainer.new()
 	_b2b_container.add_theme_constant_override("separation", 8)
 	_b2b_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_b2b_container.visible = false
 	content_vbox.add_child(_b2b_container)
+
+	_skins_container = VBoxContainer.new()
+	_skins_container.add_theme_constant_override("separation", 8)
+	_skins_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_skins_container.visible = false
+	content_vbox.add_child(_skins_container)
 
 
 func bind_system(ps: PrestigeSystem, b2b: B2BContractSystem = null) -> void:
@@ -135,7 +158,12 @@ func bind_system(ps: PrestigeSystem, b2b: B2BContractSystem = null) -> void:
 
 
 func set_tab(tab_id: String) -> void:
-	_active_tab = "b2b" if tab_id == "b2b" else "brand"
+	if tab_id == "b2b":
+		_active_tab = "b2b"
+	elif tab_id == "skins":
+		_active_tab = "skins"
+	else:
+		_active_tab = "brand"
 	_confirming = false
 	refresh_all()
 
@@ -155,28 +183,36 @@ func refresh_all() -> void:
 		return
 	title_label.text = "%s (%d HH)" % [Localization.tr_key("prestige_title"), GameState.gold_badges]
 
-	# Update 2-tab toggle labels & highlight styles
-	if is_instance_valid(_btn_tab_brand) and is_instance_valid(_btn_tab_b2b):
+	# Update 3-tab toggle labels & highlight styles
+	if is_instance_valid(_btn_tab_brand) and is_instance_valid(_btn_tab_b2b) and is_instance_valid(_btn_tab_skins):
 		_btn_tab_brand.text = Localization.tr_key("empire_tab_brand")
 		var ready_n: int = b2b_system.count_claimable() if b2b_system != null else 0
 		var b2b_lbl: String = Localization.tr_key("empire_tab_b2b")
 		if ready_n > 0:
 			b2b_lbl += " (%d!)" % ready_n
 		_btn_tab_b2b.text = b2b_lbl
+		_btn_tab_skins.text = Localization.tr_key("empire_tab_skins")
 		_btn_tab_brand.theme_type_variation = &"BtnGoldAd" if _active_tab == "brand" else &"BtnNavBlue"
 		_btn_tab_b2b.theme_type_variation = &"BtnGoldAd" if _active_tab == "b2b" else &"BtnNavBlue"
+		_btn_tab_skins.theme_type_variation = &"BtnGoldAd" if _active_tab == "skins" else &"BtnNavBlue"
 
 	var show_brand: bool = (_active_tab == "brand")
+	var show_b2b: bool = (_active_tab == "b2b")
+	var show_skins: bool = (_active_tab == "skins")
 	summary_card.visible = show_brand
 	skills_header.visible = show_brand
 	branches_container.visible = show_brand
 	if is_instance_valid(_b2b_container):
-		_b2b_container.visible = not show_brand
+		_b2b_container.visible = show_b2b
+	if is_instance_valid(_skins_container):
+		_skins_container.visible = show_skins
 
 	if show_brand:
 		_refresh_brand_tab()
-	else:
+	elif show_b2b:
 		_rebuild_b2b_tab()
+	else:
+		_rebuild_skins_tab()
 
 
 func _refresh_brand_tab() -> void:
@@ -428,6 +464,102 @@ func _rebuild_b2b_tab() -> void:
 				main_btn.theme_type_variation = &"BtnBuyGray"
 				main_btn.disabled = true
 		btn_row.add_child(main_btn)
+
+
+func _rebuild_skins_tab() -> void:
+	if not is_instance_valid(_skins_container) or EconomyManager == null:
+		return
+	for ch: Node in _skins_container.get_children():
+		ch.queue_free()
+
+	var sum_card: PanelContainer = PanelContainer.new()
+	sum_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_card.theme_type_variation = &"CardRecommended"
+	_skins_container.add_child(sum_card)
+
+	var sum_lbl: Label = Label.new()
+	sum_lbl.theme_type_variation = &"LabelGoldValue"
+	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sum_lbl.text = Localization.tr_key("skin_shop_summary", {
+		"badges": GameState.gold_badges,
+		"inc": int(roundf(EconomyManager.get_cosmetic_income_bonus() * 100.0)),
+		"tip": int(roundf(EconomyManager.get_cosmetic_tip_bonus() * 100.0))
+	})
+	sum_card.add_child(sum_lbl)
+
+	var sections: Array[Dictionary] = [
+		{"cat": "monument", "title_key": "skin_cat_monument"},
+		{"cat": "roof", "title_key": "skin_cat_roof"},
+		{"cat": "uniform", "title_key": "skin_cat_uniform"}
+	]
+	for sec: Dictionary in sections:
+		var cat: String = str(sec["cat"])
+		var s_hdr: Label = Label.new()
+		s_hdr.theme_type_variation = &"LabelGoldValue"
+		s_hdr.text = "• " + Localization.tr_key(str(sec["title_key"]))
+		_skins_container.add_child(s_hdr)
+
+		for sid: String in EconomyManager.get_cosmetic_ids(cat):
+			var def: Dictionary = EconomyManager.get_cosmetic_def(sid)
+			var owned: bool = EconomyManager.is_cosmetic_owned(sid)
+			var equipped: bool = EconomyManager.is_cosmetic_equipped(sid)
+			var cost: int = int(def.get("badge_cost", 0))
+			var can_buy: bool = (not owned) and (GameState.gold_badges >= cost)
+
+			var card: PanelContainer = PanelContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.theme_type_variation = &"CardRecommended" if (equipped or can_buy) else &"CardUpgrade"
+			_skins_container.add_child(card)
+
+			var row: HBoxContainer = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			card.add_child(row)
+
+			var swatch: ColorRect = ColorRect.new()
+			swatch.custom_minimum_size = Vector2(26, 26)
+			swatch.color = Color(str(def.get("accent", "#ffba38")))
+			row.add_child(swatch)
+
+			var info: VBoxContainer = VBoxContainer.new()
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info.add_theme_constant_override("separation", 2)
+			row.add_child(info)
+
+			var n_lbl: Label = Label.new()
+			n_lbl.theme_type_variation = &"LabelTitle"
+			n_lbl.clip_text = true
+			n_lbl.text = Localization.tr_key(str(def.get("name_key", sid)))
+			info.add_child(n_lbl)
+
+			var d_lbl: Label = Label.new()
+			d_lbl.theme_type_variation = &"LabelMuted"
+			d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d_lbl.text = Localization.tr_key(str(def.get("desc_key", "")))
+			info.add_child(d_lbl)
+
+			var btn: Button = Button.new()
+			btn.custom_minimum_size = Vector2(96, 44)
+			btn.focus_mode = Control.FOCUS_NONE
+			UIFeedbackHelper.wire_tactile_button(btn, 12)
+			if owned:
+				if equipped:
+					btn.text = Localization.tr_key("skin_btn_hide" if cat == "monument" else "skin_btn_equipped")
+					btn.theme_type_variation = &"BtnNavDark" if cat == "monument" else &"BtnBuyGray"
+					btn.disabled = (cat != "monument")
+				else:
+					btn.text = Localization.tr_key("skin_btn_place" if cat == "monument" else "skin_btn_equip")
+					btn.theme_type_variation = &"BtnBuyGreen"
+					btn.disabled = false
+			else:
+				btn.text = "%d HH" % cost
+				btn.theme_type_variation = &"BtnGoldAd" if can_buy else &"BtnBuyGray"
+				btn.disabled = not can_buy
+			btn.pressed.connect(func() -> void:
+				if EconomyManager.buy_or_equip_cosmetic(sid):
+					refresh_all()
+			)
+			row.add_child(btn)
 
 
 func _rebuild_skill_tree() -> void:

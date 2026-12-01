@@ -218,6 +218,13 @@ func _connect_signals() -> void:
 		UIFeedbackHelper.animate_sheet_open(finance_report_panel)
 		_sync_camera_modal_lock()
 	)
+	EventBus.ui_b2b_contracts_requested.connect(func() -> void:
+		_hide_all_modals()
+		prestige_panel.set_tab("b2b")
+		UIFeedbackHelper.animate_sheet_open(prestige_panel)
+		tab_bar.set_active_tab("empire")
+		_sync_camera_modal_lock()
+	)
 	EventBus.ui_ad_boost_requested.connect(_on_ad_boost_requested)
 	EventBus.ui_fuel_popup_requested.connect(func() -> void:
 		if fuel_popup.visible:
@@ -267,6 +274,7 @@ func _connect_signals() -> void:
 	EventBus.staff_tea_served.connect(func(_h: String, _d: float) -> void: _refresh_hud_badges())
 	EventBus.staff_updated.connect(func() -> void: _refresh_hud_badges())
 	EventBus.store_land_expanded.connect(func(_l: int, _c: float) -> void: _refresh_hud_badges())
+	EventBus.store_seating_upgraded.connect(func(_l: int, _c: float) -> void: _refresh_hud_badges())
 	EventBus.map_land_upgraded.connect(func(_p: String, _l: int, _c: float) -> void: _refresh_hud_badges())
 	EventBus.fuel_type_unlocked.connect(func(_f: String, _c: float) -> void: _refresh_hud_badges())
 	EventBus.reputation_changed.connect(func(_s: int, _t: int, _u: bool) -> void: _refresh_hud_badges())

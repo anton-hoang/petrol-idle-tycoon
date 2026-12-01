@@ -84,19 +84,38 @@ func _process(delta: float) -> void:
 			_schedule_next_event()
 
 
-func trigger_random_event() -> void:
+func get_eligible_random_event_ids(branch_id: String = "") -> Array[String]:
+	var active_bid: String = branch_id if not branch_id.is_empty() else (GameState.active_branch_id if GameState != null else "branch_village")
 	var stage_evts: Array = EconomyManager.stage_config.get("event_ids", []) as Array
-	var pool_ids: Array[String] = []
-	var weights: Array[float] = []
-	var total: float = 0.0
+	var out: Array[String] = []
 	for raw_id: Variant in stage_evts:
 		var eid: String = str(raw_id)
 		var def: Dictionary = events_by_id.get(eid, {}) as Dictionary
 		if bool(def.get("random_eligible", false)):
-			var w: float = float(def.get("weight", 1.0))
-			pool_ids.append(eid)
-			weights.append(w)
-			total += w
+			var req_b: String = str(def.get("branch_id", ""))
+			if req_b.is_empty() or req_b == active_bid:
+				out.append(eid)
+	# Also include branch-exclusive regional signature events matching the active map!
+	for eid_k: Variant in events_by_id.keys():
+		var eid_s: String = str(eid_k)
+		if eid_s in out:
+			continue
+		var def2: Dictionary = events_by_id[eid_s] as Dictionary
+		var req_b2: String = str(def2.get("branch_id", ""))
+		if bool(def2.get("random_eligible", false)) and not req_b2.is_empty() and req_b2 == active_bid:
+			out.append(eid_s)
+	return out
+
+
+func trigger_random_event() -> void:
+	var pool_ids: Array[String] = get_eligible_random_event_ids()
+	var weights: Array[float] = []
+	var total: float = 0.0
+	for eid: String in pool_ids:
+		var def: Dictionary = events_by_id.get(eid, {}) as Dictionary
+		var w: float = float(def.get("weight", 1.0))
+		weights.append(w)
+		total += w
 	if pool_ids.is_empty() or total <= 0.0:
 		return
 	var roll: float = randf() * total
@@ -129,6 +148,11 @@ func trigger_event(event_id: String) -> void:
 
 	if bool(effects.get("spawn_vip_immediately", false)) and spawner != null:
 		spawner.spawn_vehicle("vip_car")
+
+	var spawn_list: Array = effects.get("spawn_vehicles", []) as Array
+	if spawner != null and not spawn_list.is_empty():
+		for raw_vid: Variant in spawn_list:
+			spawner.spawn_vehicle(str(raw_vid))
 
 	if event_id == "inspector":
 		inspector_taps_left = int(effects.get("taps_required", 5))

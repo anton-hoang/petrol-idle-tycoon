@@ -15,6 +15,10 @@ var branch_system: BranchSystem = null
 var selected_branch_id: String = "branch_village"
 var _pin_buttons: Dictionary = {} # branch_id -> Button
 var _branch_cards: Dictionary = {} # branch_id -> Dictionary of widgets
+var _b2b_banner_card: PanelContainer = null
+var _b2b_banner_title: Label = null
+var _b2b_banner_desc: Label = null
+var _b2b_banner_btn: Button = null
 
 var _tex_pin_locked: Texture2D = null
 var _tex_pin_owned: Texture2D = null
@@ -75,6 +79,40 @@ func _build_pins_and_cards() -> void:
 		child.queue_free()
 	_pin_buttons.clear()
 	_branch_cards.clear()
+
+	# Quick B2B Endgame Contracts shortcut banner (auto-shown once player owns all 5/5 branches!)
+	_b2b_banner_card = PanelContainer.new()
+	_b2b_banner_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_b2b_banner_card.theme_type_variation = &"CardRecommended"
+	_b2b_banner_card.visible = false
+	branch_list.add_child(_b2b_banner_card)
+
+	var bv: VBoxContainer = VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 5)
+	_b2b_banner_card.add_child(bv)
+
+	_b2b_banner_title = Label.new()
+	_b2b_banner_title.theme_type_variation = &"LabelGoldValue"
+	_b2b_banner_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bv.add_child(_b2b_banner_title)
+
+	_b2b_banner_desc = Label.new()
+	_b2b_banner_desc.theme_type_variation = &"LabelBody"
+	_b2b_banner_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bv.add_child(_b2b_banner_desc)
+
+	_b2b_banner_btn = Button.new()
+	_b2b_banner_btn.custom_minimum_size = Vector2(0, 44)
+	_b2b_banner_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_b2b_banner_btn.focus_mode = Control.FOCUS_NONE
+	_b2b_banner_btn.theme_type_variation = &"BtnGoldAd"
+	UIFeedbackHelper.wire_tactile_button(_b2b_banner_btn, 12)
+	_b2b_banner_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("click", 0.06)
+		if EventBus != null:
+			EventBus.ui_b2b_contracts_requested.emit()
+	)
+	bv.add_child(_b2b_banner_btn)
 
 	var ids: Array[String] = EconomyManager.get_branch_ids()
 	for idx: int in range(ids.size()):
@@ -199,6 +237,14 @@ func refresh_all() -> void:
 		"total": ids.size(),
 		"rate": NumberFormatter.format_currency(total_rate)
 	})
+
+	if is_instance_valid(_b2b_banner_card):
+		var req_b2b: int = EconomyManager.get_b2b_unlock_branches_required()
+		_b2b_banner_card.visible = (owned >= req_b2b)
+		if _b2b_banner_card.visible:
+			_b2b_banner_title.text = Localization.tr_key("map_b2b_banner_title")
+			_b2b_banner_desc.text = Localization.tr_key("map_b2b_banner_desc")
+			_b2b_banner_btn.text = Localization.tr_key("map_b2b_banner_btn")
 
 	for idx: int in range(ids.size()):
 		var bid: String = ids[idx]

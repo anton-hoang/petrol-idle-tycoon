@@ -36,6 +36,9 @@ var _map_land_plots: Dictionary = {} # plot_id -> MapLandPlotView
 var _ambient_traffic: AmbientBoulevardTraffic = null
 var _ambient_trees: AmbientSwayTrees = null
 var _truck_park_traffic: TruckParkTraffic = null
+var _b2b_convoy: B2BConvoyView = null
+var _tycoon_trophy: TycoonTrophyView = null
+var _roof_skin_overlay: Node2D = null
 var _canopy_tier: int = 1
 var _active_branch_roof_path: String = "res://assets/sprites/buildings/bld_roof_branch_village_01.png"
 
@@ -101,6 +104,11 @@ func _ready() -> void:
 			_store_expansion_plot.refresh_visual()
 		_refresh_upgrade_alert_bubbles()
 	)
+	EventBus.cosmetic_updated.connect(func(_cat: String, _sid: String) -> void:
+		_update_canopy_visual(GameState.get_upgrade_level("canopy"), false)
+		if is_instance_valid(_tycoon_trophy):
+			_tycoon_trophy.refresh_visual()
+	)
 	EventBus.map_land_upgraded.connect(_on_map_land_upgraded)
 	EventBus.language_changed.connect(func(_l: String) -> void:
 		for ov: Variant in _lock_overlays.values():
@@ -138,6 +146,14 @@ func get_truck_park_traffic() -> TruckParkTraffic:
 
 func get_store_expansion_plot() -> StoreExpansionPlot:
 	return _store_expansion_plot
+
+
+func get_b2b_convoy_view() -> B2BConvoyView:
+	return _b2b_convoy
+
+
+func get_tycoon_trophy_view() -> TycoonTrophyView:
+	return _tycoon_trophy
 
 
 func apply_branch_theme(branch_id: String) -> void:
@@ -232,6 +248,8 @@ func refresh_all_visual_upgrades() -> void:
 			(mp as MapLandPlotView).refresh_visual()
 	if is_instance_valid(_truck_park_traffic):
 		_truck_park_traffic.refresh_bays()
+	if is_instance_valid(_tycoon_trophy):
+		_tycoon_trophy.refresh_visual()
 	for p: Pump in get_pump_nodes():
 		p._load_tier_textures(false)
 	_refresh_lock_overlays()
@@ -248,9 +266,13 @@ func _build_visual_progression_layers() -> void:
 	ground_layer.add_child(_ground_tier_overlay)
 	ground_layer.move_child(_ground_tier_overlay, plaza_bg.get_index() + 1)
 
-	# 2. Tier 3 Canopy chasing LED perimeter strip + night signage bloom
+	# 2. Tier 3 Canopy chasing LED perimeter strip + night signage bloom + equipped Roof Skin overlay
 	_canopy_led_strip = CanopyLedStrip.new()
 	canopy_overlay.add_child(_canopy_led_strip)
+	_roof_skin_overlay = Node2D.new()
+	_roof_skin_overlay.z_index = 2
+	_roof_skin_overlay.draw.connect(_on_draw_roof_skin_trim)
+	canopy_overlay.add_child(_roof_skin_overlay)
 
 	# 3. Live dynamic LED fuel price & 3-tier sprite controller on PriceTotem
 	if is_instance_valid(totem_sprite):
@@ -280,6 +302,10 @@ func _build_visual_progression_layers() -> void:
 	ysort_world.add_child(_ambient_traffic)
 	_truck_park_traffic = TruckParkTraffic.new()
 	ysort_world.add_child(_truck_park_traffic)
+	_b2b_convoy = B2BConvoyView.new()
+	ysort_world.add_child(_b2b_convoy)
+	_tycoon_trophy = TycoonTrophyView.new()
+	ysort_world.add_child(_tycoon_trophy)
 	EventBus.rival_bought_out.connect(func(_bid: String, _rname: String) -> void:
 		if is_instance_valid(_rival_station_view):
 			var fx: ConstructionUnlockFX = ConstructionUnlockFX.new()
@@ -305,6 +331,13 @@ func _update_canopy_visual(canopy_lvl: int, animate_bounce: bool = false) -> voi
 	if ResourceLoader.exists(roof_path):
 		canopy_sprite.texture = load(roof_path) as Texture2D
 
+	var skin_id: String = GameState.equipped_roof_skin if GameState != null else "roof_default"
+	var skin_def: Dictionary = EconomyManager.get_cosmetic_def(skin_id) if EconomyManager != null else {}
+	canopy_sprite.modulate = Color(str(skin_def.get("tint", "#ffffff")))
+	if is_instance_valid(_roof_skin_overlay):
+		_roof_skin_overlay.visible = (skin_id != "roof_default" and not skin_def.is_empty())
+		_roof_skin_overlay.queue_redraw()
+
 	if is_instance_valid(_canopy_led_strip):
 		_canopy_led_strip.set_tier(new_tier)
 
@@ -317,6 +350,35 @@ func _update_canopy_visual(canopy_lvl: int, animate_bounce: bool = false) -> voi
 func _update_ground_visual() -> void:
 	if is_instance_valid(_ground_tier_overlay):
 		_ground_tier_overlay.set_tier(EconomyManager.get_station_ground_tier())
+
+
+func _on_draw_roof_skin_trim() -> void:
+	if GameState == null or EconomyManager == null:
+		return
+	var sid: String = GameState.equipped_roof_skin
+	if sid == "roof_default":
+		return
+	var def: Dictionary = EconomyManager.get_cosmetic_def(sid)
+	var acc: Color = Color(str(def.get("accent", "#ffd24c")))
+	# Crisp prestige trim strips along the player station roof fascia (x=240..446, y=68..156)
+	_roof_skin_overlay.draw_rect(Rect2(242.0, 68.0, 202.0, 4.0), acc, true)
+	_roof_skin_overlay.draw_rect(Rect2(242.0, 152.0, 202.0, 3.0), acc, true)
+	if sid == "roof_golden":
+		# Sculpted gold crown emblem centered on roof peak
+		_roof_skin_overlay.draw_rect(Rect2(332.0, 60.0, 22.0, 9.0), Color("#ffd24c"), true)
+		_roof_skin_overlay.draw_rect(Rect2(332.0, 56.0, 5.0, 4.0), Color("#fff2a6"), true)
+		_roof_skin_overlay.draw_rect(Rect2(340.5, 54.0, 5.0, 6.0), Color("#fff2a6"), true)
+		_roof_skin_overlay.draw_rect(Rect2(349.0, 56.0, 5.0, 4.0), Color("#fff2a6"), true)
+		_roof_skin_overlay.draw_rect(Rect2(332.0, 60.0, 22.0, 9.0), Color("#252130"), false, 1.2)
+	elif sid == "roof_cyber_neon":
+		# Dual cyberpunk cyan & magenta neon light rails
+		_roof_skin_overlay.draw_rect(Rect2(246.0, 74.0, 194.0, 2.5), Color("#54e6ff", 0.92), true)
+		_roof_skin_overlay.draw_rect(Rect2(246.0, 148.0, 194.0, 2.5), Color("#ff4de1", 0.92), true)
+	elif sid == "roof_eco_solar":
+		# Glowing emerald solar cell grid bars across roof
+		for sx: int in range(254, 434, 22):
+			_roof_skin_overlay.draw_rect(Rect2(float(sx), 76.0, 16.0, 10.0), Color("#216b58", 0.85), true)
+			_roof_skin_overlay.draw_rect(Rect2(float(sx), 76.0, 16.0, 10.0), Color("#58f2b2", 0.9), false, 1.0)
 
 
 func _bounce_node(node: Node2D, squash: Vector2 = Vector2(1.16, 0.84)) -> void:

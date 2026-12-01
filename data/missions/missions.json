@@ -89,6 +89,24 @@
       "target_value": 3,
       "reward_type": "money",
       "reward_amount": 1200.0
+    },
+    {
+      "id": "m_seating_lv3",
+      "type": "mission",
+      "name_key": "mis_seating_lv3_name",
+      "target_stat": "store_seating_level",
+      "target_value": 3,
+      "reward_type": "money",
+      "reward_amount": 4500.0
+    },
+    {
+      "id": "m_unlock_5_branches",
+      "type": "mission",
+      "name_key": "mis_unlock_5_branches_name",
+      "target_stat": "branches_unlocked",
+      "target_value": 5,
+      "reward_type": "badges",
+      "reward_amount": 3.0
     }
   ],
   "achievements": [
@@ -172,6 +190,24 @@
       "target_value": 3,
       "reward_type": "badges",
       "reward_amount": 2.0
+    },
+    {
+      "id": "ach_b2b_3",
+      "type": "achievement",
+      "name_key": "ach_b2b_3_name",
+      "target_stat": "b2b_contracts_completed",
+      "target_value": 3,
+      "reward_type": "badges",
+      "reward_amount": 5.0
+    },
+    {
+      "id": "ach_b2b_10",
+      "type": "achievement",
+      "name_key": "ach_b2b_10_name",
+      "target_stat": "b2b_contracts_completed",
+      "target_value": 10,
+      "reward_type": "badges",
+      "reward_amount": 15.0
     }
   ]
 }

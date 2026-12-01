@@ -18,7 +18,7 @@ func run_all() -> void:
 	assert_approx(econ_script.compute_fever_duration(20.0, 3.0, 0), 20.0, 0.01, "Lv0 Tea Bar Fever = 20s")
 	assert_approx(econ_script.compute_fever_duration(20.0, 3.0, 4), 32.0, 0.01, "Lv4 Tea Bar Fever = 32s")
 
-	# 3. Save v3 -> v4 migration preserves branches and initializes staff roster
+	# 3. Save v3 -> v5 migration preserves branches and initializes staff roster + store shelves
 	var v3_save: Dictionary = {
 		"save_version": 3,
 		"state": {
@@ -26,8 +26,9 @@ func run_all() -> void:
 			"branch_levels": {"branch_village": 2, "branch_town": 1}
 		}
 	}
-	var v4: Dictionary = save_script.migrate_save_data(v3_save)
-	assert_eq(int(v4.get("save_version", 0)), 4, "Migrates v3 -> v4")
-	var st: Dictionary = v4.get("state", {}) as Dictionary
-	assert_true(st.has("staff_roster_levels"), "v4 state has staff_roster_levels")
-	assert_eq(int(st.get("tea_bar_level", -1)), 0, "v4 state initializes tea_bar_level to 0")
+	var v5: Dictionary = save_script.migrate_save_data(v3_save)
+	assert_eq(int(v5.get("save_version", 0)), 5, "Migrates v3 -> v5")
+	var st: Dictionary = v5.get("state", {}) as Dictionary
+	assert_true(st.has("staff_roster_levels"), "v5 state has staff_roster_levels")
+	assert_eq(int(st.get("tea_bar_level", -1)), 0, "v5 state initializes tea_bar_level to 0")
+	assert_true(st.has("store_shelf_levels"), "v5 state has store_shelf_levels")

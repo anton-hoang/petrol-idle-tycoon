@@ -38,6 +38,8 @@ var map_plot_order: Array[String] = []
 var b2b_config: Dictionary = {}
 var b2b_contracts_by_id: Dictionary = {}
 var b2b_contract_order: Array[String] = []
+var cosmetics_by_id: Dictionary = {}
+var cosmetic_order: Array[String] = []
 var featured_shelf_bonus_mult: float = 1.25
 var rush_hour_config: Dictionary = {}
 var interactive_events_config: Dictionary = {}
@@ -108,6 +110,17 @@ func reload_all_data(stage_id: String = "stage_1") -> void:
 			if not cid.is_empty():
 				b2b_contracts_by_id[cid] = bcd
 				b2b_contract_order.append(cid)
+
+	cosmetics_by_id.clear()
+	cosmetic_order.clear()
+	var cos_doc: Dictionary = DataLoader.load_json("res://data/cosmetics/skins.json")
+	for co_raw: Variant in (cos_doc.get("items", []) as Array):
+		if typeof(co_raw) == TYPE_DICTIONARY:
+			var cod: Dictionary = co_raw as Dictionary
+			var co_id: String = str(cod.get("id", ""))
+			if not co_id.is_empty():
+				cosmetics_by_id[co_id] = cod
+				cosmetic_order.append(co_id)
 
 	upgrades_by_id.clear()
 	upgrade_order.clear()
@@ -1101,7 +1114,7 @@ func get_prestige_multiplier() -> float:
 
 func get_global_income_multiplier() -> float:
 	var mult: float = get_prestige_multiplier()
-	mult *= (1.0 + get_skill_effect_total("global_income_mult") + get_branch_empire_bonus("global_income_mult") + get_b2b_milestone_income_bonus())
+	mult *= (1.0 + get_skill_effect_total("global_income_mult") + get_branch_empire_bonus("global_income_mult") + get_b2b_milestone_income_bonus() + get_cosmetic_income_bonus())
 	if GameState != null:
 		var cashier_lvl: int = GameState.get_upgrade_level("cashier")
 		if cashier_lvl > 0:
@@ -1128,7 +1141,7 @@ func calculate_vehicle_income(vehicle_id: String) -> float:
 		return 0.0
 	var liters: float = float(vdef.get("liters", 2.0))
 	var v_mult: float = float(vdef.get("price_multiplier", 1.0))
-	var tip_bonus: float = float(vdef.get("tip_bonus", 0.0)) + get_fame_tip_bonus() + get_map_land_tip_bonus()
+	var tip_bonus: float = float(vdef.get("tip_bonus", 0.0)) + get_fame_tip_bonus() + get_map_land_tip_bonus() + get_cosmetic_tip_bonus()
 	var tip_skill_mult: float = 1.0 + get_skill_effect_total("tip_mult")
 	var fuel_type: String = get_vehicle_effective_fuel_type(vehicle_id)
 	var fuel_price: float = get_fuel_type_effective_price(fuel_type)
@@ -2166,6 +2179,95 @@ func get_b2b_milestone_info() -> Dictionary:
 
 func get_b2b_milestone_income_bonus() -> float:
 	return float(get_b2b_milestone_info().get("income_bonus", 0.0))
+
+
+# =============================================================================
+# GOLD BADGE SKIN SHOP & GOLDEN TYCOON MONUMENT
+# =============================================================================
+
+func get_cosmetic_ids(category: String = "") -> Array[String]:
+	if category.is_empty():
+		return cosmetic_order.duplicate()
+	var out: Array[String] = []
+	for sid: String in cosmetic_order:
+		if str((cosmetics_by_id[sid] as Dictionary).get("category", "")) == category:
+			out.append(sid)
+	return out
+
+
+func get_cosmetic_def(skin_id: String) -> Dictionary:
+	return cosmetics_by_id.get(skin_id, {}) as Dictionary
+
+
+func is_cosmetic_owned(skin_id: String) -> bool:
+	var def: Dictionary = get_cosmetic_def(skin_id)
+	if def.is_empty():
+		return false
+	if int(def.get("badge_cost", 0)) <= 0:
+		return true
+	return GameState != null and GameState.has_skin(skin_id)
+
+
+func is_cosmetic_equipped(skin_id: String) -> bool:
+	if GameState == null or not is_cosmetic_owned(skin_id):
+		return false
+	var cat: String = str(get_cosmetic_def(skin_id).get("category", ""))
+	match cat:
+		"roof":
+			return GameState.equipped_roof_skin == skin_id
+		"uniform":
+			return GameState.equipped_uniform_skin == skin_id
+		"monument":
+			return GameState.trophy_placed
+		_:
+			return false
+
+
+func buy_or_equip_cosmetic(skin_id: String) -> bool:
+	if GameState == null or not cosmetics_by_id.has(skin_id):
+		return false
+	var def: Dictionary = cosmetics_by_id[skin_id] as Dictionary
+	var cat: String = str(def.get("category", ""))
+	if not is_cosmetic_owned(skin_id):
+		var cost: int = int(def.get("badge_cost", 0))
+		if cost > 0 and not GameState.spend_badges(cost):
+			return false
+		if not (skin_id in GameState.unlocked_skins):
+			GameState.unlocked_skins.append(skin_id)
+	match cat:
+		"roof":
+			GameState.equipped_roof_skin = skin_id
+		"uniform":
+			GameState.equipped_uniform_skin = skin_id
+		"monument":
+			GameState.trophy_placed = not GameState.trophy_placed if is_cosmetic_equipped(skin_id) else true
+	if EventBus != null:
+		EventBus.cosmetic_updated.emit(cat, skin_id)
+	if AudioManager != null:
+		AudioManager.play_sfx("upgrade", 0.05)
+	if SaveManager != null:
+		SaveManager.save_game()
+	return true
+
+
+func get_cosmetic_income_bonus() -> float:
+	if GameState == null:
+		return 0.0
+	var total: float = 0.0
+	for sid: String in cosmetic_order:
+		if is_cosmetic_owned(sid):
+			total += float((cosmetics_by_id[sid] as Dictionary).get("income_bonus", 0.0))
+	return total
+
+
+func get_cosmetic_tip_bonus() -> float:
+	if GameState == null:
+		return 0.0
+	var total: float = 0.0
+	for sid: String in cosmetic_order:
+		if is_cosmetic_owned(sid):
+			total += float((cosmetics_by_id[sid] as Dictionary).get("tip_bonus", 0.0))
+	return total
 
 
 # =============================================================================

@@ -1,0 +1,100 @@
+{
+  "items": [
+    {
+      "id": "roof_default",
+      "category": "roof",
+      "name_key": "skin_roof_default_name",
+      "desc_key": "skin_roof_default_desc",
+      "icon": "ui_icon_canopy_0",
+      "badge_cost": 0,
+      "tint": "#ffffff",
+      "accent": "#ffba38",
+      "income_bonus": 0.0,
+      "tip_bonus": 0.0
+    },
+    {
+      "id": "roof_golden",
+      "category": "roof",
+      "name_key": "skin_roof_golden_name",
+      "desc_key": "skin_roof_golden_desc",
+      "icon": "ui_icon_badge_0",
+      "badge_cost": 12,
+      "tint": "#ffe082",
+      "accent": "#ffd24c",
+      "income_bonus": 0.10,
+      "tip_bonus": 0.0
+    },
+    {
+      "id": "roof_cyber_neon",
+      "category": "roof",
+      "name_key": "skin_roof_cyber_name",
+      "desc_key": "skin_roof_cyber_desc",
+      "icon": "ui_icon_sign_0",
+      "badge_cost": 18,
+      "tint": "#c4a8ff",
+      "accent": "#ff4de1",
+      "income_bonus": 0.15,
+      "tip_bonus": 0.0
+    },
+    {
+      "id": "roof_eco_solar",
+      "category": "roof",
+      "name_key": "skin_roof_eco_name",
+      "desc_key": "skin_roof_eco_desc",
+      "icon": "ui_icon_prestige_0",
+      "badge_cost": 15,
+      "tint": "#a8f5d6",
+      "accent": "#4ee8a8",
+      "income_bonus": 0.12,
+      "tip_bonus": 0.0
+    },
+    {
+      "id": "uniform_default",
+      "category": "uniform",
+      "name_key": "skin_uniform_default_name",
+      "desc_key": "skin_uniform_default_desc",
+      "icon": "ui_icon_worker_0",
+      "badge_cost": 0,
+      "tint": "#ffffff",
+      "accent": "#ffffff",
+      "income_bonus": 0.0,
+      "tip_bonus": 0.0
+    },
+    {
+      "id": "uniform_gold_vip",
+      "category": "uniform",
+      "name_key": "skin_uniform_gold_name",
+      "desc_key": "skin_uniform_gold_desc",
+      "icon": "ui_icon_badge_0",
+      "badge_cost": 10,
+      "tint": "#ffe699",
+      "accent": "#ffba38",
+      "income_bonus": 0.0,
+      "tip_bonus": 0.08
+    },
+    {
+      "id": "uniform_cyber_crew",
+      "category": "uniform",
+      "name_key": "skin_uniform_cyber_name",
+      "desc_key": "skin_uniform_cyber_desc",
+      "icon": "ui_icon_worker_0",
+      "badge_cost": 14,
+      "tint": "#a6f0ff",
+      "accent": "#54e6ff",
+      "income_bonus": 0.0,
+      "tip_bonus": 0.12
+    },
+    {
+      "id": "trophy_tycoon_gold",
+      "category": "monument",
+      "name_key": "skin_trophy_gold_name",
+      "desc_key": "skin_trophy_gold_desc",
+      "icon": "ui_icon_prestige_0",
+      "badge_cost": 25,
+      "tint": "#ffe066",
+      "accent": "#ffba38",
+      "income_bonus": 0.25,
+      "tip_bonus": 0.05
+    }
+  ]
+}

@@ -20,7 +20,7 @@ func run_all() -> void:
 	}
 	assert_true(sm.save_game(sample_state), "First save succeeds")
 	var loaded: Dictionary = sm.load_game(false)
-	assert_eq(int(loaded.get("save_version", 0)), 3, "Save version is 3")
+	assert_eq(int(loaded.get("save_version", 0)), 5, "Save version is 5")
 	var st: Dictionary = loaded.get("state", {}) as Dictionary
 	assert_approx(float(st.get("money", 0.0)), 12345.5, 0.01, "Money persisted accurately")
 	assert_eq(int(st.get("gold_badges", 0)), 7, "Badges persisted accurately")
@@ -37,7 +37,7 @@ func run_all() -> void:
 	var rec_state: Dictionary = recovered.get("state", {}) as Dictionary
 	assert_approx(float(rec_state.get("money", 0.0)), 12345.5, 0.01, "Corrupted primary recovers previous valid backup")
 
-	# 3. Migration v1 -> v3
+	# 3. Migration v1 -> v5
 	var legacy_v1: Dictionary = {
 		"save_version": 1,
 		"state": {
@@ -46,12 +46,14 @@ func run_all() -> void:
 		}
 	}
 	var migrated: Dictionary = save_script.migrate_save_data(legacy_v1)
-	assert_eq(int(migrated.get("save_version", 0)), 3, "Migrated version becomes 3")
+	assert_eq(int(migrated.get("save_version", 0)), 5, "Migrated version becomes 5")
 	var mig_state: Dictionary = migrated.get("state", {}) as Dictionary
 	assert_approx(float(mig_state.get("money", 0.0)), 555.0, 0.01, "Legacy cash migrated to money")
 	assert_eq(int(mig_state.get("gold_badges", 0)), 4, "Legacy badges migrated to gold_badges")
 	assert_true(mig_state.has("settings"), "Settings initialized on migration")
 	assert_true(mig_state.has("branch_levels"), "City branch_levels initialized on v3 migration")
+	assert_true(mig_state.has("staff_roster_levels"), "Staff roster initialized on v4 migration")
+	assert_true(mig_state.has("store_shelf_levels"), "Store shelves initialized on v5 migration")
 
 	sm.delete_save()
 	sm.free()

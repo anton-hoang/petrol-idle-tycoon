@@ -56,7 +56,10 @@ var b2b_total_badges: int = 0
 var b2b_tiers: Dictionary = {} # contract_id -> int completed count
 var b2b_active: Dictionary = {} # contract_id -> active contract runtime dict
 var claimed_missions: Dictionary = {} # mission_id -> true
-var unlocked_skins: Array[String] = ["default"]
+var unlocked_skins: Array[String] = ["default", "roof_default", "uniform_default"]
+var equipped_roof_skin: String = "roof_default"
+var equipped_uniform_skin: String = "uniform_default"
+var trophy_placed: bool = false
 var tutorial_step: int = 0
 var tutorial_completed: bool = false
 
@@ -300,6 +303,10 @@ func add_fuel(liters: float, cost: float = 0.0) -> float:
 	return added
 
 
+func has_skin(skin_id: String) -> bool:
+	return skin_id in unlocked_skins
+
+
 func add_badges(amount: int) -> void:
 	if amount == 0:
 		return
@@ -342,6 +349,12 @@ func get_stat_value(stat_key: String) -> float:
 			return float(prestige_count)
 		"store_land_level":
 			return float(store_land_level)
+		"store_seating_level":
+			return float(store_seating_level)
+		"branches_unlocked":
+			return float(get_unlocked_branch_count())
+		"b2b_contracts_completed":
+			return float(b2b_total_contracts)
 		"map_plots_owned":
 			return float(get_map_plots_owned_count())
 		"fuel_types_unlocked":
@@ -468,7 +481,10 @@ func reset_all() -> void:
 	vehicles_served_total = 0
 	vips_served_total = 0
 	claimed_missions.clear()
-	unlocked_skins = ["default"]
+	unlocked_skins = ["default", "roof_default", "uniform_default"]
+	equipped_roof_skin = "roof_default"
+	equipped_uniform_skin = "uniform_default"
+	trophy_placed = false
 	tutorial_step = 0
 	tutorial_completed = false
 	ad_boost_remaining_sec = 0.0
@@ -525,6 +541,9 @@ func to_save_dict() -> Dictionary:
 		"b2b_active": b2b_active.duplicate(true),
 		"claimed_missions": claimed_missions.duplicate(true),
 		"unlocked_skins": unlocked_skins.duplicate(),
+		"equipped_roof_skin": equipped_roof_skin,
+		"equipped_uniform_skin": equipped_uniform_skin,
+		"trophy_placed": trophy_placed,
 		"tutorial_step": tutorial_step,
 		"tutorial_completed": tutorial_completed,
 		"ad_boost_remaining_sec": ad_boost_remaining_sec,
@@ -642,6 +661,12 @@ func from_save_dict(data: Dictionary) -> void:
 		unlocked_skins.append(str(s))
 	if unlocked_skins.is_empty():
 		unlocked_skins.append("default")
+	for def_sk: String in ["roof_default", "uniform_default"]:
+		if not (def_sk in unlocked_skins):
+			unlocked_skins.append(def_sk)
+	equipped_roof_skin = str(data.get("equipped_roof_skin", "roof_default"))
+	equipped_uniform_skin = str(data.get("equipped_uniform_skin", "uniform_default"))
+	trophy_placed = bool(data.get("trophy_placed", false))
 	tutorial_step = maxi(0, int(data.get("tutorial_step", 0)))
 	tutorial_completed = bool(data.get("tutorial_completed", false))
 	ad_boost_remaining_sec = maxf(0.0, float(data.get("ad_boost_remaining_sec", 0.0)))

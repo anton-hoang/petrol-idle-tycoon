@@ -75,6 +75,87 @@
         "emergency_refill_available": true
       },
       "visual_fx": "low_fuel_warning"
+    },
+    {
+      "id": "evt_market_morning",
+      "branch_id": "branch_town",
+      "name_key": "evt_market_morning_name",
+      "desc_key": "evt_market_morning_desc",
+      "icon": "ui_icon_event_vip_0",
+      "duration_sec": 75.0,
+      "weight": 45.0,
+      "random_eligible": true,
+      "effects": {
+        "fuel_price_mult": 1.25,
+        "vehicle_weight_mult": {
+          "motorbike": 2.4,
+          "three_wheeler": 2.6,
+          "taxi": 1.6
+        },
+        "spawn_vehicles": ["motorbike", "three_wheeler", "taxi"]
+      },
+      "visual_fx": "gold_sparkle"
+    },
+    {
+      "id": "evt_highway_convoy",
+      "branch_id": "branch_highway",
+      "name_key": "evt_highway_convoy_name",
+      "desc_key": "evt_highway_convoy_desc",
+      "icon": "ui_icon_tanker_0",
+      "duration_sec": 80.0,
+      "weight": 45.0,
+      "random_eligible": true,
+      "effects": {
+        "fuel_price_mult": 1.30,
+        "vehicle_weight_mult": {
+          "container_truck": 3.5,
+          "coach_bus": 2.6,
+          "small_truck": 2.2
+        },
+        "spawn_vehicles": ["container_truck", "coach_bus"]
+      },
+      "visual_fx": "heat_tint"
+    },
+    {
+      "id": "evt_office_rush",
+      "branch_id": "branch_downtown",
+      "name_key": "evt_office_rush_name",
+      "desc_key": "evt_office_rush_desc",
+      "icon": "ui_icon_event_vip_0",
+      "duration_sec": 70.0,
+      "weight": 45.0,
+      "random_eligible": true,
+      "effects": {
+        "fuel_price_mult": 1.35,
+        "vehicle_weight_mult": {
+          "taxi": 2.8,
+          "vip_car": 2.6,
+          "supercar": 2.5,
+          "ev_car": 2.2
+        },
+        "spawn_vehicles": ["vip_car", "supercar"]
+      },
+      "visual_fx": "gold_sparkle"
+    },
+    {
+      "id": "evt_ship_docked",
+      "branch_id": "branch_ecoport",
+      "name_key": "evt_ship_docked_name",
+      "desc_key": "evt_ship_docked_desc",
+      "icon": "ui_icon_event_oil_0",
+      "duration_sec": 85.0,
+      "weight": 45.0,
+      "random_eligible": true,
+      "effects": {
+        "fuel_price_mult": 1.40,
+        "vehicle_weight_mult": {
+          "container_truck": 3.2,
+          "ev_car": 3.0,
+          "vip_car": 2.0
+        },
+        "spawn_vehicles": ["container_truck", "ev_car"]
+      },
+      "visual_fx": "gold_sparkle"
     }
   ]
 }

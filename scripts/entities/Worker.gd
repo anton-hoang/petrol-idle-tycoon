@@ -46,6 +46,17 @@ func _ready() -> void:
 	tea_button.visible = false
 	tea_button.pressed.connect(_on_tea_button_pressed)
 	stamina_bg.visible = false
+	if EventBus != null:
+		EventBus.cosmetic_updated.connect(func(_cat: String, _sid: String) -> void: _apply_uniform_skin())
+	_apply_uniform_skin()
+
+
+func _apply_uniform_skin() -> void:
+	if sprite == null or GameState == null or EconomyManager == null:
+		return
+	var sid: String = GameState.equipped_uniform_skin
+	var def: Dictionary = EconomyManager.get_cosmetic_def(sid)
+	sprite.modulate = Color(str(def.get("tint", "#ffffff")))
 
 
 func setup(worker_role: String, start_pos: Vector2, pump: Pump = null, tier: int = 1) -> void:
