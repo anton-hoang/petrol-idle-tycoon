@@ -37,6 +37,10 @@ var _snap_tween: Tween = null
 var _chip_buttons: Dictionary = {}
 var _bulk_buttons: Dictionary = {}
 var _recommended_card: PurchaseCard = null
+var _minigame_shortcut_card: PanelContainer = null
+var _minigame_shortcut_title: Label = null
+var _minigame_shortcut_btn: Button = null
+var _minigame_shortcut_mode: String = ""
 var _list_cards: Dictionary = {} # upgrade_id -> PurchaseCard
 var _built_zone: String = ""
 
@@ -258,6 +262,8 @@ func refresh_cards() -> void:
 		_recommended_card.configure(rec_uid, true, bulk_mode, true)
 		_recommended_card.refresh_data(rec_info)
 
+	_refresh_minigame_shortcut()
+
 	# 2. Rebuild list card pool only when switching zone (preserves hold-to-buy state across purchases!)
 	if _built_zone != active_zone:
 		for child: Node in list_container.get_children():
@@ -294,6 +300,53 @@ func _apply_chip_styles() -> void:
 	for k: Variant in _chip_buttons.keys():
 		var b: Button = _chip_buttons[k] as Button
 		b.theme_type_variation = &"BtnChipActive" if str(k) == active_zone else &"BtnChipInactive"
+
+
+func _refresh_minigame_shortcut() -> void:
+	if _minigame_shortcut_card == null:
+		_minigame_shortcut_card = PanelContainer.new()
+		_minigame_shortcut_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_minigame_shortcut_card.theme_type_variation = &"CardRecommended"
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		_minigame_shortcut_card.add_child(hb)
+
+		_minigame_shortcut_title = Label.new()
+		_minigame_shortcut_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_minigame_shortcut_title.theme_type_variation = &"LabelGoldValue"
+		_minigame_shortcut_title.clip_text = true
+		hb.add_child(_minigame_shortcut_title)
+
+		_minigame_shortcut_btn = Button.new()
+		_minigame_shortcut_btn.custom_minimum_size = Vector2(88, 38)
+		_minigame_shortcut_btn.focus_mode = Control.FOCUS_NONE
+		_minigame_shortcut_btn.theme_type_variation = &"BtnGoldAd"
+		UIFeedbackHelper.wire_tactile_button(_minigame_shortcut_btn, 12)
+		_minigame_shortcut_btn.pressed.connect(func() -> void:
+			if _minigame_shortcut_mode.is_empty():
+				return
+			AudioManager.play_sfx("click", 0.05)
+			EventBus.ui_service_minigame_requested.emit(_minigame_shortcut_mode)
+		)
+		hb.add_child(_minigame_shortcut_btn)
+		recommended_slot.add_child(_minigame_shortcut_card)
+
+	var show_garage: bool = active_zone == "parking" and GameState.get_upgrade_level("tire_garage") >= 1
+	var show_ev: bool = active_zone == "car_wash" and EconomyManager.get_ev_bay_count() >= 1
+	if show_garage:
+		_minigame_shortcut_mode = "tire_torque"
+		_minigame_shortcut_title.text = Localization.tr_key("sheet_mg_garage_shortcut")
+		_minigame_shortcut_btn.text = Localization.tr_key("sheet_mg_play_btn")
+		_minigame_shortcut_card.visible = true
+	elif show_ev:
+		_minigame_shortcut_mode = "ev_balance"
+		_minigame_shortcut_title.text = Localization.tr_key("sheet_mg_ev_shortcut")
+		_minigame_shortcut_btn.text = Localization.tr_key("sheet_mg_play_btn")
+		_minigame_shortcut_card.visible = true
+	else:
+		_minigame_shortcut_mode = ""
+		_minigame_shortcut_card.visible = false
 
 
 func _apply_bulk_styles() -> void:

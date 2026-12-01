@@ -91,6 +91,36 @@ func refresh_all() -> void:
 		return
 
 	var items: Array[Dictionary] = mission_system.achievements if _active_tab == "achievements" else mission_system.missions
+	var claimable_ids: Array[String] = []
+	for item_chk: Dictionary in items:
+		var st_chk: Dictionary = mission_system.get_item_status(item_chk)
+		if bool(st_chk.get("can_claim", false)):
+			claimable_ids.append(str(item_chk.get("id", "")))
+	if claimable_ids.size() >= 2:
+		var btn_all: Button = Button.new()
+		btn_all.custom_minimum_size = Vector2(0, 44)
+		btn_all.focus_mode = Control.FOCUS_NONE
+		btn_all.theme_type_variation = &"BtnGoldAd" if _active_tab == "achievements" else &"BtnBuyGreen"
+		btn_all.text = Localization.tr_key("mis_claim_all_btn", {"n": claimable_ids.size()})
+		UIFeedbackHelper.wire_tactile_button(btn_all, 14)
+		btn_all.pressed.connect(func() -> void:
+			var claimed_cnt: int = 0
+			for cid: String in claimable_ids:
+				if mission_system.claim_reward(cid):
+					claimed_cnt += 1
+			if claimed_cnt > 0:
+				AudioManager.play_sfx("upgrade", 0.05)
+				UIFeedbackHelper.trigger_haptic(26)
+				EventBus.coin_burst_requested.emit(Vector2(288.0, 150.0), 12)
+				EventBus.ui_toast_requested.emit(
+					Localization.tr_key("mis_claim_all_toast", {"n": claimed_cnt}),
+					"",
+					Color("#63d4a3")
+				)
+				refresh_all()
+		)
+		list_container.add_child(btn_all)
+
 	for item: Dictionary in items:
 		var st: Dictionary = mission_system.get_item_status(item)
 		var mid: String = str(item.get("id", ""))
@@ -165,6 +195,33 @@ func _rebuild_daily_tab() -> void:
 	var can_login: bool = daily_system.can_claim_login_today()
 	var next_day: int = daily_system.get_next_login_day()
 	var completed_cycle: int = daily_system.get_completed_days_in_cycle()
+	var total_daily_ready: int = daily_system.count_claimable()
+	if total_daily_ready >= 2:
+		var btn_daily_all: Button = Button.new()
+		btn_daily_all.custom_minimum_size = Vector2(0, 44)
+		btn_daily_all.focus_mode = Control.FOCUS_NONE
+		btn_daily_all.theme_type_variation = &"BtnGoldAd"
+		btn_daily_all.text = Localization.tr_key("mis_claim_all_btn", {"n": total_daily_ready})
+		UIFeedbackHelper.wire_tactile_button(btn_daily_all, 14)
+		btn_daily_all.pressed.connect(func() -> void:
+			var claimed_cnt: int = 0
+			if daily_system.can_claim_login_today() and not daily_system.claim_login_reward().is_empty():
+				claimed_cnt += 1
+			for qr: Variant in GameState.daily_quests:
+				if typeof(qr) == TYPE_DICTIONARY:
+					if daily_system.claim_daily_quest(str((qr as Dictionary).get("id", ""))):
+						claimed_cnt += 1
+			if claimed_cnt > 0:
+				AudioManager.play_sfx("upgrade", 0.05)
+				UIFeedbackHelper.trigger_haptic(26)
+				EventBus.ui_toast_requested.emit(
+					Localization.tr_key("mis_claim_all_toast", {"n": claimed_cnt}),
+					"",
+					Color("#ffe066")
+				)
+				refresh_all()
+		)
+		list_container.add_child(btn_daily_all)
 
 	# Section 1: 7-Day Login Streak Card
 	var login_card: PanelContainer = PanelContainer.new()

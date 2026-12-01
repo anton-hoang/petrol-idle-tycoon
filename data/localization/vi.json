@@ -558,5 +558,15 @@
   "mg_ev_hold_btn": "GIỮ ĐIỀU ÁP EV",
   "mg_x3_preview": "Thưởng chuẩn x3: +{val}",
   "mg_locked_short": "Chưa mở khóa",
-  "mg_service_win": "XUẤT SẮC x{mult}! +{val}"
+  "mg_service_win": "XUẤT SẮC x{mult}! +{val}",
+  "mis_claim_all_btn": "Nhận Tất Cả ({n})!",
+  "mis_claim_all_toast": "Đã nhận trọn {n} phần thưởng!",
+  "sheet_mg_garage_shortcut": "★ Mini-Game Siết Ốc Gara (Tip x3)",
+  "sheet_mg_ev_shortcut": "★ Mini-Game Cân Bằng Sạc EV (Tip x3)",
+  "sheet_mg_play_btn": "Chơi →",
+  "toast_mission_done_title": "★ Hoàn Thành Nhiệm Vụ!",
+  "toast_mission_done_hint": "Mở tab Nhiệm Vụ để nhận thưởng ngay.",
+  "toast_b2b_ready_title": "★ Hợp Đồng B2B Đã Giao Xong!",
+  "toast_b2b_ready_detail": "Vào tab Đế Chế → Hợp Đồng B2B để nhận Huy Hiệu Vàng.",
+  "toast_rival_bought_title": "★ Đã Thâu Tóm Đối Thủ!"
 }

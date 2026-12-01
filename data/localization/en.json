@@ -558,5 +558,15 @@
   "mg_ev_hold_btn": "HOLD EV VOLTAGE",
   "mg_x3_preview": "Perfect x3 Reward: +{val}",
   "mg_locked_short": "Locked",
-  "mg_service_win": "AWESOME x{mult}! +{val}"
+  "mg_service_win": "AWESOME x{mult}! +{val}",
+  "mis_claim_all_btn": "Claim All ({n})!",
+  "mis_claim_all_toast": "Claimed all {n} rewards!",
+  "sheet_mg_garage_shortcut": "★ Tire Torque Mini-Game (x3 Tip)",
+  "sheet_mg_ev_shortcut": "★ EV Voltage Balance Mini-Game (x3 Tip)",
+  "sheet_mg_play_btn": "Play →",
+  "toast_mission_done_title": "★ Mission Complete!",
+  "toast_mission_done_hint": "Open Missions tab to claim your reward.",
+  "toast_b2b_ready_title": "★ B2B Contract Delivered!",
+  "toast_b2b_ready_detail": "Open Empire → B2B Contracts to claim Gold Badges.",
+  "toast_rival_bought_title": "★ Rival Station Acquired!"
 }
